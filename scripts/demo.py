@@ -1,0 +1,128 @@
+"""See the harness work: set up, load a made-up house, and open the page.
+
+    uv run python scripts/demo.py
+
+It needs Docker, and no model. Run it again whenever you like: it does only what isn't done yet. The
+house is in a database of its own, so a household of yours is not touched.
+"""
+
+import os
+import re
+import secrets
+import subprocess
+import sys
+import time
+from collections.abc import Sequence
+from pathlib import Path
+
+from sample_app import SAMPLE, redoubt_with
+from test_harness import ROOT
+
+PAGE = ROOT / "src" / "redoubt" / "api" / "page" / "index.html"
+REFUSED = "password authentication failed"
+OLDER = (
+    "Postgres has a database from an earlier copy of Redoubt, with other passwords. Put that copy's"
+    " .env file here, and run this again. Without it that database can't be opened. To delete it"
+    " and everything in it, and start again: POSTGRES_PASSWORD=none docker compose down --volumes"
+)
+
+
+class Stop(Exception):
+    """What went wrong, and what to do about it."""
+
+
+def step(said: str) -> None:
+    print(f"==> {said}", flush=True)
+
+
+def do(command: Sequence[str], otherwise: str, env: dict[str, str] | None = None) -> None:
+    """Run it, and show what it said only if it failed."""
+    done = subprocess.run(
+        command, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
+    )
+    if done.returncode != 0:
+        raise Stop(f"{done.stdout.strip()}\n\n{otherwise}")
+
+
+def require_docker() -> None:
+    try:
+        up = subprocess.run(["docker", "info"], capture_output=True, check=False).returncode == 0
+    except FileNotFoundError:
+        raise Stop(
+            "Docker is not installed. The database runs in it. Docker Desktop is one way to get"
+            " it: https://docs.docker.com/desktop/"
+        ) from None
+    if not up:
+        raise Stop("Docker is not running. Start it, then run this again.")
+
+
+def make_passwords(env_file: Path, example: str) -> bool:
+    """A random password for each role, in a file that only this account can read. A file that is
+    there is never changed."""
+    text = re.sub(
+        r"(?m)^(\w+_PASSWORD)=.*$", lambda m: f"{m[1]}={secrets.token_urlsafe(24)}", example
+    )
+    try:
+        opened = os.open(env_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        return False
+    with os.fdopen(opened, "w") as file:
+        file.write(text)
+    return True
+
+
+def unset_passwords(text: str) -> list[str]:
+    found = re.findall(r"(?m)^(\w+_PASSWORD)=(.*)$", text)
+    return [name for name, value in found if value.strip(" \"'") in ("", "change-me")]
+
+
+def page_is_old() -> bool:
+    if not PAGE.is_file():
+        return True
+    web = ROOT / "web"
+    sources = [*(web / "src").rglob("*"), web / "package-lock.json"]
+    return max(file.stat().st_mtime for file in sources) > PAGE.stat().st_mtime
+
+
+def main(args: Sequence[str]) -> int:
+    """`args` go to `redoubt web`, such as `--port 8400`."""
+    started = time.monotonic()
+    require_docker()
+    new = make_passwords(ROOT / ".env", (ROOT / ".env.example").read_text())
+    if not new and (unset := unset_passwords((ROOT / ".env").read_text())):
+        # Postgres would keep the one from .env.example as the real password of its new database.
+        raise Stop(f"Set a password of your own in .env for: {', '.join(unset)}")
+    if new:
+        step("Made a password for each role, in .env")
+    step("Starting Postgres")
+    port_taken = "If port 5432 is in use, choose another: REDOUBT_DB_PORT=5433 in .env."
+    do(["docker", "compose", "up", "-d", "--wait"], port_taken)
+    if page_is_old():
+        step("Building the page. The first time, this downloads its packages")
+        do([sys.executable, "web/build.py"], "The page could not be built.")
+    step("Putting together Redoubt and the sample app, Redoubt Home")
+    with redoubt_with(SAMPLE) as (redoubt, env):
+        try:
+            do([*redoubt, "db", "setup"], "The database is not set up.", env)
+        except Stop as stopped:
+            if REFUSED not in str(stopped):
+                raise
+            if new:  # they open nothing, and the next try must not take them for the right ones
+                (ROOT / ".env").unlink()
+            raise Stop(OLDER) from None
+        do([*redoubt, "house", "load", "--if-empty"], "The made-up house is not loaded.", env)
+        step(f"Ready after {time.monotonic() - started:.0f} seconds")
+        print("On the page, press Find out. Then approve the reminder in To do.\n", flush=True)
+        try:
+            web = [*redoubt, "web", "--open", *args]
+            env = env | {"REDOUBT_STARTED_AS": "uv run python scripts/demo.py"}
+            return subprocess.run(web, cwd=ROOT, env=env, check=False).returncode
+        except KeyboardInterrupt:  # how it is stopped
+            return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Stop as stopped:
+        sys.exit(f"error: {stopped}")

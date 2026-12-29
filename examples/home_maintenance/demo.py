@@ -1,0 +1,109 @@
+"""The made-up house: what is in it, its work, and what people noticed. Nothing here is real."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+
+from home_maintenance.reminders import Connection
+from redoubt.app import create_household, household_id
+
+
+@dataclass(frozen=True)
+class DemoJob:
+    name: str
+    every: int
+    risk: str
+    # Days ago, the first time first. The dates move with today, so the house never gets old.
+    done: tuple[int, ...]
+    cost: tuple[int | None, ...] = ()  # dollars, for each of those times. None: nobody said
+
+
+@dataclass(frozen=True)
+class DemoItem:
+    name: str
+    place: str
+    jobs: Sequence[DemoJob]
+    noticed: Sequence[tuple[int, str]] = field(default=())  # days ago, and what was said
+
+
+HOUSE: Sequence[DemoItem] = (
+    DemoItem(
+        "Smoke alarms",
+        "Hallways",
+        [DemoJob("Test each alarm", 180, "danger", (560, 370, 150), (0, 24, 0))],
+        [(149, "All four alarms work.")],
+    ),
+    DemoItem(
+        "Furnace",
+        "Basement",
+        [
+            DemoJob("Change the filter", 90, "cost", (330, 210, 125), (32, 32, 35)),
+            DemoJob("Have it serviced", 365, "danger", (690, 320), (189, 210)),
+        ],
+    ),
+    DemoItem(
+        "Water heater",
+        "Basement",
+        [DemoJob("Check and flush the tank", 365, "damage", (735, 350), (0, 145))],
+        [
+            (40, "Small puddle on the floor beside it. Wiped it up."),
+            (6, "The puddle is back, and there is rust on the valve."),
+        ],
+    ),
+    DemoItem(
+        "Gutters",
+        "Outside",
+        [DemoJob("Clear the leaves", 180, "damage", (420, 215), (160, 175))],
+    ),
+    DemoItem(
+        "Dryer",
+        "Laundry room",
+        [DemoJob("Clean the vent", 365, "danger", (700, 300), (95, None))],
+        [(20, "Towels took one cycle, as usual.")],
+    ),
+    DemoItem(
+        "Front door",
+        "Entrance",
+        [DemoJob("Oil the hinges", 365, "comfort", (900, 470), (0, 0))],
+        [(12, "It squeaks a little.")],
+    ),
+)
+
+
+def load_house(conn: Connection, today: date, house: Sequence[DemoItem] = HOUSE) -> int:
+    """A household whose data is marked as made up, and its house log. Returns the number of jobs.
+    Raises HouseholdError, and changes nothing, if there is a household already."""
+
+    def ago(count: int) -> date:
+        return today - timedelta(days=count)
+
+    count = 0
+    with conn.transaction():
+        create_household(conn, "Sample house (made up)", "Sam", "synthetic")
+        home = household_id(conn)
+        for item in house:
+            made = conn.execute(
+                "insert into item (household_id, name, place) values (%s, %s, %s) returning id",
+                (home, item.name, item.place),
+            ).fetchone()
+            assert made is not None
+            for job in item.jobs:
+                row = conn.execute(
+                    "insert into job (item_id, name, every_days, risk)"
+                    " values (%s, %s, %s, %s) returning id",
+                    (made[0], job.name, job.every, job.risk),
+                ).fetchone()
+                assert row is not None
+                costs = job.cost or (None,) * len(job.done)
+                for done, cost in zip(job.done, costs, strict=True):
+                    conn.execute(
+                        "insert into work (job_id, done_on, cost_cents) values (%s, %s, %s)",
+                        (row[0], ago(done), None if cost is None else cost * 100),
+                    )
+                count += 1
+            for noticed, said in item.noticed:
+                conn.execute(
+                    "insert into noticed (item_id, noticed_on, said) values (%s, %s, %s)",
+                    (made[0], ago(noticed), said),
+                )
+    return count

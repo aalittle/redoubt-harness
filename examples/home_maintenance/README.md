@@ -1,0 +1,70 @@
+# Redoubt Home, a sample app
+
+What should be fixed first in this house? An agent looks through a made-up house log, chooses one job, and proposes a reminder. You approve it, or you don't.
+
+It is small on purpose. Read it to see what a Redoubt app is made of.
+
+## Run it
+
+The quick way is [the demo](../../README.md#see-it-work): one command that sets everything up, loads the house and opens the page.
+
+For one command at a time, run the demo once first, because it makes the passwords and the page. Then, from the top of the repository:
+
+```bash
+uv run python scripts/sample_app.py house first --fixed-order
+uv run python scripts/sample_app.py approve ID      # the id that the line above printed
+uv run python scripts/sample_app.py web             # the page
+```
+
+It has its own database and its own folder, `~/.redoubt/sample/`, so it never touches a household you already have. The choice of model is the one setting it shares: `sample_app.py model use` changes it for Redoubt too. Where the app prints `redoubt`, type `uv run python scripts/sample_app.py`. Each run builds the app again, and `uv cache prune` frees that space.
+
+`house first` without `--fixed-order` asks the local model. With no model, it says so and runs the same checks in a fixed order. `sample_app.py model status` says which model is used.
+
+## Add something yourself
+
+Press **Add to the log** on the page.
+
+- **Something I noticed** takes a note about one thing in the house, such as "It makes a new noise".
+- **Work I did** takes a job, the day and what it cost. The job is then no longer late, and a reminder for it goes away.
+
+Each waits in **To do** until you approve it. After that, **Find out** counts it.
+
+## Ask an open question
+
+Ask "How expensive will the maintenance be this year?" on the page, under **Ask**.
+
+- **With a model,** an agent chooses which facts to look up, such as the costs of a year or the notes about the furnace. It says in one sentence why they answer the question. That sentence is marked as its own. Code refuses it if it finds a figure in it.
+- **With no model,** a rule answers questions about what the work costs. For any other open question the page says what it can answer.
+
+Code adds up every amount. The answer lists each job behind it, and what is not in it, such as work with no cost in the log and repairs that nobody planned.
+
+A house that you loaded before this was added has no costs in it. They come in as you add work.
+
+## Read it, in this order
+
+| File | What it shows |
+|---|---|
+| `demo.py` | The made-up house. Six things, seven jobs, and what people noticed. |
+| `migrations/` | The app's tables, and the views that questions may read. |
+| `house.py` | Every calculation. No model runs here. |
+| `agent.py` | The agent's instructions and tools, and the same checks in a fixed order. |
+| `reminders.py` | The one change the agent can propose. It is made once a person approves. |
+| `log.py` | The two forms that a person fills in, and the changes they propose. |
+| `screen.py` | What the web page shows. The app draws nothing itself. |
+| `costs.py` | What the work cost, and what the work ahead will come to. |
+| `adviser.py` | The agent for open questions, and the rule that answers without a model. |
+| `asking.py` | Questions such as "What is late?", read by rules. |
+| `score.py` | 16 made-up houses and 13 questions with a known answer, to measure the agents. |
+| `command.py` | `redoubt house load`, `house first` and `house ask`. |
+| `pack.py` | All of the above, handed to the harness. |
+| `pyproject.toml` | How Redoubt finds the app. |
+
+## What to notice
+
+- **The model writes no number, date or sentence that you see.** It picks a job by its id, such as `J3`, and the checks that are the reason, such as `F1`. Code looks both up and refuses an id that isn't there.
+- **The agent can't save anything.** Its last tool returns a proposal. The harness stores it and ends the run.
+- **Notes are data.** Anyone in the house can type one, so one could hold an instruction. It could sway the choice, but nothing is saved without you. `tests/home_maintenance/` has a model that obeys such a note.
+- **The agent has to earn its time.** `sample_app.py evals --suite house` scores it beside the fixed order. See [what was measured](../../docs/evals.md#what-to-fix-first-in-a-house).
+- **Every step is in a trace.** `sample_app.py trace ID` shows it.
+
+To write one of your own, follow [Build an app](../../docs/build-an-app.md).

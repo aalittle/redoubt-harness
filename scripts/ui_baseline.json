@@ -1,0 +1,16 @@
+{
+  "text sizes": 6,
+  "text weights": 3,
+  "corner sizes": 3,
+  "border widths": 3,
+  "spacing steps": 11,
+  "raw colors outside variables": 0,
+  "transition: all": 0,
+  "motion longer than its limit": 0,
+  "zoom blocked": 0,
+  "browser dialogs (alert, confirm, prompt)": 0,
+  "positive tabindex": 0,
+  "click handler on a div or span with no role": 0,
+  "control that disables itself while saving": 0,
+  "views share one browser title": 0
+}

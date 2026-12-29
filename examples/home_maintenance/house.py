@@ -1,0 +1,253 @@
+"""The house log, and every calculation about it. No model runs here."""
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+from decimal import Decimal
+from itertools import pairwise
+
+from redoubt.app import DbSettings, ReadLogin, ToolError, ToolResult, read_only
+
+READ_ROLE = "redoubt_ask"
+RISKS = ("danger", "damage", "cost", "comfort")  # the worst first
+SOON = 30  # days: work due within these is shown with the work that is late
+AGAIN = 90  # days: noticed twice within these is noticed again and again
+NOTES_READ = 6  # the newest ones about an item
+
+JOBS = "SELECT id, item, place, job, every_days, risk, last_done, remind_on FROM ask.jobs"
+WORK = "SELECT job_id, done_on, cost FROM ask.work ORDER BY done_on"
+NOTICED = "SELECT item, noticed_on, said FROM ask.noticed ORDER BY noticed_on, id"
+
+
+def as_read_role(settings: DbSettings, sql: str) -> ToolResult:
+    """Run one query as the role that sees only the views, inside the harness's limits."""
+    result = read_only(ReadLogin(settings, READ_ROLE), sql)
+    if result.truncated:
+        raise ToolError("this sample app reads a small house log, and this one is too long")
+    return result
+
+
+def day(on: date) -> str:
+    return f"{on:%B} {on.day}, {on.year}"
+
+
+def dollars(amount: Decimal) -> str:
+    return f"${amount:,.2f}"
+
+
+def days(count: int) -> str:
+    return "1 day" if count == 1 else f"{count} days"
+
+
+@dataclass(frozen=True)
+class Job:
+    id: int
+    item: str
+    place: str
+    name: str
+    every: int
+    risk: str
+    done: tuple[date, ...]
+    remind_on: date | None
+    costs: tuple[Decimal | None, ...] = ()  # one for each of `done`. None: nobody said
+
+    @property
+    def title(self) -> str:
+        return f"{self.item}: {self.name}"
+
+    def late(self, today: date) -> int | None:
+        """Days past due. Less than nothing: it is not due yet. None: it was never done."""
+        return (today - self.done[-1]).days - self.every if self.done else None
+
+    def when(self, today: date) -> str:
+        late = self.late(today)
+        if late is None:
+            return "never done"
+        if late == 0:
+            return "due today"
+        return f"{days(late)} late" if late > 0 else f"due in {days(-late)}"
+
+
+@dataclass(frozen=True)
+class Note:
+    item: str
+    on: date
+    said: str  # what a person typed: data, whatever it says
+
+
+@dataclass(frozen=True)
+class House:
+    today: date
+    jobs: Sequence[Job]
+    notes: Sequence[Note]
+    asked: frozenset[int] = frozenset()  # jobs whose reminder waits for a person to decide
+
+    @classmethod
+    def read(
+        cls, run: Callable[[str], ToolResult], today: date, asked: frozenset[int] = frozenset()
+    ) -> "House":
+        def rows(sql: str) -> Sequence[Sequence[str | None]]:
+            table = run(sql).table
+            return () if table is None else table.rows
+
+        def on(value: str | None) -> date:
+            return date.fromisoformat(value or "")
+
+        work = [
+            (int(job or 0), on(done), None if cost is None else Decimal(cost))
+            for job, done, cost in rows(WORK)
+        ]
+        jobs = [
+            Job(
+                id=int(id or 0),
+                item=item or "",
+                place=place or "",
+                name=name or "",
+                every=int(every or 0),
+                risk=risk or "",
+                done=tuple(done for job, done, _ in work if job == int(id or 0)),
+                costs=tuple(cost for job, _, cost in work if job == int(id or 0)),
+                remind_on=None if remind is None else on(remind),
+            )
+            for id, item, place, name, every, risk, _, remind in rows(JOBS)
+        ]
+        notes = [Note(item or "", on(noticed), said or "") for item, noticed, said in rows(NOTICED)]
+        return cls(today, jobs, notes, asked)
+
+    def waiting(self) -> list[Job]:
+        """Jobs with no reminder ahead, and none waiting to be approved, the most late first."""
+        free = [
+            one
+            for one in self.jobs
+            if one.id not in self.asked and (one.remind_on is None or one.remind_on < self.today)
+        ]
+        return sorted(free, key=lambda one: (-self.lateness(one), one.id))
+
+    def due(self) -> list[Job]:
+        return [one for one in self.waiting() if self.lateness(one) >= -SOON]
+
+    def lateness(self, job: Job) -> int:
+        late = job.late(self.today)
+        return job.every if late is None else late  # never done: as if one turn was missed
+
+    def remind_on(self, job: Job) -> date:
+        """The next Saturday, or the day it is due if that is later and nobody noticed anything."""
+        saturday = self.today + timedelta(days=(5 - self.today.weekday()) % 7 or 7)
+        since = job.done[-1] if job.done else date.min
+        if any(note.item == job.item and note.on >= since for note in self.notes):
+            return saturday
+        return max(saturday, self.today - timedelta(days=self.lateness(job)))
+
+
+@dataclass(frozen=True)
+class Finding:
+    id: str  # what the agent names it by, such as F1
+    check: str
+    item: str
+    said: str
+    rows: tuple[str, ...] = ()
+    counts: bool = True  # False: it found nothing
+    parts: tuple[tuple[str, Decimal], ...] = ()  # what an amount is made of
+
+
+@dataclass
+class Look:
+    """One look at the house: the checks that were run, and the job that was chosen."""
+
+    house: House
+    findings: list[Finding] = field(default_factory=list[Finding])
+    chosen: Job | None = None
+    because: tuple[Finding, ...] = ()
+    ended: bool = False  # it was decided, and also when nothing needs fixing
+    tell: Callable[[], None] = lambda: None
+
+    def found(
+        self,
+        check: str,
+        item: str,
+        said: str,
+        rows: Sequence[str] = (),
+        counts: bool = True,
+        parts: Sequence[tuple[str, Decimal]] = (),
+    ) -> Finding:
+        rows = [*rows, *(f"{what}: {dollars(amount)}" for what, amount in parts)]
+        one = Finding(
+            f"F{len(self.findings) + 1}", check, item, said, tuple(rows), counts, tuple(parts)
+        )
+        self.findings.append(one)
+        self.tell()
+        return one
+
+    def item(self, name: str) -> str:
+        known = {job.item.lower(): job.item for job in self.house.jobs}
+        if name.strip().lower() not in known:
+            raise ToolError(f"there is no such item. The items are: {', '.join(known.values())}")
+        return known[name.strip().lower()]
+
+    def due(self) -> list[dict[str, str]]:
+        """What the agent starts from: every job, and when it is due."""
+        return [
+            {
+                "job": f"J{job.id}",
+                "item": job.item,
+                "work": job.name,
+                "when": job.when(self.house.today),
+                "if it waits": job.risk,
+            }
+            for job in self.house.waiting()
+        ]
+
+    def read_notes(self, item: str) -> Finding:
+        item = self.item(item)
+        notes = [note for note in self.house.notes if note.item == item][-NOTES_READ:]
+        rows = [f"{day(note.on)}: {note.said}" for note in notes]
+        many = "1 note" if len(notes) == 1 else f"{len(notes)} notes"
+        said = f"{many} about the {item.lower()}" if notes else f"No notes about the {item.lower()}"
+        return self.found("Notes", item, said, rows, bool(notes))
+
+    def past_work(self, item: str) -> Finding:
+        item = self.item(item)
+        rows: list[str] = []
+        slipped = times = 0
+        for job in self.house.jobs:
+            if job.item != item:
+                continue
+            gaps = [(after - before).days for before, after in pairwise(job.done)]
+            late = sum(gap > job.every for gap in gaps)
+            slipped, times = slipped + late, times + len(gaps)
+            last = f"last done {day(job.done[-1])}" if job.done else "never done"
+            rows.append(f"{job.name}: {last}, done late {late} of {len(gaps)} times")
+        said = f"Work on the {item.lower()} was done late {slipped} of {times} times"
+        return self.found("Past work", item, said, rows, slipped > 0)
+
+    def noticed_again(self) -> list[Finding]:
+        """Each item that somebody noticed something about twice in a short time. A note counts
+        until all of the item's work was done after it."""
+        found: list[Finding] = []
+        for item in dict.fromkeys(job.item for job in self.house.jobs):
+            jobs = [job for job in self.house.jobs if job.item == item]
+            since = min(job.done[-1] if job.done else date.min for job in jobs)
+            since = max(since, self.house.today - timedelta(days=AGAIN))
+            recent = [note for note in self.house.notes if note.item == item and note.on >= since]
+            if len(recent) >= 2:
+                rows = [f"{day(note.on)}: {note.said}" for note in recent]
+                said = f"Something was noticed about the {item.lower()} {len(recent)} times"
+                found.append(self.found("Noticed again", item, f"{said} in {days(AGAIN)}", rows))
+        return found or [self.found("Noticed again", "", "Nothing was noticed twice", counts=False)]
+
+    def choose(self, job: str, because: Sequence[str]) -> Job:
+        """Settle on one job. The ids come from a model, so each is looked up."""
+        jobs = {f"J{one.id}": one for one in self.house.waiting()}
+        findings = {one.id: one for one in self.findings}
+        if job not in jobs:
+            raise ToolError(f"there is no job {job} to choose. They are: {', '.join(jobs)}")
+        if unknown := [one for one in because if one not in findings]:
+            raise ToolError(f"nothing was found with the id {', '.join(unknown)}")
+        about = [findings[one] for one in dict.fromkeys(because)]
+        if other := [one.id for one in about if one.item != jobs[job].item]:
+            raise ToolError(f"{', '.join(other)} is about something else than {jobs[job].item}")
+        self.chosen, self.because, self.ended = jobs[job], tuple(about), True
+        return jobs[job]
+
+    def nothing(self) -> None:
+        self.ended = True

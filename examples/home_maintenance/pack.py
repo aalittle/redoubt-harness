@@ -1,0 +1,56 @@
+"""What the app gives the harness: its tables, agents, page and score, and its three changes."""
+
+from collections.abc import Callable
+from datetime import date
+from pathlib import Path
+
+from home_maintenance.adviser import adviser_tools, house_adviser
+from home_maintenance.agent import PACK, home_agent, tools_for
+from home_maintenance.asking import HouseReader
+from home_maintenance.house import READ_ROLE, as_read_role
+from home_maintenance.log import KINDS as ADDED
+from home_maintenance.reminders import REMIND
+from home_maintenance.score import measure_house, measure_questions
+from home_maintenance.screen import build_surface
+from redoubt.app import AgentSpec, DbSettings, PackDb, PackSpec, ToolResult, load_settings
+
+
+def build_pack(
+    settings: DbSettings | None = None, today: Callable[[], date] = date.today
+) -> PackSpec:
+    where = settings or load_settings()
+
+    def run(sql: str) -> ToolResult:
+        return as_read_role(where, sql)
+
+    def items() -> list[str]:
+        table = run("SELECT DISTINCT item FROM ask.jobs ORDER BY item").table
+        return [] if table is None else [row[0] or "" for row in table.rows]
+
+    reader = HouseReader(items, run, today)
+    house_reader = AgentSpec(
+        name="house_reader",
+        pack=PACK,
+        description="Answers questions about the house log. It has no tools and changes nothing.",
+        instructions="Say that you can't answer without the house log.",
+        tools=frozenset(),
+        reader=reader,
+    )
+    return PackSpec(
+        name=PACK,
+        read_schema="ask",
+        tools=[*tools_for(None), *adviser_tools(None)],
+        agents=[house_reader, home_agent(), house_adviser()],
+        proposal_kinds=(REMIND, *ADDED.values()),
+        surface=build_surface(run, today, reader),
+    )
+
+
+DB = PackDb(
+    name=PACK,
+    migrations_dir=Path(__file__).parent / "migrations",
+    read_role=READ_ROLE,
+    read_schema="ask",
+    build=build_pack,
+    evals={"house": measure_house, "house_questions": measure_questions},
+)

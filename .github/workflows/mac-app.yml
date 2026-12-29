@@ -1,0 +1,110 @@
+name: Mac app spike
+
+# Can Redoubt run inside a Mac app (#341)? Builds the spike's app on one of GitHub's Macs and tries
+# each part of it. The results are in docs/spikes/mac-app.md. It holds no secret and publishes nothing.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["scripts/mac_app/**", ".github/workflows/mac-app.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-app-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_PYTHON_PREFERENCE: only-managed
+
+jobs:
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-15, macos-26]
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.12.3"
+          enable-cache: true
+      - name: this Mac
+        run: sw_vers; sysctl -n machdep.cpu.brand_string hw.memsize hw.ncpu; spctl --status || true
+      - name: build
+        run: |
+          uv run python web/build.py
+          time uv run python scripts/mac_app/build.py "$RUNNER_TEMP/out"
+      # A small one, to see that a model runs at all. Redoubt's own does not fit on this Mac.
+      - name: get a small model
+        run: uv run --with huggingface_hub hf download mlx-community/Qwen2.5-0.5B-Instruct-4bit --local-dir "$RUNNER_TEMP/model"
+      # The hardened runtime makes no exception for this app. Twice, because the first start of an app
+      # can take longer: macOS looks at each file.
+      - name: as a new person, twice
+        run: |
+          app="$RUNNER_TEMP/out/Redoubt.app"
+          uv run python scripts/mac_app/build.py --sign "$app"
+          for time in first second; do
+            echo "::group::the $time time"
+            export HOME="$RUNNER_TEMP/home $time"   # a folder with a space
+            mkdir "$HOME"
+            "$app/Contents/MacOS/Redoubt" || echo "RESULT ended with $?"
+            "$app/Contents/MacOS/Redoubt" --model "$RUNNER_TEMP/model" || echo "RESULT ended with $?"
+            echo "::endgroup::"
+            export HOME=/Users/runner
+          done
+      - name: with the database in macOS's sandbox
+        run: |
+          export HOME="$RUNNER_TEMP/fenced"
+          mkdir "$HOME"
+          "$RUNNER_TEMP/out/Redoubt.app/Contents/MacOS/Redoubt" --fenced || echo "RESULT ended with $?"
+      - name: as a download on another Mac
+        run: |
+          cd "$RUNNER_TEMP"
+          time ditto -c -k --keepParent out/Redoubt.app Redoubt.zip
+          ls -l Redoubt.zip; du -sm out/Redoubt.app
+          time hdiutil create -quiet -volname Redoubt -srcfolder out/Redoubt.app -format ULMO Redoubt.dmg
+          ls -l Redoubt.dmg
+          mkdir moved && ditto -x -k Redoubt.zip moved
+          codesign --verify --deep --strict moved/Redoubt.app && echo "RESULT the signature survives the move"
+          codesign -dv moved/Redoubt.app 2>&1 | grep -E "flags|Signature|TeamIdentifier"
+          xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;" moved/Redoubt.app
+          spctl --assess --type execute -vv moved/Redoubt.app || true
+          syspolicy_check notary-submission out/Redoubt.app || true
+          syspolicy_check distribution moved/Redoubt.app || true
+
+  # The harness's own tests, on the Postgres that the app would carry. They passed for #341, so they
+  # run only when somebody starts this by hand, such as after a change to that Postgres.
+  tests:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.12.3"
+          enable-cache: true
+      - name: start two of them
+        run: |
+          uv run python scripts/mac_app/build.py "$RUNNER_TEMP/out" --postgres-only
+          for name in $(grep -oE '^[A-Z_]+_PASSWORD' .env.example); do echo "$name=$(openssl rand -hex 24)"; done > .env
+          grep '^POSTGRES_PASSWORD' .env | cut -d= -f2 > "$RUNNER_TEMP/first"
+          for port in 5432 5433; do
+            data="$RUNNER_TEMP/data-$port"
+            "$RUNNER_TEMP/out/postgres/bin/initdb" -D "$data" -U postgres --pwfile="$RUNNER_TEMP/first" \
+              --auth=scram-sha-256 --encoding=UTF8 --locale=en_US.UTF-8 > /dev/null
+            printf 'fsync = off\nsynchronous_commit = off\nfull_page_writes = off\n' >> "$data/postgresql.conf"
+            "$RUNNER_TEMP/out/postgres/bin/pg_ctl" -w -D "$data" -l "$data.log" \
+              -o "-c listen_addresses=127.0.0.1 -c port=$port -c unix_socket_directories=''" start
+          done
+      - name: the harness's tests
+        env:
+          REDOUBT_REQUIRE_DB: "1"
+        run: uv run python scripts/test_harness.py -n 2 --dist worksteal -q

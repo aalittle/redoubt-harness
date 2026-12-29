@@ -1,0 +1,86 @@
+# The harness. Each app in examples/ is a package of its own, with a pyproject.toml of its own.
+[project]
+# Not `redoubt`: on PyPI that is somebody else's package, and an app that asks for it would get that.
+# The command, and what Python imports, are `redoubt`.
+name = "redoubt-harness"
+dynamic = ["version"]   # from src/redoubt/__init__.py
+description = "A local, privacy-first harness for agents that work on private data."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Andrew Little" }
+]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "httpx==0.28.1",      # the cloud model's API; FastAPI's test client can't use 0.29 yet
+    "fastapi==0.168.4",   # the web UI's API (PRD constraint 1)
+    # MLX needs Apple Silicon; on Linux (CI, the Docker image) the harness runs without it.
+    "mlx-lm>=0.32.2; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "psycopg[binary]>=3.3.6",
+    "pydantic>=2.14.2",
+    "python-dotenv>=1.2.1",
+    "uvicorn==0.58.0",    # runs the FastAPI app; without extras it is two small packages
+]
+
+[project.scripts]
+redoubt = "redoubt.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# The built page is gitignored, and hatch leaves ignored files out unless they are named here. A build
+# without it still works, and `redoubt web` says that it is missing. See ADR 0098.
+[tool.hatch.build]
+artifacts = ["src/redoubt/api/page/**"]
+
+[tool.hatch.version]
+path = "src/redoubt/__init__.py"
+[tool.hatch.build.targets.wheel]
+packages = ["src/redoubt"]
+[tool.hatch.build.targets.sdist]
+only-include = ["src/redoubt"]   # no app, and none of the repository's other files
+
+# One lock file and one environment for the harness and the apps here. An app is installed only
+# because the `dev` group below names it.
+[tool.uv.workspace]
+members = ["examples/home_maintenance"]
+[tool.uv.sources]
+redoubt-harness = { workspace = true }
+redoubt-home-maintenance = { workspace = true }
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["docs"]   # don't rewrite code samples in design docs
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.ruff.lint.isort]
+# The spikes import a sibling file, data.py. With a data/ folder here (real exports, never in git)
+# ruff takes it for that folder and sorts the imports differently, so lint failed only on the Mac.
+known-third-party = ["data"]
+
+[tool.pyright]
+pythonVersion = "3.12"
+include = ["src", "examples", "tests"]
+# Import roots: `redoubt`, `home_maintenance`, and what the tests share.
+extraPaths = ["src", "examples", "tests"]
+strict = ["src", "examples"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[dependency-groups]
+dev = [
+    "redoubt-home-maintenance",   # so that `uv sync` here installs the sample app
+    "playwright==1.63.0",
+    "pyright[nodejs]>=1.1.414",
+    "pytest>=9.2.0",
+    "pytest-xdist>=3.9.0",
+    "ruff>=0.17.3",
+    "sqlglot==30.41.0",
+]

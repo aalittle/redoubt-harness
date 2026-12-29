@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# The checks only read the code, so the job's GitHub token gets no write access.
+permissions:
+  contents: read
+  actions: read   # to look up whether this code has passed before
+
+# A newer push to the same pull request, or to main, stops the run for the older one.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    # Only to stop a run that hangs.
+    timeout-minutes: 20
+    env:
+      # Use uv's own Python build. Otherwise uv takes the runner's system Python 3.12, whose patch
+      # version changes whenever GitHub updates the runner image.
+      UV_PYTHON_PREFERENCE: only-managed
+      # The database security tests skip when they cannot reach Postgres. Here that is a failure, so
+      # a green run means they ran.
+      REDOUBT_REQUIRE_DB: "1"
+    steps:
+      # Actions are pinned to a commit because a tag such as v7 can be moved to different code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # A pull request is checked as it would be after merging, so if main has not moved since, main
+      # then holds exactly the code that passed. A git tree is the id of that content. A run that
+      # passes leaves an empty artifact named after its tree, and main skips the checks if it finds
+      # one. Artifacts from forks do not count, because a fork can change this file. If the lookup
+      # fails, the checks run.
+      - name: has this exact code passed already?
+        id: before
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=passed-$tree" --jq \
+              "any(.artifacts[]; (.expired | not) and .workflow_run.head_repository_id == $GITHUB_REPOSITORY_ID)" \
+              || echo false)
+            echo "passed=$passed" >> "$GITHUB_OUTPUT"
+            echo "Passed before: $passed"
+          fi
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        if: steps.before.outputs.passed != 'true'
+        with:
+          version: "0.12.3"
+          enable-cache: true
+
+      # Every password named in .env.example gets a random value that lasts as long as this job.
+      # A new role added to that file is picked up here without a change.
+      - name: generate database passwords
+        if: steps.before.outputs.passed != 'true'
+        run: |
+          for name in $(grep -oE '^[A-Z_]+_PASSWORD' .env.example); do
+            echo "$name=$(openssl rand -hex 24)"
+          done > .env
+
+      # compose.yaml rather than a `services:` container: a service starts before the first step, so
+      # it could not use a password generated here, and this way CI and the Mac run the same Postgres
+      # setup. --wait returns once the health check passes, and fails if it never does.
+      #
+      # There are two, because the tests run in two halves and each needs a server of its own
+      # (tests/conftest.py). Nothing here has to survive a power cut, so they do not wait for the disk.
+      - name: start Postgres
+        if: steps.before.outputs.passed != 'true'
+        run: |
+          for port in 5432 5433; do
+            export REDOUBT_DB_PORT=$port
+            docker compose -p "redoubt-$port" up --detach --wait --wait-timeout 60 postgres
+            docker compose -p "redoubt-$port" exec -T postgres psql -U postgres -q \
+              -c 'alter system set fsync = off' \
+              -c 'alter system set synchronous_commit = off' \
+              -c 'alter system set full_page_writes = off' \
+              -c 'select pg_reload_conf()'
+          done
+
+      # One script, also used on the Mac and by Claude's Stop hook. It runs every check even after one
+      # fails, and lists the failures at the end of the log. The golden tests skip here because the
+      # model files are absent; no database test should be in the list of skips.
+      - name: scripts/check.sh
+        # Also run when Postgres did not start, so that problem does not hide the others.
+        if: ${{ !cancelled() && steps.before.outputs.passed != 'true' }}
+        env:
+          PYTEST_ADDOPTS: -n 2 --dist worksteal --durations=10   # two halves; a worker that runs out takes from the other
+          RUFF_OUTPUT_FORMAT: github   # shows lint errors on the lines of the pull request
+        run: scripts/check.sh
+
+      - name: remember that this code passed
+        if: steps.before.outputs.passed != 'true'
+        run: touch "$RUNNER_TEMP/passed"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: steps.before.outputs.passed != 'true'
+        with:
+          name: passed-${{ steps.before.outputs.tree }}
+          path: ${{ runner.temp }}/passed
+          retention-days: 7
+          overwrite: true   # a second run of the same code leaves one again

@@ -1,0 +1,177 @@
+"""scripts/demo.py and scripts/sample_app.py: the passwords, the names, and what trouble says."""
+
+import importlib
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+from guide import Write, steps, write
+from home_world import Home
+
+from redoubt.cli import main
+from redoubt.db.settings import DbSettings
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.fixture
+def demo(monkeypatch: pytest.MonkeyPatch) -> Any:
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    return importlib.import_module("demo")
+
+
+@pytest.fixture
+def sample(monkeypatch: pytest.MonkeyPatch) -> Any:
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    return importlib.import_module("sample_app")
+
+
+def test_each_password_is_its_own_and_only_this_account_can_read_them(
+    demo: Any, tmp_path: Path
+) -> None:
+    example = (ROOT / ".env.example").read_text()
+    made = tmp_path / ".env"
+    assert demo.make_passwords(made, example)
+    lines = dict(line.split("=", 1) for line in made.read_text().splitlines() if "=" in line)
+    passwords = [value for name, value in lines.items() if name.endswith("_PASSWORD")]
+    assert len(passwords) == example.count("_PASSWORD=change-me") == len(set(passwords))
+    assert all(len(password) >= 32 for password in passwords)
+    assert made.stat().st_mode & 0o777 == 0o600
+
+
+def test_passwords_that_are_there_are_never_changed(demo: Any, tmp_path: Path) -> None:
+    mine = tmp_path / ".env"
+    mine.write_text("POSTGRES_PASSWORD=mine\n")
+    assert not demo.make_passwords(mine, "POSTGRES_PASSWORD=change-me\n")
+    assert mine.read_text() == "POSTGRES_PASSWORD=mine\n"
+    link = tmp_path / "link"
+    link.symlink_to(tmp_path / "elsewhere")
+    assert not demo.make_passwords(link, "")
+    assert not (tmp_path / "elsewhere").exists()
+
+
+@pytest.mark.parametrize("mine", [False, True])
+def test_a_database_with_other_passwords_leaves_the_persons_file(
+    demo: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mine: bool
+) -> None:
+    """Only a file that the demo made a moment ago is taken away again."""
+    (tmp_path / ".env.example").write_text("POSTGRES_PASSWORD=change-me\n")
+    if mine:
+        (tmp_path / ".env").write_text("POSTGRES_PASSWORD=mine\n")
+
+    def do(command: list[str], *_: Any) -> None:
+        if "setup" in command:
+            raise demo.Stop(f"FATAL: {demo.REFUSED} for user")
+
+    monkeypatch.setattr(demo, "ROOT", tmp_path)
+    monkeypatch.setattr(demo, "do", do)
+    monkeypatch.setattr(demo, "require_docker", lambda: None)
+    monkeypatch.setattr(demo, "page_is_old", lambda: False)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    with pytest.raises(demo.Stop, match="earlier copy"):
+        demo.main([])
+    assert (tmp_path / ".env").exists() is mine
+
+
+def test_what_failed_is_shown_with_what_to_do(demo: Any) -> None:
+    with pytest.raises(demo.Stop, match=r"(?s)broken.*Try this\."):
+        demo.do([sys.executable, "-c", "print('broken'); raise SystemExit(1)"], "Try this.")
+
+
+def test_docker_that_is_missing_or_stopped_is_said(
+    demo: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PATH", str(tmp_path))
+    with pytest.raises(demo.Stop, match="not installed"):
+        demo.require_docker()
+    docker = tmp_path / "docker"
+    docker.write_text("#!/bin/sh\nexit 1\n")
+    docker.chmod(0o755)
+    with pytest.raises(demo.Stop, match="not running"):
+        demo.require_docker()
+
+
+def test_an_app_gets_a_database_and_folder_named_for_it(sample: Any, tmp_path: Path) -> None:
+    app = tmp_path / "loans"
+    app.mkdir()
+    with pytest.raises(SystemExit, match="no pyproject"):
+        sample.name_of(app)
+    (app / "pyproject.toml").write_text("")
+    assert sample.name_of(app) == "app_loans"
+    assert sample.name_of(sample.SAMPLE) == "sample"
+    for bad in ("..", "My App", "x;y"):
+        with pytest.raises(SystemExit, match="small letters"):
+            sample.name_of(tmp_path / bad)
+
+
+def test_the_guides_app_is_built_and_run_from_its_folder(
+    sample: Any, fresh_settings: DbSettings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app = tmp_path / "loans"
+    for step in steps():
+        for one in step:
+            if isinstance(one, Write):
+                write(app, one)
+    monkeypatch.setattr(sample.Path, "home", lambda: tmp_path)
+    with sample.redoubt_with(app) as (redoubt, env):
+        assert env["REDOUBT_DATABASE"] == "redoubt_app_loans"
+        env = env | {"REDOUBT_DATABASE": fresh_settings.database}
+
+        def run(*args: str) -> str:
+            done = subprocess.run([*redoubt, *args], cwd=ROOT, env=env, capture_output=True)
+            assert done.returncode == 0, done.stderr.decode()
+            return done.stdout.decode()
+
+        assert "applied loans/0001_init.sql" in run("db", "setup")
+        run("household", "create", "Loans", "--owner", "Sam", "--made-up")
+        assert "FROM ask.loans" in run("ask", "What is lent?")
+
+
+def test_two_apps_never_share_a_database(sample: Any, tmp_path: Path) -> None:
+    sample.claim(tmp_path, Path("/a/loans"))
+    sample.claim(tmp_path, Path("/a/loans"))
+    with pytest.raises(SystemExit, match="/a/loans"):
+        sample.claim(tmp_path, Path("/b/loans"))
+
+
+def test_only_the_apps_own_files_are_copied(sample: Any, tmp_path: Path) -> None:
+    app, private = tmp_path / "app", tmp_path / "private"
+    app.mkdir()
+    private.mkdir()
+    for name in (".env", "pack.py"):
+        (app / name).write_text("")
+    shutil.copytree(app, tmp_path / "copy", ignore=sample.left_out)
+    assert [file.name for file in (tmp_path / "copy").iterdir()] == ["pack.py"]
+    (app / "data").symlink_to(private)
+    with pytest.raises(SystemExit, match="links"):
+        shutil.copytree(app, tmp_path / "again", ignore=sample.left_out)
+
+
+def test_a_password_from_the_example_never_reaches_postgres(
+    demo: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / ".env").write_text("POSTGRES_PASSWORD=change-me\nREDOUBT_ASK_PASSWORD=x\n")
+    (tmp_path / ".env.example").write_text("")
+    ran: list[Any] = []
+    monkeypatch.setattr(demo, "ROOT", tmp_path)
+    monkeypatch.setattr(demo, "require_docker", lambda: None)
+    monkeypatch.setattr(demo, "do", lambda *args: ran.append(args))
+    with pytest.raises(demo.Stop, match=r"for: POSTGRES_PASSWORD$"):
+        demo.main([])
+    assert not ran
+
+
+def test_a_house_that_is_there_stays(
+    home: Home, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("REDOUBT_DATABASE", home.settings.database)
+    monkeypatch.setenv("REDOUBT_TRACE_DIR", str(home.root))
+    assert main(["house", "load", "--if-empty"]) == 0
+    home.conn.execute("delete from work")
+    home.conn.commit()
+    assert main(["house", "load", "--if-empty"]) == 0
+    assert "stays as it is" in capsys.readouterr().out
+    assert home.rows("work") == []

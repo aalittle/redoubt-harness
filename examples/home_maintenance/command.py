@@ -1,0 +1,155 @@
+"""`redoubt house load`, `redoubt house first` and `redoubt house ask`."""
+
+import argparse
+import sys
+from datetime import date
+
+import psycopg
+
+from home_maintenance.adviser import CANNOT, Advice, Study, advise, by_rule
+from home_maintenance.agent import Answer, fixed_order, look_at, nothing, with_agent
+from home_maintenance.demo import load_house
+from home_maintenance.house import House, Look, as_read_role, day
+from home_maintenance.reminders import Connection
+from redoubt.app import (
+    HouseholdError,
+    MemberError,
+    SettingsError,
+    ToolError,
+    add_server_options,
+    chosen_model,
+    command_connection,
+    find_member,
+    first_owner,
+    identify,
+    load_or_create_key,
+    load_settings,
+    one_line,
+    trace_dir,
+)
+
+
+def configure(parser: argparse.ArgumentParser) -> None:
+    parser.description = "What to fix first in a made-up house."
+    actions = parser.add_subparsers(dest="action", required=True)
+    load = actions.add_parser("load", help="put the made-up house into an empty database")
+    load.add_argument(
+        "--if-empty", action="store_true", help="leave a house that is there as it is"
+    )
+    first = actions.add_parser("first", help="find what to fix first, and propose a reminder")
+    first.add_argument(
+        "--fixed-order", action="store_true", help="use no model: run the checks in a fixed order"
+    )
+    ask = actions.add_parser("ask", help="answer an open question, such as what the work will cost")
+    ask.add_argument("question")
+    ask.add_argument("--no-model", action="store_true", help="use only the rule about costs")
+    for one in (first, ask):
+        one.add_argument("--as", dest="member", metavar="MEMBER", help="who you are")
+        add_server_options(one)
+    parser.set_defaults(handler=run)
+
+
+def run(args: argparse.Namespace) -> int:
+    try:
+        with command_connection("house", trace_dir()) as conn:
+            if args.action == "load":
+                return _load(conn, args.if_empty)
+            return _first(conn, args) if args.action == "first" else _ask(conn, args)
+    except (HouseholdError, MemberError, SettingsError, ToolError, OSError, ValueError) as error:
+        print(f"error: {one_line(str(error))}", file=sys.stderr)
+    except psycopg.Error as error:
+        print(f"error: {one_line(str(error))}", file=sys.stderr)
+    return 1
+
+
+def _load(conn: Connection, if_empty: bool) -> int:
+    if if_empty and first_owner(conn) is not None:
+        print("There is a house already. It stays as it is.")
+        return 0
+    print(f"Loaded a made-up house with {load_house(conn, date.today())} jobs.")
+    print("Next: redoubt house first")
+    return 0
+
+
+def _first(conn: Connection, args: argparse.Namespace) -> int:
+    from home_maintenance.pack import build_pack  # it imports what this module is part of
+
+    settings, root = load_settings(), trace_dir()
+    caller = identify(conn, find_member(conn, args.member), "cli")
+
+    def look() -> Look:
+        return look_at(lambda sql: as_read_role(settings, sql), date.today(), conn)
+
+    if args.fixed_order or caller.role != "owner":
+        print("No model is used: the checks run in a fixed order.")
+        answer = fixed_order(look(), conn, caller, root)
+    else:
+        provider = chosen_model(args)
+        print("The agent is looking. This can take a minute.", flush=True)
+        key = load_or_create_key()
+        answer = with_agent(look(), conn, caller, root, build_pack(settings), provider, key)
+        if answer.unfinished:
+            print(f"The agent did not finish: {one_line(answer.unfinished)}.")
+            print("These are the same checks in a fixed order, with no model.")
+            answer = fixed_order(look(), conn, caller, root, instead_of=answer)
+    for line in lines(answer):
+        print(one_line(line))
+    return 0
+
+
+def _ask(conn: Connection, args: argparse.Namespace) -> int:
+    from home_maintenance.pack import build_pack  # it imports what this module is part of
+
+    settings, root = load_settings(), trace_dir()
+    caller = identify(conn, find_member(conn, args.member), "cli")
+
+    def study() -> Study:
+        return Study(House.read(lambda sql: as_read_role(settings, sql), date.today()))
+
+    advice = tried = None
+    if not args.no_model:
+        provider = chosen_model(args)
+        print("The agent is looking. This can take a minute.", flush=True)
+        key, pack = load_or_create_key(), build_pack(settings)
+        tried = advise(args.question, study(), conn, caller, root, pack, provider, key)
+        if tried.unfinished:
+            print(f"The agent did not finish: {one_line(tried.unfinished)}.")
+        else:
+            advice = tried
+    advice = advice or by_rule(args.question, study(), caller, root, instead_of=tried)
+    if advice is None:
+        print("error: without the agent, this only answers what the work costs", file=sys.stderr)
+        return 1
+    for line in advised(advice):
+        print(one_line(line))
+    return 0
+
+
+def advised(advice: Advice) -> list[str]:
+    """What a person reads. Code wrote all of it, but for the sentence that says it is not."""
+    study = advice.study
+    said = [CANNOT] if study.cannot else []
+    for one in study.facts:
+        said += [one.said, *(f"  {row}" for row in one.rows)]
+    if study.why:
+        said.append(f"In the agent's own words: {study.why}")
+    if left := study.left_out():
+        said += ["Not in this answer:", *(f"  {row}" for row in left)]
+    return [*said, f"Trace: {advice.run_id}"]
+
+
+def lines(answer: Answer) -> list[str]:
+    """What a person reads. Code wrote all of it, but for the notes, which are shown as typed."""
+    look, job = answer.look, answer.look.chosen
+    if job is None:
+        return [nothing(look.house), f"Trace: {answer.run_id}"]
+    house = look.house
+    said = [f"First: {job.title}", f"  It is {job.when(house.today)}. If it waits: {job.risk}."]
+    for one in look.because:
+        said += [f"  {one.said}", *(f"    {row}" for row in one.rows)]
+    if answer.proposal is None:
+        said.append("Only an owner can have a reminder proposed.")
+    else:
+        said.append(f"Proposed: a reminder for {day(house.remind_on(job))}. Nothing is saved yet.")
+        said.append(f"  To save it: redoubt approve {answer.proposal}")
+    return [*said, f"Trace: {answer.run_id}"]

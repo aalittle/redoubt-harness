@@ -1,0 +1,422 @@
+"""What the app shows in the web page: the house, and the agent's answer. The harness draws it."""
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+
+from home_maintenance.adviser import CANNOT, Advice, Study, advise, by_rule
+from home_maintenance.agent import QUESTION, Answer, fixed_order, look_at, nothing, with_agent
+from home_maintenance.asking import HouseReader
+from home_maintenance.house import JOBS, NOTICED, WORK, House, Look, day, dollars
+from home_maintenance.log import DONE, NOTE, NoteForm, WorkForm, note_fields, work_fields
+from home_maintenance.reminders import Connection
+from redoubt.app import (
+    Caller,
+    ModelProvider,
+    PackSpec,
+    Reading,
+    ReadingField,
+    ToolError,
+    ToolResult,
+)
+from redoubt.app.screens import (
+    Adding,
+    Answers,
+    Cause,
+    Fact,
+    Found,
+    Inquiry,
+    Listing,
+    LookedAt,
+    Opens,
+    Option,
+    PackSurface,
+    Paragraph,
+    Question,
+    Row,
+    ScreenView,
+    SurfaceError,
+    Told,
+    Wording,
+)
+
+FIRST = "first"  # the one thing there is to look into
+ADD = "add"
+NO_MODEL = "There is no model to ask on this computer, so the checks ran in a fixed order."
+OPEN = "ask:"  # before a question in the person's own words
+LONGEST_PICK = 300
+YEAR = "How expensive will the maintenance be next year?"
+WITHOUT_MODEL = (
+    "Without it you can ask what the work costs, what is late, what is due, when something was"
+    " last done, or what was noticed"
+)
+LATELY = 6  # the newest times that work was done
+Run = Callable[[str], ToolResult]
+
+
+@dataclass(frozen=True)
+class Given:
+    """What the harness gives for one look."""
+
+    conn: Connection
+    caller: Caller
+    root: Path
+    pack: PackSpec
+    provider: ModelProvider | None
+    master_key: bytes
+    tell: Callable[[Sequence[LookedAt]], None]
+    stopped: Callable[[], bool]
+
+
+def _question(id: str, label: str, sql: str) -> Question:
+    return Question(id, label, Reading((ReadingField("about", label, "fixed"),), sql))
+
+
+class HouseScreen:
+    """The page that opens first."""
+
+    name = "house"
+    title = "The house"
+
+    def __init__(self, run: Run, today: Callable[[], date]) -> None:
+        self._run, self._today = run, today
+
+    def run(self, sql: str) -> ToolResult:
+        return self._run(sql)
+
+    def rows(self, sql: str) -> ToolResult:
+        return self._run(sql)
+
+    def questions(self) -> Sequence[Question]:
+        return [
+            _question("jobs", "Every job", JOBS),
+            _question("work", "Work done", WORK),
+            _question("noticed", "What was noticed", NOTICED),
+        ]
+
+    def draw(self, answers: Answers) -> ScreenView:
+        by_sql = {q.reading.sql: answers[q.id] for q in self.questions()}
+        if any(answer is None for answer in by_sql.values()):
+            return _only("The house log can't be read.", "Try again in a moment.")
+        house = House.read(lambda sql: by_sql[sql] or ToolResult({}), self._today())
+        if not house.jobs:
+            how = "To load the made-up house, run `redoubt house load` in the terminal."
+            return _only("The house log is empty.", how)
+        due = house.due()
+        late = [one for one in due if house.lateness(one) > 0]
+        planned = [one for one in house.jobs if one not in house.waiting() and one.remind_on]
+        many = {0: "No work", 1: "One job"}.get(len(late), f"{len(late)} jobs")
+        verb = "is" if len(late) < 2 else "are"
+        blocks = [
+            Paragraph([Fact(many, "jobs"), f" {verb} late."], title=True),
+            Inquiry(
+                QUESTION,
+                Paragraph(["An agent reads the log, picks one job and proposes a reminder."]),
+                FIRST,
+                "Find out",
+            ),
+            Listing(
+                "Late, or due soon",
+                [
+                    Row(one.title, Decimal(max(house.lateness(one), 0)), one.when(house.today))
+                    for one in due
+                ],
+                "jobs",
+            ),
+            Listing(
+                "Reminders",
+                [
+                    Row(one.title, Decimal(0), day(one.remind_on))
+                    for one in planned
+                    if one.remind_on
+                ],
+                "jobs",
+                "" if planned else "None yet. One is added when you approve it.",
+            ),
+            Listing(
+                "What was noticed",
+                [
+                    Row(f"{note.item}: {note.said}", Decimal(0), day(note.on))
+                    for note in reversed(house.notes)
+                ],
+                "noticed",
+            ),
+        ]
+        return ScreenView(f"{many} {verb} late", "", blocks)
+
+
+class AddScreen(HouseScreen):
+    """Where a person adds to the log. It has a place of its own, one press from the first page."""
+
+    name = ADD
+    title = "Add to the log"
+
+    def draw(self, answers: Answers) -> ScreenView:
+        by_sql = {q.reading.sql: answers[q.id] for q in self.questions()}
+        if any(answer is None for answer in by_sql.values()):
+            return ScreenView("The house log can't be read", "Try again in a moment.", [])
+        today = self._today()
+        house = House.read(lambda sql: by_sql[sql] or ToolResult({}), today)
+        if not house.jobs:
+            return ScreenView("There is nothing to add to yet", "The house log is empty.", [])
+        items = list(dict.fromkeys(one.item for one in house.jobs))
+        done = [
+            (on, one, cost)
+            for one in house.jobs
+            for on, cost in zip(one.done, one.costs, strict=True)
+        ]
+        done.sort(key=lambda each: each[0], reverse=True)
+        waits = "It waits in To do until you approve it."
+        blocks = [
+            Adding(NoteForm.title, NOTE, note_fields(items, today), "Add the note", waits),
+            Adding(
+                WorkForm.title,
+                DONE,
+                work_fields([one.title for one in house.jobs], today),
+                "Add the work",
+                waits,
+            ),
+            Listing(
+                "Work done lately",
+                [
+                    Row(
+                        f"{one.title}, {day(on)}",
+                        cost or Decimal(0),
+                        "cost not known" if cost is None else dollars(cost),
+                    )
+                    for on, one, cost in done[:LATELY]
+                ],
+                "work",
+            ),
+        ]
+        return ScreenView(
+            "What happened in the house?",
+            "Find out counts what you add, once you approve it.",
+            blocks,
+        )
+
+
+def _only(title: str, then: str) -> ScreenView:
+    return ScreenView(title, "", [Paragraph([title], title=True), Paragraph([then])])
+
+
+class HouseInquirer:
+    title = "Home agent"
+    about = (
+        "Finds what to fix first in the house, and proposes a reminder that you approve or not."
+        " It also answers open questions, such as what the work will cost."
+    )
+    suite = "house"
+    checks = (
+        ("Costs", "What work cost, and what the work that is due will cost"),
+        ("Notes", "What people noticed about one item"),
+        ("Past work", "How often the work on one item was late"),
+        ("Noticed again", "Items that people noticed something about more than once lately"),
+    )
+
+    def __init__(self, run: Run, today: Callable[[], date], reader: HouseReader) -> None:
+        self._run, self._today, self._reader = run, today, reader
+
+    def asks(self, pick: str) -> str | None:
+        if pick.startswith(OPEN) and len(pick) <= LONGEST_PICK:
+            return pick.removeprefix(OPEN) or None
+        return QUESTION if pick == FIRST else None
+
+    def ways(self, pick: str) -> Sequence[Option]:
+        return []
+
+    def opens(self, pick: str) -> Opens | None:
+        return None
+
+    def hears(self, text: str) -> str | None:
+        plain = " ".join(text.lower().replace("?", " ").split())
+        start = ("what should i ", "what should we ", "what do i ", "what should be ")
+        end = ("fix first", "fixed first", "do first", "done first")
+        if plain.startswith(start) and plain.endswith(end):
+            return FIRST
+        pick = OPEN + " ".join(text.split())
+        if len(plain.split()) < 3 or len(pick) > LONGEST_PICK:
+            return None
+        try:
+            read = self._reader.read(text, {})
+        except ToolError:
+            return None  # the log can't be read, and asking the plain way says so
+        return pick if read.sql is None else None
+
+    def look_into(
+        self,
+        pick: str,
+        conn: Connection,
+        caller: Caller,
+        trace_root: Path,
+        pack: PackSpec,
+        provider: ModelProvider | None,
+        master_key: bytes,
+        tell: Callable[[Sequence[LookedAt]], None],
+        stopped: Callable[[], bool],
+    ) -> Found | None:
+        if pick.startswith(OPEN):
+            run = Given(conn, caller, trace_root, pack, provider, master_key, tell, stopped)
+            return self._advise(pick.removeprefix(OPEN), run)
+
+        def look(chosen: bool) -> Look:
+            try:
+                one = look_at(self._run, self._today(), conn)
+            except ToolError as error:
+                raise SurfaceError(str(error)) from None
+            one.tell = lambda: tell(_steps(one, chosen))
+            return one
+
+        # A proposal is part of the agent's answer, and only an owner may propose.
+        if provider is None or caller.role != "owner":
+            why = NO_MODEL if provider is None else "Only an owner can have a reminder proposed."
+            return _found(fixed_order(look(False), conn, caller, trace_root), why)
+        tried = with_agent(
+            look(True), conn, caller, trace_root, pack, provider, master_key, stopped=stopped
+        )
+        if not tried.unfinished:
+            return _found(tried)
+        if stopped():
+            return None
+        why = f"The agent did not finish: {tried.unfinished}. The checks then ran in a fixed order."
+        return _found(
+            fixed_order(look(False), conn, caller, trace_root, instead_of=tried), why, tried
+        )
+
+    def _advise(self, question: str, on: Given) -> Found | None:
+        def study(chosen: bool) -> Study:
+            try:
+                one = Study(House.read(self._run, self._today()))
+            except ToolError as error:
+                raise SurfaceError(str(error)) from None
+            one.tell = lambda: on.tell(_steps(one, chosen))
+            return one
+
+        tried, why = None, "There is no model to ask on this computer"
+        if on.provider is not None:
+            tried = advise(
+                question,
+                study(True),
+                on.conn,
+                on.caller,
+                on.root,
+                on.pack,
+                on.provider,
+                on.master_key,
+                stopped=on.stopped,
+            )
+            if not tried.unfinished:
+                return _advised(tried)
+            if on.stopped():
+                return None
+            why = f"The agent did not finish: {tried.unfinished}"
+        advice = by_rule(question, study(False), on.caller, on.root, instead_of=tried)
+        if advice is None:
+            raise SurfaceError(f"{why}. {WITHOUT_MODEL}")
+        return _advised(advice, f"{why}. A rule read the question.", tried)
+
+    def suggests(self, pick: str) -> Sequence[str]:
+        return []
+
+    def follow(
+        self,
+        pick: str,
+        about: Found,
+        earlier: Sequence[Told],
+        text: str,
+        conn: Connection,
+        caller: Caller,
+        trace_root: Path,
+        pack: PackSpec,
+        provider: ModelProvider | None,
+        master_key: bytes,
+        stopped: Callable[[], bool],
+    ) -> Told | None:
+        raise SurfaceError("this sample app answers no follow-up questions. Try the Ask page")
+
+
+def _steps(look: Look, chosen: bool) -> list[LookedAt]:
+    return [
+        LookedAt(f"{one.check}: {one.item}" if one.item else one.check, one.said, chosen)
+        for one in look.findings
+    ]
+
+
+def _found(answer: Answer, note: str = "", tried: Answer | None = None) -> Found:
+    look, job = answer.look, answer.look.chosen
+    house, none = look.house, Decimal(0)
+    headline, summary, causes = nothing(house).rstrip("."), "", list[Cause]()
+    others = [one for one in house.due() if one != job and house.lateness(one) > 0]
+    sums = [("Late jobs", str(len(others) + (job is not None and house.lateness(job) > 0)))]
+    if job is not None:
+        headline = f"{job.title}, first"
+        when = Cause(f"It is {job.when(house.today)}. If it waits: {job.risk}.", none, "")
+        causes = [when, *(Cause(one.said, none, "", rows=one.rows) for one in look.because)]
+        on = day(house.remind_on(job))
+        sums.append(("Reminder", on))
+        summary = f"A reminder for {on} waits in To do. It is saved only if you approve it."
+        if answer.proposal is None:
+            summary = "No reminder was proposed."
+    return Found(
+        answer.run_id,
+        headline,
+        causes,
+        Cause(
+            "Other late jobs", none, "", rows=[f"{o.title}, {o.when(house.today)}" for o in others]
+        ),
+        sums,
+        answer.by_agent,
+        "Code worked out every date from the house log.",
+        note,
+        tried=None if tried is None else tried.run_id,
+        summary=summary,
+    )
+
+
+def _advised(advice: Advice, note: str = "", tried: Advice | None = None) -> Found:
+    """Every fact and amount is from code. The model's one sentence is marked as its own."""
+    study, none = advice.study, Decimal(0)
+    causes, sums = list[Cause](), list[tuple[str, str]]()
+    headline = CANNOT
+    if not study.cannot:
+        first = study.facts[0]
+        headline = first.said
+        causes = [Cause(what, amount, dollars(amount)) for what, amount in first.parts]
+        if causes:
+            sums = [("In all", dollars(sum((one.size for one in causes), none)))]
+        rest = study.facts[1:] if causes or not first.rows else study.facts
+        causes += [Cause(one.said, none, "", rows=one.rows) for one in rest]
+    if study.why:
+        causes.append(Cause(study.why, none, "", guess=True))
+    return Found(
+        advice.run_id,
+        headline,
+        causes,
+        Cause("Not in this answer", none, "", rows=study.left_out()),
+        sums,
+        advice.by_agent,
+        "Code looked up every fact and added up every amount, from the house log.",
+        note,
+        tried=None if tried is None else tried.run_id,
+    )
+
+
+def build_surface(run: Run, today: Callable[[], date], reader: HouseReader) -> PackSurface:
+    return PackSurface(
+        called="Redoubt Home",
+        theme="pine",
+        letter=HouseScreen(run, today),
+        screens=[AddScreen(run, today)],
+        forms=[NoteForm(today), WorkForm(today)],
+        inquirer=HouseInquirer(run, today, reader),
+        follow_ups=False,
+        wording=Wording(
+            example="What is late?",
+            guarded="reminder",
+            ask="Ask about the house",
+            guess="In its own words. Code did not check it.",
+            examples=(QUESTION, YEAR, "When was the furnace last done?", "What was noticed?"),
+        ),
+    )
