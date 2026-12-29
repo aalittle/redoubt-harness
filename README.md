@@ -10,9 +10,17 @@ An app brings its tables, its questions, its tools and its agents. The harness d
 - **Every decision is in a trace.** Which model, which tool, what it returned, who approved.
 - **It measures, and shows the misses.** An app brings a score for its agent, beside the same work done in a fixed order with no model.
 
-A small app comes with it, to try and to learn from: [Redoubt Home](examples/home_maintenance/README.md), which looks through a house's log and says what to fix first.
+## The sample app: Redoubt Home
+
+A harness does nothing by itself, so a small app comes with it. [Redoubt Home](examples/home_maintenance/README.md) is about looking after a house. It keeps a log of three things: what is in the house, what work was done and when, and what people noticed, such as "Small puddle on the floor beside it."
+
+Its main agent has one task: **decide what should be fixed first.** It reads the log, checks what is late and what people noticed, and picks one job. Then it proposes a reminder for it. It can't save that reminder. Only you can, by approving it. With a local model, a second agent answers open questions, such as "How expensive will the maintenance be this year?"
+
+A house log is easy to follow. An agent that works on bank or health records would have the same limits.
 
 ## See it work
+
+The demo runs Redoubt Home on a made-up house. It has six things in it, from a furnace to a front door, and nothing in it is real.
 
 You need a Mac or Linux, [uv](https://docs.astral.sh/uv/), and Docker, running. You don't need a model.
 
@@ -22,16 +30,16 @@ cd redoubt-harness
 uv run python scripts/demo.py
 ```
 
-It makes passwords, starts Postgres, builds the page, and loads a made-up house with a log of what was fixed and what people noticed. On a Mac it opens the page in your browser. On Linux, open the link it prints. The first time takes a few minutes, mostly downloads.
+This sets up a database on your computer, fills in the made-up house and its log, and starts a web page. On a Mac the page opens in your browser. On Linux, open the link it prints. The first time takes a few minutes, mostly downloads.
 
-Then:
+On the page:
 
-1. Press **Find out** under what to fix first. With no model on your computer, the checks run in a fixed order, and the page says so.
-2. Read which checks it rests on. Each one opens the rows it came from.
-3. It has proposed a reminder, which waits in **To do**. Approve it there. Nothing was saved until then.
-4. Press **Add to the log** and type something you noticed. That waits for you in **To do** too.
+1. **Ask the agent.** Press **Find out** under "What should be fixed first in this house?" Without a model, code runs the same checks in a fixed order, and the page says so. It picks the water heater.
+2. **See why.** Somebody noticed a puddle beside it, twice. Press a reason to see the notes and dates behind it.
+3. **Decide.** The reminder it proposed waits in **To do**. Approve it or reject it. Nothing is saved until you approve.
+4. **Add to the log.** Press **Add to the log** and type something you noticed. That waits for your approval too, and then the agent can read it.
 
-Ctrl-C stops it. Running it again is safe: the house is loaded once. If port 8321 is taken, add `--port 8400`.
+Ctrl-C stops it. Running it again is safe: the made-up house is loaded once, and what you added stays. If port 8321 is taken, add `--port 8400`.
 
 ## Build your own
 
