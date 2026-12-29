@@ -10,6 +10,37 @@ An app brings its tables, its questions, its tools and its agents. The harness d
 - **Every decision is in a trace.** Which model, which tool, what it returned, who approved.
 - **It measures, and shows the misses.** An app brings a score for its agent, beside the same work done in a fixed order with no model.
 
+## Your data stays on your computer
+
+An assistant that runs in the cloud has to send your data to somebody's server to answer you. Then you depend on that company's policy for what is kept, who reads it, and whether it trains a model. Redoubt is built so that you don't have to: the model, the database and the page all run on your computer.
+
+**What Redoubt doesn't do**
+
+- **It sends no usage data.** There is no telemetry, no analytics, no crash report and no check for updates.
+- **It has no account.** There is no sign-up, and no server of ours for your data to go to.
+- **It trains nothing on your data.** Your questions, your data and your answers stay in files and a database that you can delete.
+- **Its page loads nothing from other sites**, not even a font. The page tells the browser to refuse anything that doesn't come from your own computer.
+
+**It works offline.** You need the internet to install it and to download a model. After that you don't. We ran the sample app on a computer with no network connection: asking for what to fix first, reading the reasons and approving the reminder all worked. That test had no model. With one, it has not been repeated yet.
+
+**What could send data out, and what holds it back**
+
+- **A cloud model.** Redoubt can use one, Cohere's, and it is off. It runs only if you add a key, turn it on for yourself, and ask for it on that one question. It is refused if the household holds real data, and a household marked as real can't be changed to made-up later. The code that does this is [one file](src/redoubt/providers/cohere_api.py), and it is the only one that sends your data to another computer.
+- **Another model program**, such as LM Studio or Ollama, if you choose to use one. Redoubt talks to it only on your own computer, and refuses the cloud models that Ollama marks. It can't see what that program does with a question.
+- **The programs around it.** Docker and your browser have settings of their own for usage data.
+- **An app that you add.** An app's code has all of Redoubt's rights, the internet included. Add only one whose author you trust.
+
+**You can check.** Every run leaves a trace on your computer: what was asked, which model answered, what it read, what it proposed, and who approved. The page says each day whether a cloud model answered anything. When it can't tell, it says "Can't confirm" and doesn't guess. And all of the code is here to read.
+
+**What it doesn't protect you from**
+
+- **Somebody who can use your account on this computer.** Redoubt's files are closed to other accounts, but its database and backups are not encrypted. Turn on your computer's disk encryption, such as FileVault on a Mac.
+- **Other people at your page.** Choosing a name on the page is not a login.
+- **A wrong answer.** A model can be wrong, and text in your data can mislead it. It still can't save a change without you, but read what it proposes before you approve it.
+- **Old traces.** They can hold your questions. Redoubt deletes them after 30 days, and tells you before it starts to.
+
+No outside firm has reviewed the security. The design, with its trust boundaries, is in [the architecture](docs/architecture.md#processes-and-trust-boundaries).
+
 ## The sample app: Redoubt Home
 
 A harness does nothing by itself, so a small app comes with it. [Redoubt Home](examples/home_maintenance/README.md) is about looking after a house. It keeps a log of three things: what is in the house, what work was done and when, and what people noticed, such as "Small puddle on the floor beside it."
@@ -35,7 +66,7 @@ This sets up a database on your computer, fills in the made-up house and its log
 On the page:
 
 1. **Ask the agent.** Press **Find out** under "What should be fixed first in this house?" Without a model, code runs the same checks in a fixed order, and the page says so. It picks the water heater.
-2. **See why.** Somebody noticed a puddle beside it, twice. Press a reason to see the notes and dates behind it.
+2. **See why.** Somebody noticed a puddle beside it, twice. Press **See the details** under a reason to read the notes and dates behind it.
 3. **Decide.** The reminder it proposed waits in **To do**. Approve it or reject it. Nothing is saved until you approve.
 4. **Add to the log.** Press **Add to the log** and type something you noticed. That waits for your approval too, and then the agent can read it.
 
@@ -102,4 +133,4 @@ Please never put anybody's real data in an issue, a test or a screenshot.
 
 ## License
 
-[Apache 2.0](LICENSE). The models have licences of their own.
+[Apache 2.0](LICENSE), which means it comes with no warranty. The models have licences of their own.
