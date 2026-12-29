@@ -17,8 +17,8 @@ A small app comes with it, to try and to learn from: [Redoubt Home](examples/hom
 You need a Mac or Linux, [uv](https://docs.astral.sh/uv/), and Docker, running. You don't need a model.
 
 ```bash
-git clone https://github.com/aalittle/redoubt-harness.git redoubt
-cd redoubt
+git clone https://github.com/aalittle/redoubt-harness.git
+cd redoubt-harness
 uv run python scripts/demo.py
 ```
 
