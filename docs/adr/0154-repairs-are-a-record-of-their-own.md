@@ -17,6 +17,8 @@ Redoubt Home knew only work that comes back. Its dates and its risk say how much
 
 7. **Code refuses "nothing needs fixing" while a job is late or a repair is open.** Gemma said it with three late jobs in the log. The model gets the ids and can choose one.
 
+8. **A result about another thing is no reason, and it is left out.** It used to be an error. Gemma chose the right job and also named a note about another one, twice, and the run ended with no answer. An id that doesn't exist is still an error.
+
 ## Rejected
 
 - **A job with an interval of many years.** It would need a made-up interval and a made-up risk, and it would be late or not for no reason.

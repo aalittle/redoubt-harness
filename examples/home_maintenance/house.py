@@ -344,9 +344,10 @@ class Look:
             raise ToolError(f"there is no job {job} to choose. They are: {', '.join(jobs)}")
         if unknown := [one for one in because if one not in findings]:
             raise ToolError(f"nothing was found with the id {', '.join(unknown)}")
+        # A small model also names what it weighed against the choice. That is no reason for it, so
+        # the person doesn't see it as one.
         about = [findings[one] for one in dict.fromkeys(because)]
-        if other := [one.id for one in about if one.item != jobs[job].item]:
-            raise ToolError(f"{', '.join(other)} is about something else than {jobs[job].item}")
+        about = [one for one in about if one.item == jobs[job].item]
         self.chosen, self.because, self.ended = jobs[job], tuple(about), True
         return jobs[job]
 

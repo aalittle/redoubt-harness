@@ -93,11 +93,12 @@ def test_a_note_from_before_the_work_was_done_no_longer_counts() -> None:
 def test_only_what_was_found_about_the_item_can_be_the_reason() -> None:
     look = in_memory([job(1, "cost"), job(2, "cost")])
     look.read_notes("Item 2")
-    for wrong, why in ((("J9", []), "no job"), (("J1", ["F7"]), "F7"), (("J1", ["F1"]), "else")):
+    for wrong, why in ((("J9", []), "no job"), (("J1", ["F7"]), "F7")):
         with pytest.raises(ToolError, match=why):
             look.choose(*wrong)
     assert look.chosen is None
-    assert look.choose("J2", ["F1"]).id == 2
+    assert look.choose("J1", ["F1"]).id == 1 and look.because == ()
+    assert look.choose("J2", ["F1"]).id == 2 and [one.id for one in look.because] == ["F1"]
 
 
 # --- the agent ---
