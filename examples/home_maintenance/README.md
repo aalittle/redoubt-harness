@@ -31,6 +31,14 @@ Press **Add to the log** on the page.
 
 Each waits in **To do** until you approve it. After that, **Find out** counts it.
 
+## Settle late work
+
+**To do** lists each job that is late. Press **I did this today**, and the work waits below for you to approve. For another day, or to give the cost, use **Add to the log**. Under it is the work that is due in the next month, which isn't in the count.
+
+## See what it cost
+
+**Costs** adds up what was paid in the last twelve months, this one included, and in the twelve before. Pick one thing, such as the furnace, to see only that. Press an amount to see the work behind it. A cost that nobody wrote down is not counted, and the page says how many there are.
+
 ## Ask an open question
 
 Ask "What is the most important thing to fix next?" or "How expensive will the maintenance be this year?" on the page, under **Ask**.
@@ -57,6 +65,8 @@ A house that you loaded before this was added has no costs in it. They come in a
 | `reminders.py` | The one change the agent can propose. It is made once a person approves. |
 | `log.py` | The four forms that a person fills in, and the changes they propose. |
 | `screen.py` | What the web page shows. The app draws nothing itself. |
+| `cost_screen.py` | The Costs page: what was paid each month, and what it went to. |
+| `todo_screen.py` | Late work and coming work, as To do shows them. |
 | `costs.py` | What the work cost, and what the work ahead will come to. |
 | `adviser.py` | The agent for open questions, and the rule that answers without a model. |
 | `asking.py` | Questions such as "What is late?", read by rules. |

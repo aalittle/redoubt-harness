@@ -2,13 +2,13 @@
 
 An app says what is on its page, and the page draws it. The app sends no HTML and no script ([ADR 0028](adr/0028-packs-describe-screens.md)). The blocks are in `src/redoubt/surface/`, and an app imports them from `redoubt.app.screens`. [Build an app](build-an-app.md) uses the first few.
 
-Redoubt Home uses only some of these. The others were made for a larger app, which is not in this repository. [ADR 0151](adr/0151-the-page-has-no-parts-for-one-subject.md) lists every kind of block, and which ones still need an example. The small **i** beside each part leads here.
+Redoubt Home uses only some of these. The others were made for a larger app, which is not in this repository, and they are being removed. [ADR 0151](adr/0151-the-page-has-no-parts-for-one-subject.md) lists every kind of block, and what happens to it. The small **i** beside each part leads here.
 
 ## Questions from fixed checks
 
-Found by fixed checks in code, and not by a model. Each is a question for you and may be nothing. Marking one as expected waits for approval, and then it stays quiet.
+Found by fixed checks in code, and not by a model. Each is a question for you and may be nothing. The button beside one asks for the change that settles it.
 
-A `Notices` block. Each answer is a form of the app.
+A `Notices` block. Each answer is a form of the app. Redoubt Home asks about late work this way, in To do.
 
 ## A question only you can answer
 
@@ -34,11 +34,15 @@ The lists say what was understood, and code finds the rows from them. Only the t
 
 A `Check` block. It names every row that would change.
 
+## Amounts, and how they changed
+
+A `Figure` is one number, and a press on it lists the rows that it counts. A `Past` is one column for each month, or for any other step in time, with the numbers as text under it. `Filters` are lists that narrow all of it. The Costs page of Redoubt Home has the three. The app's `picked` gets what the lists are set to, and may only compare it with what the app knows.
+
 ## What to do next
 
 Fixed rules look at facts Redoubt has, in a fixed order. No model runs. Nobody has to do any of these, so they are not in the count. Hiding one saves nothing.
 
-An app's own fixed order, in `PackSurface.to_do`.
+A `Suggestions` block, in the app's own fixed order, in `PackSurface.to_do`. Redoubt Home lists the work that is due next. `PackSurface.needs` says how much of To do counts as something that needs you.
 
 ## What an agent found
 
