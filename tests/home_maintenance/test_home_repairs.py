@@ -173,6 +173,8 @@ def test_with_no_model_code_ranks_no_repair_and_says_so(house: World, home: Home
 
 def test_it_never_says_that_nothing_needs_fixing_while_a_repair_is_open(home: Home) -> None:
     home.load(REPAIRS)
+    with pytest.raises(ToolError, match="R1, R2"):
+        home.look().nothing()
     found = fixed_order(home.look(), home.conn, home.caller(), home.root)
     assert found.look.chosen is None
     assert lines(found)[0] == "No work is late, and there are open repairs."

@@ -258,6 +258,7 @@ class Look:
     findings: list[Finding] = field(default_factory=list[Finding])
     chosen: Job | Repair | None = None
     because: tuple[Finding, ...] = ()
+    given: int = 0  # the first findings, which code looked up before the agent began
     ended: bool = False  # it was decided, and also when nothing needs fixing
     tell: Callable[[], None] = lambda: None
 
@@ -293,6 +294,7 @@ class Look:
                 "work": job.name,
                 "when": job.when(self.house.today),
                 "if it waits": job.risk,
+                "late before": "{} of {} times".format(*job.slipped()),
             }
             for job in self.house.waiting()
         ]
@@ -349,4 +351,8 @@ class Look:
         return jobs[job]
 
     def nothing(self) -> None:
+        """A model can miss what the dates say, and code knows them."""
+        late = [one for one in self.house.waiting() if self.house.lateness(one) > 0]
+        if work := [id_of(one) for one in (*late, *self.house.open_waiting())]:
+            raise ToolError(f"there is work to do: {', '.join(work[:9])}. Choose what comes first")
         self.ended = True

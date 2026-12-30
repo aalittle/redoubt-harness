@@ -20,7 +20,15 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from home_maintenance.agent import PACK, noted, shown, tools_for, traced_rules, why_unfinished
+from home_maintenance.agent import (
+    PACK,
+    SHARED,
+    noted,
+    shown,
+    tools_for,
+    traced_rules,
+    why_unfinished,
+)
 from home_maintenance.costs import ABOUT_COST, PERIODS, Period, add_up, open_repairs
 from home_maintenance.house import NOTES_READ, Finding, Job, Look, Note, Repair, as_data, day, id_of
 from home_maintenance.reminders import Connection
@@ -154,7 +162,6 @@ class Study(Look):
     cannot: bool = False
     listed: tuple[Job | Repair, ...] = ()  # what a model would have weighed, when none did
     notes: tuple[Note, ...] = ()
-    given: int = 0  # the first findings, which code looked up before the agent began
     unknown: dict[str, Sequence[str]] = field(default_factory=dict[str, Sequence[str]])
 
     def costs(self, period: Period, item: str = "") -> Finding:
@@ -293,9 +300,6 @@ def adviser_tools(study: Study | None) -> list[AnyTool]:
             cannot_answer,
         ),
     ]
-
-
-SHARED = frozenset({"past_work", "noticed_again"})  # it gets the notes before it starts
 
 
 def house_adviser() -> AgentSpec:

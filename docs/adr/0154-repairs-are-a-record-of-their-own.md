@@ -13,7 +13,9 @@ Redoubt Home knew only work that comes back. Its dates and its risk say how much
 3. **An agent names a repair by an id, such as `R3`**, beside jobs such as `J3`. Code looks it up and writes all the facts. A reminder is for one job or one repair, and the database checks that.
 4. **With no model, code ranks no repair.** The fixed order still ranks jobs. It then says how many repairs are open, and that only a model or a person can say how much one matters.
 5. **Estimates of open repairs are a sum of their own.** They are not in what a year will cost, because no day is planned. That answer says how many are left out and what they are estimated at. Once a repair is fixed, what it cost counts on the day it was fixed.
-6. **Both agents get every open repair before they start**, for the reason in ADR 0152.
+6. **Both agents get every open repair before they start**, for the reason in ADR 0152. The agent that says what comes first now also gets every note at the start, as the other one did. In the first runs with Gemma 4 E4B it asked for the notes one thing at a time, also on things that have none. That took 1.5 to 3 minutes for each house, and one run ended with no answer.
+
+7. **Code refuses "nothing needs fixing" while a job is late or a repair is open.** Gemma said it with three late jobs in the log. The model gets the ids and can choose one.
 
 ## Rejected
 

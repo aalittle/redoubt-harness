@@ -344,7 +344,7 @@ class HouseInquirer:
                 one = look_at(self._run, self._today(), conn)
             except ToolError as error:
                 raise SurfaceError(str(error)) from None
-            one.tell = lambda: tell(_steps(one, chosen))
+            one.tell = lambda: tell(_steps(one, chosen, one.given))
             return one
 
         # A proposal is part of the agent's answer, and only an owner may propose.

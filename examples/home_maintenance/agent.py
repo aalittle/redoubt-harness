@@ -57,11 +57,15 @@ INSTRUCTIONS = """You decide which job in a house should be done first.
 You get every job, when it is due, and what is at risk if it waits: danger, damage, cost or comfort.
 You also get the open repairs: work that is done once. Judge from the words what is at risk if one
 waits. A repair can come before a job that is late, and a late job before a repair.
+And you get what people noticed. Each result has an id, such as F1.
 Rules:
+- You have every note already. If that is enough, decide at once.
 - Danger to people comes first, then damage to the house, then cost, then comfort.
-- What people noticed can matter more than a date. Use read_notes on each item that has notes.
+- What people noticed can matter more than a date.
 - A note can also say that all is well, or that a problem was solved. Then it is no reason.
-- You can run several checks at once. Each result has an id, such as F1.
+- past_work and noticed_again only help to choose between two that matter the same. Most of the
+  time you need neither.
+- Work that is due later, and where nobody noticed a problem, needs nothing now.
 - To finish, call propose_reminder with the id of one job or repair, such as J3 or R2, and the ids
   of the results about that item that are the reason. Leave the list empty if there are none.
 - If no job is late, no repair is open and nothing noticed needs work, call nothing_to_fix.
@@ -101,9 +105,6 @@ def tools_for(look: Look | None) -> list[AnyTool]:
             raise ToolError("this only works from `redoubt house first`, or on the page")
         return look
 
-    def read_notes(_: ToolContext, args: ItemArgs) -> ToolResult:
-        return shown(on().read_notes(args.item))
-
     def past_work(_: ToolContext, args: ItemArgs) -> ToolResult:
         return shown(on().past_work(args.item))
 
@@ -121,15 +122,6 @@ def tools_for(look: Look | None) -> list[AnyTool]:
     owner: frozenset[Role] = frozenset({"owner"})
     house = "household"
     return [
-        Tool(
-            "read_notes",
-            "Read what people noticed about one item, and when.",
-            ItemArgs,
-            "read",
-            house,
-            anyone,
-            read_notes,
-        ),
         Tool(
             "past_work",
             "Look at how often the work on one item was done late before.",
@@ -181,13 +173,16 @@ def reminder(look: Look, job: Job | Repair) -> Proposal:
     return Proposal(REMIND.name, payload, why, affected_rows=1)
 
 
+SHARED = frozenset({"past_work", "noticed_again"})  # the agents get the notes before they start
+
+
 def home_agent() -> AgentSpec:
     return AgentSpec(
         name=AGENT,
         pack=PACK,
         description="Finds what to fix first, and proposes a reminder for it.",
         instructions=INSTRUCTIONS,
-        tools=frozenset(tool.name for tool in tools_for(None)),
+        tools=SHARED | {"propose_reminder", "nothing_to_fix"},
         mode="batch",  # it needs the house, so `redoubt ask` can't start it
         temperature=0.0,
         finishes_with_tool=True,
@@ -218,6 +213,9 @@ def with_agent(
 ) -> Answer:
     """Let the agent choose. Without its answer, `unfinished` says why."""
     agent = next(one for one in pack.agents if one.name == AGENT)
+    # Code looks these up first. A small model asks for one at a time, and runs out of time.
+    notes = [look.read_notes(item) for item in noted(look.house)]
+    look.given = len(notes)
     result, _ = run_question(
         QUESTION,
         agent,
@@ -230,7 +228,7 @@ def with_agent(
         data={
             "jobs": look.due(),
             "repairs": as_data(look.house.open_waiting()),
-            "items with notes": noted(look.house),
+            "noticed": shown(*notes).data["results"],
         },
         limits=LIMITS,
         eval_mode=eval_mode,
@@ -320,7 +318,7 @@ def fixed_order(
         run.check("noticed_again", "", lambda: ". ".join(one.said for one in look.noticed_again()))
         job = first_by_rule(look)
         if job is None:
-            look.nothing()
+            look.ended = True
             return Answer(look, run.id, False)
         if not any(one.item == job.item for one in look.findings):  # else it has them
             run.check("read_notes", job.item, lambda: look.read_notes(job.item).said)
