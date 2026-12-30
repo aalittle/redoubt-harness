@@ -66,6 +66,10 @@ TO_EXPLAIN = replace(LIMITS, wall_clock_seconds=240.0)  # it writes more
 CANNOT = "The agent found no answer in the house log"
 IN_GENERAL = "The model answered from what it knows in general"  # if its first line was left out
 WORDLESS = "The model's own sentence was left out, because it named a figure or a date."
+GAS = (
+    "If you smell gas or rotten eggs, leave the house first, and call the gas company from outside."
+)
+ABOUT_GAS = re.compile(r"\b(gas|smell\w*|smelt|odou?rs?|rotten|monoxide|fumes)\b", re.IGNORECASE)
 COSTS = "Costs"
 REPAIRS = "Repairs"
 WORK = "Work"
@@ -306,6 +310,7 @@ class Study(Look):
         work = {id_of(one): one for one in (*self.house.jobs, *self.house.open())}
 
         def named(text: str) -> str:
+            text = re.sub(r" ?\(F[0-9]+(, ?F[0-9]+)*\)", "", text)  # a person sees no such id
             return AN_ID.sub(lambda id: work[id[0]].title if id[0] in work else id[0], text)
 
         self.general = general_knowledge([named(one) for one in points], asked)
@@ -517,10 +522,11 @@ def advise(
     """Let an agent answer: the adviser from the log, or the explainer from general knowledge.
     Without an answer, `unfinished` says why."""
     # Code looks these up first. A small model asks for one at a time, and runs out of steps.
-    notes = [study.read_notes(item) for item in noted(study.house)]
+    items = noted(study.house)
+    study.given = len(items) + bool(study.house.open())  # first: each look tells the page at once
+    notes = [study.read_notes(item) for item in items]
     if (repairs := study.repairs()) is not None:
         notes.append(repairs)
-    study.given = len(notes)
     pack = replace(pack, tools=[*tools_for(study), *adviser_tools(study, question)])
     data = {
         "jobs": study.jobs(),
@@ -550,6 +556,8 @@ def advise(
     def advice(why: str) -> Advice:
         notices = dict.fromkeys(said for one in ran for said in one.notices)
         said = [*notices, *([WORDLESS] if study.wordless else [])]
+        if study.general.points and ABOUT_GAS.search(question):
+            said.insert(0, GAS)  # from code: Gemma called a smell of sulfur a reason for a service
         before = ran[-2].run_id if len(ran) > 1 else None
         return Advice(study, ran[-1].run_id, True, why, said, before)
 

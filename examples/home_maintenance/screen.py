@@ -514,7 +514,7 @@ def _left(study: Study) -> Cause:
     house, rows = study.house, study.left_out()
     if study.general.points:
         used = study.picked or study.facts
-        said = "The rest is general knowledge" if used else "Nothing in the house log was used"
+        said = "The rest is general knowledge" if used else "It names nothing from the house log"
         return Cause(said, Decimal(0), "", rows=rows)
     said = "Not in this answer" if rows else "These facts left nothing out"
     if study.picked:

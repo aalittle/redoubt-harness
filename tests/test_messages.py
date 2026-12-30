@@ -109,7 +109,8 @@ def test_a_guess_is_told_apart_in_words_and_in_shape() -> None:
 
 
 def test_each_answer_says_whether_code_or_the_model_made_it() -> None:
-    assert '{agent ? "Chosen by the model" : "Added up by code"}' in MESSAGES
+    says = 'wrote ? "Written by the model" : agent ? "Chosen by the model" : "Added up by code"'
+    assert says in MESSAGES
     assert not re.search(r'className="by[" ]', "".join(VIEWS.values()))
 
 

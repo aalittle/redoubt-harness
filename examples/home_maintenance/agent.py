@@ -214,8 +214,9 @@ def with_agent(
     """Let the agent choose. Without its answer, `unfinished` says why."""
     agent = next(one for one in pack.agents if one.name == AGENT)
     # Code looks these up first. A small model asks for one at a time, and runs out of time.
-    notes = [look.read_notes(item) for item in noted(look.house)]
-    look.given = len(notes)
+    items = noted(look.house)
+    look.given = len(items)  # first: each look tells the page at once
+    notes = [look.read_notes(item) for item in items]
     result, _ = run_question(
         QUESTION,
         agent,

@@ -10,6 +10,7 @@ import pytest
 from fakes import FakeProvider, answer, calls
 from home_maintenance.adviser import (
     CANNOT,
+    GAS,
     IN_GENERAL,
     WORDLESS,
     Advice,
@@ -487,7 +488,8 @@ def test_an_open_question_is_answered_in_two_parts(web: World, home: Home) -> No
         jobs=["J4", "J99"],
         facts=["F2", "F77"],
     )
-    found = ask(web, "Why would a tank rust, and what helps?", script, to="builder")["found"]
+    shown = ask(web, "Why would a tank rust, and what helps?", script, to="builder")
+    found = shown["found"]
     assert found["tried"] and found["tried"] != found["run_id"]  # who it was sorted to
     assert found["by_agent"] and found["headline"] == "Rust at the valve is a sign to act."
     assert found["general"] == [
@@ -495,6 +497,7 @@ def test_an_open_question_is_answered_in_two_parts(web: World, home: Home) -> No
         " (Water heater: Check and flush the tank).",
         "A tank lasts about 10 years.",
     ]
+    assert not any(step["chosen"] for step in shown["steps"])  # code read the notes, unasked
     # What is about this house is written by code, and an id that is not there is passed over.
     job, notes = found["causes"]
     assert job["said"].startswith("Water heater") and job["value"] == "due in 15 days"
@@ -515,7 +518,7 @@ def test_what_only_the_records_can_say_is_left_out_and_counted(web: World) -> No
     assert found["general"] == ["Change the filter every fall."]
     assert found["headline"] == IN_GENERAL and found["missing"].startswith("3 points were left out")
     assert not any(one in str(shown) for one in ("9,999", "ninety", "1999", "555"))
-    assert found["left"]["said"] == "Nothing in the house log was used" and not found["causes"]
+    assert found["left"]["said"] == "It names nothing from the house log" and not found["causes"]
 
 
 def test_nothing_that_can_be_shown_is_no_answer(web: World) -> None:
@@ -566,6 +569,16 @@ def test_the_explainer_has_no_tool_that_reads_costs_or_writes(home: Home) -> Non
     assert explainer.tools == {"explain", "cannot_answer"}
     [sorter] = [one for one in pack.agents if one.name == "house_sorter"]
     assert sorter.tools == {"sort"}
+
+
+@pytest.mark.parametrize("asked", ["Why does the furnace smell odd?", "Is this gas smell fine?"])
+def test_what_to_do_about_gas_is_said_by_code(web: World, asked: str) -> None:
+    """Gemma said that a smell of sulfur is why a furnace should be serviced."""
+    script = explain("It can be normal.", (False, "Look at the burner (F2)."))
+    found = ask(web, asked, script, to="builder")["found"]
+    assert found["note"] == GAS and found["general"] == ["Look at the burner."]
+    script = explain("The filter.", (False, "Change the filter."))
+    assert not ask(web, "Why is the furnace loud?", script, to="builder")["found"]["note"]
 
 
 def test_the_terminal_keeps_the_two_apart(home: Home) -> None:
