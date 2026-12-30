@@ -63,6 +63,14 @@ uv run python scripts/demo.py
 
 This sets up a database on your computer, fills in the made-up house and its log, and starts a web page. On a Mac the page opens in your browser. On Linux, open the link it prints. The first time takes a few minutes, mostly downloads.
 
+**To see an agent choose,** let it use a model. On a Mac with Apple Silicon, add `--with-model`. The first time, it shows the licence of Gemma 4 E4B and asks before it downloads 6.86 GB:
+
+```bash
+uv run python scripts/demo.py --with-model
+```
+
+The demo keeps that choice to itself, and uses it from then on.
+
 On the page:
 
 1. **Ask the agent.** Press **Find out** under "What should be fixed first in this house?" Without a model, code runs the same checks in a fixed order, and the page says so. It picks the water heater.

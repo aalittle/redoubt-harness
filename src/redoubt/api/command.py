@@ -261,18 +261,21 @@ def _run(args: argparse.Namespace, taken: socket.socket) -> int:
         )
     )
     _erase_every_hour(settings)
-    _say_how(app, models.about(), no_app)
+    _say_how(app, models.about(), models.missing(), no_app)
     if args.opens and sys.platform == "darwin":
         _open_when_ready(app.link, args.port)
     return 0 if _serve(app, taken) else 1
 
 
-def _say_how(app: "Guard", model: str, no_app: str | None) -> None:
+def _say_how(app: "Guard", model: str, missing: str | None, no_app: str | None) -> None:
     print(f"Open Redoubt with this link:  {app.link}")
     print("It is new each time, and keeps other accounts on this computer out. Don't share it.")
     if no_app is not None:
         print(f"{no_app} The page opens, with nothing to import or ask about.")
-    print(f"The model is {model}.")
+    if missing is None:
+        print(f"The model is {model}.")
+    else:  # to name it alone would sound as if it answers
+        print(f"No model answers now: {missing}. Settings, under Model, says how to get one.")
     print("Ctrl-C stops Redoubt.")
     print(f"Refused and failed requests are in: redoubt trace {app.log_id}  (once there are any)")
     print("The profile switcher says who you are. It is not a login.")

@@ -50,6 +50,7 @@ The harness runs natively, not in a container (MLX needs Metal). `compose.yaml` 
 
 ```bash
 uv run python scripts/demo.py   # one command: passwords, Postgres, the page, the sample app's house, and opens it
+uv run python scripts/demo.py --with-model   # the same with Gemma, which it downloads the first time (Apple Silicon)
 uv run python scripts/sample_app.py ARGS   # redoubt with the sample app and a database of its own: db setup, house load, house first, web
 uv run python scripts/sample_app.py --app FOLDER ARGS   # the same for an app in any folder, as in docs/build-an-app.md
 uv run python scripts/sample_app.py evals --suite house   # or house_questions; needs a model

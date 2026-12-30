@@ -16,7 +16,7 @@ uv run python scripts/sample_app.py approve ID      # the id that the line above
 uv run python scripts/sample_app.py web             # the page
 ```
 
-It has its own database and its own folder, `~/.redoubt/sample/`, so it never touches a household you already have. The choice of model is the one setting it shares: `sample_app.py model use` changes it for Redoubt too. Where the app prints `redoubt`, type `uv run python scripts/sample_app.py`. Each run builds the app again, and `uv cache prune` frees that space.
+It has its own database and its own folder, `~/.redoubt/sample/`, so it never touches a household you already have. The choice of model is the one setting it shares: `sample_app.py model use` changes it for Redoubt too. After `demo.py --with-model`, it has a choice of its own. Where the app prints `redoubt`, type `uv run python scripts/sample_app.py`. Each run builds the app again, and `uv cache prune` frees that space.
 
 `house first` without `--fixed-order` asks the local model. With no model, it says so and runs the same checks in a fixed order. `sample_app.py model status` says which model is used.
 

@@ -2,11 +2,17 @@
 
     uv run python scripts/demo.py
 
-It needs Docker, and no model. Run it again whenever you like: it does only what isn't done yet. The
+It needs Docker, and no model. To see an agent choose, let it use one (an Apple Silicon Mac, and a
+download of 6.86 GB the first time):
+
+    uv run python scripts/demo.py --with-model
+
+Run it again whenever you like: it does only what isn't done yet. The
 house is in a database of its own, so a household of yours is not touched.
 """
 
 import os
+import platform
 import re
 import secrets
 import subprocess
@@ -18,6 +24,9 @@ from pathlib import Path
 from sample_app import SAMPLE, drop_settings, redoubt_with
 from test_harness import ROOT
 
+WITH_MODEL = "--with-model"
+MODEL, MODEL_FOLDER = "gemma-4-e4b", "gemma-4-E4B-it-MLX-4bit"  # the one it is best to start with
+OTHER_MODELS = "docs/runbook.md, under Use another model"
 PAGE = ROOT / "src" / "redoubt" / "api" / "page" / "index.html"
 REFUSED = "password authentication failed"
 OTHER = (
@@ -110,9 +119,43 @@ def page_is_old() -> bool:
     return max(file.stat().st_mtime for file in sources) > PAGE.stat().st_mtime
 
 
+def runs_models() -> bool:
+    return (platform.system(), platform.machine()) == ("Darwin", "arm64")
+
+
+def use_model(redoubt: Sequence[str], env: dict[str, str]) -> None:
+    """Gemma answers in the demo from now on. The choice is the demo's own, so Redoubt's stays."""
+    if not (Path.home() / ".redoubt" / "models" / MODEL_FOLDER / "config.json").is_file():
+        # It says how big it is, shows the licence and asks. So it talks to the person itself.
+        step("Getting the model")
+        got = subprocess.run(["scripts/prepare.sh", MODEL], cwd=ROOT, env=env, check=False)
+        if got.returncode != 0:
+            raise Stop(f"There is no model yet. Without {WITH_MODEL}, the demo runs with none.")
+    do([*redoubt, "model", "use", MODEL], "The model can't be used.", env)
+
+
+def without_model(redoubt: Sequence[str], env: dict[str, str]) -> bool:
+    said = subprocess.run(
+        [*redoubt, "model", "status"],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return "It can't be asked now" in said.stdout
+
+
 def main(args: Sequence[str]) -> int:
-    """`args` go to `redoubt web`, such as `--port 8400`."""
+    """`args` go to `redoubt web`, such as `--port 8400`, but for `--with-model`."""
     started = time.monotonic()
+    with_model = WITH_MODEL in args
+    args = [one for one in args if one != WITH_MODEL]
+    if with_model and not runs_models():
+        raise Stop(
+            "Redoubt runs a model itself only on a Mac with Apple Silicon. Here, use one that"
+            f" another program runs: {OTHER_MODELS}."
+        )
     drop_settings(os.environ)
     require_docker()
     new = make_passwords(ROOT / ".env", (ROOT / ".env.example").read_text())
@@ -136,8 +179,15 @@ def main(args: Sequence[str]) -> int:
             # A new .env stays: it is the only one with the passwords of the database it names.
             raise Stop(f"{refusal(str(stopped))}\n\n{NOT_OURS if new else OTHER}") from None
         do([*redoubt, "house", "load", "--if-empty"], "The made-up house is not loaded.", env)
+        if with_model:
+            env = env | {"REDOUBT_MODEL_CHOICE": str(Path.home() / ".redoubt/sample/model.json")}
+            use_model(redoubt, env)
         step(f"Ready after {time.monotonic() - started:.0f} seconds")
-        print("On the page, press Find out. Then approve the reminder in To do.\n", flush=True)
+        print("On the page, press Find out. Then approve the reminder in To do.", flush=True)
+        if not with_model and without_model(redoubt, env):
+            how = f"add {WITH_MODEL}" if runs_models() else f"see {OTHER_MODELS}"
+            print(f"No model is on, so code does all of it. To let an agent choose, {how}.")
+        print(flush=True)
         try:
             web = [*redoubt, "web", "--open", *args]
             env = env | {"REDOUBT_STARTED_AS": "uv run python scripts/demo.py"}

@@ -8,6 +8,7 @@ import os
 import shlex
 import socket
 import subprocess
+import sys
 import threading
 import time
 from collections.abc import Iterator
@@ -636,3 +637,20 @@ def test_the_command_that_gets_a_model_works_from_any_folder(
     folder, script = command_to_get(GEMMA_4_E4B).split(" && ")
     assert shlex.split(folder) == ["cd", str(home.resolve())]
     assert script == "scripts/prepare.sh gemma-4-e4b"
+
+
+def test_a_copy_can_keep_a_choice_of_its_own_by_the_same_rules(tmp_path: Path) -> None:
+    """In a process of its own: `conftest.py` puts another file in the place of the usual one."""
+    named = tmp_path / "own.json"
+    named.write_text('{"built_in":"gemma-4-e4b"}')
+    env = os.environ | {"REDOUBT_MODEL_CHOICE": str(named), "HOME": str(tmp_path)}
+    ask = "from redoubt.providers.choice import read_choice; print(read_choice())"
+
+    def read() -> subprocess.CompletedProcess[str]:
+        command = [sys.executable, "-c", ask]
+        return subprocess.run(command, env=env, capture_output=True, text=True, check=False)
+
+    named.chmod(0o600)
+    assert "gemma-4-e4b" in read().stdout
+    named.chmod(0o622)
+    assert "other accounts can change" in read().stderr

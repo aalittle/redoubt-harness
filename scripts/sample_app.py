@@ -9,7 +9,8 @@ An install shows one app, and this repository's own environment has the sample. 
 an environment with the harness and that app alone. It also keeps the app apart from your own data:
 it has a database of its own, `redoubt_sample`, and its traces, files, backups and test results are
 in ~/.redoubt/sample/. With `--app` both are named for its folder: `redoubt_app_loans` and
-~/.redoubt/app_loans/. Which model you chose, and the key that signs tokens, are shared.
+~/.redoubt/app_loans/. The key that signs tokens is shared. So is the model you chose, until
+`scripts/demo.py --with-model` gives the sample a choice of its own.
 """
 
 import os
@@ -48,6 +49,8 @@ def drop_settings(environment: MutableMapping[str, str]) -> None:
 def app_environment(outer: dict[str, str], home: Path, name: str) -> dict[str, str]:
     """Nothing here is taken from `outer`: a database named there is somebody's own."""
     folder = home / ".redoubt" / name
+    own = folder / "model.json"
+    choice = {"REDOUBT_MODEL_CHOICE": str(own)} if own.exists() else {}
     return {name: value for name, value in outer.items() if name != "VIRTUAL_ENV"} | {
         "REDOUBT_DATABASE": f"redoubt_{name}",
         "REDOUBT_TRACE_DIR": str(folder / "traces"),
@@ -55,6 +58,7 @@ def app_environment(outer: dict[str, str], home: Path, name: str) -> dict[str, s
         "REDOUBT_EVALS_DIR": str(folder / "evals"),
         "REDOUBT_APPS_DIR": str(folder / "apps"),
         "REDOUBT_FILES_DIR": str(folder / "files"),
+        **choice,
     }
 
 

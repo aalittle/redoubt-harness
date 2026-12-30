@@ -309,13 +309,17 @@ def test_the_server_binds_to_this_machine_only(
     monkeypatch.setattr(uvicorn, "Server", Server)
     monkeypatch.setenv("REDOUBT_DATABASE", world.settings.database)
     monkeypatch.setenv("REDOUBT_TRACE_DIR", str(world.traces))
+    monkeypatch.setenv("HOME", str(tmp_path))  # where no model is downloaded
     port = free_port()
     assert main(["web", "--port", str(port)]) == 0
     assert (seen["at"], seen["proxy_headers"]) == (("127.0.0.1", port), False)
     assert isinstance(seen["app"], Guard)
     assert seen["app"].hosts == {f"127.0.0.1:{port}", f"localhost:{port}"}
     assert seen["app"].link.startswith(f"http://127.0.0.1:{port}/open?key=")
-    assert seen["app"].link in capsys.readouterr().out
+    said = capsys.readouterr().out
+    assert seen["app"].link in said
+    # Its name alone would sound as if it answers.
+    assert "No model answers now: it has not been downloaded" in said
     with pytest.raises(SystemExit):
         main(["web", "--host", "0.0.0.0"])
 
