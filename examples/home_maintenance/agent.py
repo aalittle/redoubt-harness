@@ -54,7 +54,8 @@ QUESTION = "What should be fixed first in this house?"
 LIMITS = Limits(max_steps=8, max_tool_calls_per_step=20, wall_clock_seconds=180.0)
 
 INSTRUCTIONS = """You decide which job in a house should be done first.
-You get every job, when it is due, and what is at risk if it waits: danger, damage, cost or comfort.
+You get each job that is due, or whose item somebody noticed something about, and what is at risk if
+it waits: danger, damage, cost or comfort. Work that is not in the list needs nothing now.
 You also get the open repairs: work that is done once. Judge from the words what is at risk if one
 waits. A repair can come before a job that is late, and a late job before a repair.
 And you get what people noticed. Each result has an id, such as F1.
@@ -65,7 +66,7 @@ Rules:
 - A note can also say that all is well, or that a problem was solved. Then it is no reason.
 - past_work and noticed_again only help to choose between two that matter the same. Most of the
   time you need neither.
-- Work that is due later, and where nobody noticed a problem, needs nothing now.
+- Work that is due later, and where what was noticed is no problem, needs nothing now.
 - To finish, call propose_reminder with the id of one job or repair, such as J3 or R2, and the ids
   of the results about that item that are the reason. Leave the list empty if there are none.
 - If no job is late, no repair is open and nothing noticed needs work, call nothing_to_fix.

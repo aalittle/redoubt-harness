@@ -133,6 +133,19 @@ def test_the_rule_passes_over_a_job_that_was_done_after_the_notes() -> None:
     assert chosen is not None and look.choose(f"J{chosen.id}", []).id == 2
 
 
+def test_the_agent_gets_only_the_jobs_that_the_log_calls_for(home: Home) -> None:
+    calm = CASES[0].house()
+    late = [
+        replace(one, noticed=[(3, "It rattles")]) if one.name == "Dryer" else one for one in calm
+    ]
+    home.load(late)
+    dryer = job_id(home, "Clean the vent")
+    assert [one["job"] for one in home.look().due()] == [dryer]
+    _, provider = ran(home, picks(dryer, "F1"))
+    sent = str(provider.requests[0].messages)
+    assert "Clean the vent" in sent and "Test each alarm" not in sent
+
+
 # --- the agent ---
 
 

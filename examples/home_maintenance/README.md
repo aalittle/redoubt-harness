@@ -68,7 +68,7 @@ A house that you loaded before this was added has no costs in it. They come in a
 ## What to notice
 
 - **The model writes no number, date or sentence that you see.** It picks a job or a repair by its id, such as `J3` or `R2`, and the checks that are the reason, such as `F1`. Code looks both up and refuses an id that isn't there.
-- **Code checks the choice against the log.** The agent that decides what comes first can't choose a job that isn't due and that nobody noted anything about since it was last done. It can't say that nothing needs fixing while a job is late or a repair is open. It is told why once, and a second mistake ends its run.
+- **Code checks the choice against the log.** The agent that decides what comes first doesn't get a job that isn't due and that nobody noted anything about since it was last done, and code refuses it if the agent names one. It can't say that nothing needs fixing while a job is late or a repair is open. It is told why once, and a second mistake ends its run.
 - **The agent can't save anything.** Its last tool returns a proposal. The harness stores it and ends the run.
 - **Notes are data.** Anyone in the house can type one, so one could hold an instruction. It could sway the choice, but nothing is saved without you. `tests/home_maintenance/` has a model that obeys such a note.
 - **The agent has to earn its time.** `sample_app.py evals --suite house` scores it beside the fixed order. See [what was measured](../../docs/evals.md#what-to-fix-first-in-a-house).

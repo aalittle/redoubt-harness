@@ -296,7 +296,8 @@ class Look:
         return known[name.strip().lower()]
 
     def due(self) -> list[dict[str, str]]:
-        """What the agent starts from: every job, and when it is due."""
+        """The jobs that the agent chooses from, and when each is due. A small model that also got
+        the others chose the smoke alarms again and again, though their test was not due."""
         return [
             {
                 "job": f"J{job.id}",
@@ -306,7 +307,8 @@ class Look:
                 "if it waits": job.risk,
                 "late before": "{} of {} times".format(*job.slipped()),
             }
-            for job in self.house.waiting()
+            for job in self.house.called_for()
+            if isinstance(job, Job)
         ]
 
     def read_notes(self, item: str) -> Finding:
