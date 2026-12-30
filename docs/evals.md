@@ -70,7 +70,7 @@ uv run python scripts/sample_app.py evals --suite house_questions
 ## What this does not show
 
 - **One author wrote the houses, the questions, the rules and the agents' instructions.** Somebody else's would be a harder test.
-- **Both sets are small.** One house or one question is worth 5 or 6 points.
+- **Both sets are small.** One house is worth 3 points of the total, and 8 to 25 within a row of its table. One question is worth 6 points.
 - **Nothing here is about a real house.**
 
 ## Measure a model
