@@ -10,6 +10,7 @@ import threading
 import time
 from collections.abc import Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import psycopg
 
@@ -17,7 +18,7 @@ from redoubt.agents import AgentSpec, PackSpec, Registry, RegistryError
 from redoubt.ask import choose_agent, trace_dir
 from redoubt.db.audit import AuditError
 from redoubt.db.command import command_connection, record_failure, require_sound_database
-from redoubt.db.packs import discover_packs
+from redoubt.db.packs import PackDb, discover_packs
 from redoubt.db.settings import DbSettings, SettingsError, load_settings
 from redoubt.evals import results_dir
 from redoubt.folder import files_dir
@@ -28,6 +29,9 @@ from redoubt.reading import Reader
 from redoubt.retention import RetentionError, sweep
 from redoubt.signing import load_or_create_key
 from redoubt.surface import PackSurface, Screen
+
+if TYPE_CHECKING:  # the web framework loads only when the server starts
+    from redoubt.api.guard import Guard
 
 HOST = "127.0.0.1"  # not a setting, on purpose
 DEFAULT_PORT = 8321
@@ -167,6 +171,23 @@ def _serve(app: object, taken: socket.socket) -> bool:
     return server.started
 
 
+def _parts_of(packs: Sequence[PackDb]) -> tuple[Registry, PackSurface | None, MemorySetup]:
+    """What the installed apps give the page: their proposals, the one with screens, and memory."""
+    registry, memory = Registry(), MemorySetup()
+    surfaces: list[PackSurface] = []
+    for pack in packs:
+        if pack.build is not None:
+            spec = pack.build()
+            registry.add_pack(spec)
+            if spec.memory_types:
+                memory = memory_setup(spec)
+            if spec.surface is not None:
+                surfaces.append(spec.surface)
+    if len(surfaces) > 1:
+        raise RegistryError("the web UI shows one pack, and several offer screens")
+    return registry, surfaces[0] if surfaces else None, memory
+
+
 def _run(args: argparse.Namespace, taken: socket.socket) -> int:
     from redoubt.api.app import Services, create_app
     from redoubt.api.static import load_static
@@ -178,20 +199,8 @@ def _run(args: argparse.Namespace, taken: socket.socket) -> int:
         packs = discover_packs()
         require_sound_database("web", trace_dir(), packs)
         erase_expired(settings, trace_dir())
-        registry = Registry()
-        surfaces: list[PackSurface] = []
-        memory = MemorySetup()
-        for pack in packs:
-            if pack.build is not None:
-                spec = pack.build()
-                registry.add_pack(spec)
-                if spec.memory_types:
-                    memory = memory_setup(spec)
-                if spec.surface is not None:
-                    surfaces.append(spec.surface)
-        if len(surfaces) > 1:
-            raise RegistryError("the web UI shows one pack, and several offer screens")
-        surface = surfaces[0] if surfaces else PackSurface()
+        registry, offered, memory = _parts_of(packs)
+        surface = PackSurface() if offered is None else offered
         key = load_or_create_key()
         models = Models(read_choice())
     except (AuditError, SettingsError, RegistryError, psycopg.Error, ValueError, OSError) as error:
@@ -230,7 +239,7 @@ def _run(args: argparse.Namespace, taken: socket.socket) -> int:
         print(_no_page(), file=sys.stderr)
         return 1
     no_app = None
-    if not surfaces:
+    if offered is None:
         no_app = "The installed app has no screens." if packs else "No app is installed."
     app = create_app(
         Services(
@@ -252,17 +261,21 @@ def _run(args: argparse.Namespace, taken: socket.socket) -> int:
         )
     )
     _erase_every_hour(settings)
+    _say_how(app, models.about(), no_app)
+    if args.opens and sys.platform == "darwin":
+        _open_when_ready(app.link, args.port)
+    return 0 if _serve(app, taken) else 1
+
+
+def _say_how(app: "Guard", model: str, no_app: str | None) -> None:
     print(f"Open Redoubt with this link:  {app.link}")
     print("It is new each time, and keeps other accounts on this computer out. Don't share it.")
     if no_app is not None:
         print(f"{no_app} The page opens, with nothing to import or ask about.")
-    print(f"The model is {models.about()}.")
+    print(f"The model is {model}.")
     print("Ctrl-C stops Redoubt.")
     print(f"Refused and failed requests are in: redoubt trace {app.log_id}  (once there are any)")
     print("The profile switcher says who you are. It is not a login.")
     said = _sweep()
     if said is not None:
         print(f"\n{said}")
-    if args.opens and sys.platform == "darwin":
-        _open_when_ready(app.link, args.port)
-    return 0 if _serve(app, taken) else 1

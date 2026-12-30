@@ -11,7 +11,7 @@ WEB = ROOT / "web" / "src"
 GATHERED = (WEB / "Gathered.tsx").read_text()
 SHEET = (WEB / "Sheet.tsx").read_text()
 STYLES = (WEB / "app" / "globals.css").read_text()
-SERVER = (ROOT / "src" / "redoubt" / "api" / "app.py").read_text()
+SERVER = (ROOT / "src" / "redoubt" / "api" / "routes" / "pack.py").read_text()
 
 
 def test_a_list_has_what_stands_beside_it_or_actions() -> None:
@@ -23,7 +23,7 @@ def test_a_list_has_what_stands_beside_it_or_actions() -> None:
 
 
 def test_looking_can_write_nothing() -> None:
-    body = SERVER.split('"/api/forms/{name}/together"')[1].split("@app.")[0]
+    body = SERVER.split('"/api/forms/{name}/together"')[1].split("@routes.")[0]
     look = body.index("form.together(")
     assert body.index('"set transaction read only"') < look
     assert body.index("owner_of(") < look and "create_proposal" not in body

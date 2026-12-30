@@ -116,6 +116,10 @@ redoubt/
 │   ├── app_file.py                # looks inside an app's file, and unpacks it
 │   ├── app_command.py             # `redoubt app add|list|remove` (ADR 0146)
 │   └── api/                       # FastAPI app for the web UI; page/ holds the built page (gitignored)
+│       ├── app.py                 # puts the parts together, and answers errors
+│       ├── guard.py               # checks every request before anything else runs
+│       ├── server.py              # what endpoints share: the database, who is asking, the model
+│       └── routes/                # the endpoints, one module for each subject
 ├── examples/home_maintenance/     # THE SAMPLE APP: small, made-up data, a package of its own
 ├── web/                           # Next.js, static export into src/redoubt/api/page/
 └── tests/                         # the harness's own tests; they run with no app installed
