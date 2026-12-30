@@ -145,7 +145,7 @@ def advised(advice: Advice) -> list[str]:
         said.append(f"In the agent's own words: {study.why}")
     if left := study.left_out():
         said += ["Not in this answer:", *(f"  {row}" for row in left)]
-    first = [f"Trace of the look in the log: {advice.before}"] if advice.before else []
+    first = [f"Trace of the step before: {advice.before}"] if advice.before else []
     return [*said, *advice.notices, *first, f"Trace: {advice.run_id}"]
 
 

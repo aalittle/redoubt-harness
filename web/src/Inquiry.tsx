@@ -219,7 +219,7 @@ export function Looking({
             )}
             {found?.tried && (
               <Button className="link" onClick={() => onSteps({ id: found.tried as string })}>
-                {found.by_agent ? "See how it looked in your records first" : "See where the agent stopped"}
+                {found.by_agent ? "See the step before that" : "See where the agent stopped"}
               </Button>
             )}
           </div>
