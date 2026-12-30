@@ -1,6 +1,6 @@
 # The parts of the page
 
-An app says what is on its page, and the page draws it. The app sends no HTML and no script ([ADR 0028](adr/0028-packs-describe-screens.md)). The blocks are in `src/redoubt/surface.py`, and an app imports them from `redoubt.app.screens`. [Build an app](build-an-app.md) uses the first few.
+An app says what is on its page, and the page draws it. The app sends no HTML and no script ([ADR 0028](adr/0028-packs-describe-screens.md)). The blocks are in `src/redoubt/surface/`, and an app imports them from `redoubt.app.screens`. [Build an app](build-an-app.md) uses the first few.
 
 Redoubt Home uses only some of these. The others were made for a larger app, which is not in this repository. The small **i** beside each part leads here.
 
@@ -8,7 +8,7 @@ Redoubt Home uses only some of these. The others were made for a larger app, whi
 
 The total so far, beside earlier ones at the same point. The dashed lines add the least and the most that an earlier one still added from there. Drag to look back.
 
-`Buildup` in `surface.py`. The app gives this period's running total and the earlier ones, and code adds them up. No model runs.
+`Buildup` in `surface/figures.py`. The app gives this period's running total and the earlier ones, and code adds them up. No model runs.
 
 ## Where it went
 
