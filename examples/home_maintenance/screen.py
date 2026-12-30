@@ -302,7 +302,7 @@ class HouseInquirer:
                 one = Study(House.read(self._run, self._today()))
             except ToolError as error:
                 raise SurfaceError(str(error)) from None
-            one.tell = lambda: on.tell(_steps(one, chosen))
+            one.tell = lambda: on.tell(_steps(one, chosen, one.given))
             return one
 
         tried, why = None, f"There is no model to ask on this computer. {GET_MODEL}"
@@ -348,10 +348,13 @@ class HouseInquirer:
         raise SurfaceError("this sample app answers no follow-up questions. Try the Ask page")
 
 
-def _steps(look: Look, chosen: bool) -> list[LookedAt]:
+def _steps(look: Look, chosen: bool, given: int = 0) -> list[LookedAt]:
+    """`given`: how many of them code did before the agent chose any."""
     return [
-        LookedAt(f"{one.check}: {one.item}" if one.item else one.check, one.said, chosen)
-        for one in look.findings
+        LookedAt(
+            f"{one.check}: {one.item}" if one.item else one.check, one.said, chosen and at >= given
+        )
+        for at, one in enumerate(look.findings)
     ]
 
 

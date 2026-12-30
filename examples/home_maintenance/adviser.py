@@ -48,15 +48,16 @@ WORK = "Work"
 
 INSTRUCTIONS = f"""You answer a question about a house from its log.
 You get every job, when it is due, and what is at risk if it waits: danger, damage, cost or comfort.
+You also get what people noticed. Each result has an id, such as F1.
 Rules:
-- Look up what the question is about. Each result has an id, such as F1.
+- If what you have is enough, answer at once. Look up only what is missing.
 - add_up_costs works out what the work costs. The periods are: {", ".join(PERIODS)}.
   Leave the item empty for the whole house.
+- past_work is only for a question about how well the work on one item was kept up.
 - If the question is what to do, what matters most or what can wait, weigh the jobs. Danger to
   people comes first, then damage to the house, then cost, then comfort. How late a job is matters
-  less than what is at risk. Use read_notes on each item that has notes before you choose, because
-  a problem that somebody noticed can matter more than any date. A note can also say all is well.
-- read_notes shows what people noticed about one item, and past_work how often its work was late.
+  less than what is at risk. A problem that somebody noticed, and that is still there, matters more
+  than any date. A note can also say that all is well.
 - To finish, call answer with why, in one sentence, and with the ids of what answers the question,
   the most important first. If the answer is a job to do, or one that can wait, put its id, such as
   J3, in jobs, and what you found about it in facts. If the answer is no job, leave jobs empty.
@@ -147,6 +148,7 @@ class Study(Look):
     cannot: bool = False
     listed: tuple[Job, ...] = ()  # what a model would have weighed, when none did
     notes: tuple[Note, ...] = ()
+    given: int = 0  # the first findings, which code looked up before the agent began
     unknown: dict[str, Sequence[str]] = field(default_factory=dict[str, Sequence[str]])
 
     def costs(self, period: Period, item: str = "") -> Finding:
@@ -168,6 +170,7 @@ class Study(Look):
                 "work": job.name,
                 "when": job.when(self.house.today),
                 "if it waits": job.risk,
+                "late before": "{} of {} times".format(*job.slipped()),
             }
             for job in self.house.jobs
         ]
@@ -281,7 +284,7 @@ def adviser_tools(study: Study | None) -> list[AnyTool]:
     ]
 
 
-SHARED = frozenset({"read_notes", "past_work", "noticed_again"})
+SHARED = frozenset({"past_work", "noticed_again"})  # it gets the notes before it starts
 
 
 def house_adviser() -> AgentSpec:
@@ -320,6 +323,9 @@ def advise(
 ) -> Advice:
     """Let the agent answer. Without its answer, `unfinished` says why."""
     agent = next(one for one in pack.agents if one.name == AGENT)
+    # Code looks these up first. A small model asks for one at a time, and runs out of steps.
+    notes = [study.read_notes(item) for item in noted(study.house)]
+    study.given = len(notes)
     result, _ = run_question(
         question,
         agent,
@@ -329,7 +335,7 @@ def advise(
         conn=conn,
         caller=caller,
         master_key=master_key,
-        data={"jobs": study.jobs(), "items with notes": noted(study.house)},
+        data={"jobs": study.jobs(), "noticed": shown(*notes).data["results"]},
         limits=LIMITS,
         eval_mode=eval_mode,
         stopped=stopped,

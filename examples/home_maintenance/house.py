@@ -59,6 +59,11 @@ class Job:
         """Days past due. Less than nothing: it is not due yet. None: it was never done."""
         return (today - self.done[-1]).days - self.every if self.done else None
 
+    def slipped(self) -> tuple[int, int]:
+        """How often it was done late, and of how many times."""
+        gaps = [(after - before).days for before, after in pairwise(self.done)]
+        return sum(gap > self.every for gap in gaps), len(gaps)
+
     def when(self, today: date) -> str:
         late = self.late(today)
         if late is None:
@@ -212,11 +217,10 @@ class Look:
         for job in self.house.jobs:
             if job.item != item:
                 continue
-            gaps = [(after - before).days for before, after in pairwise(job.done)]
-            late = sum(gap > job.every for gap in gaps)
-            slipped, times = slipped + late, times + len(gaps)
+            late, turns = job.slipped()
+            slipped, times = slipped + late, times + turns
             last = f"last done {day(job.done[-1])}" if job.done else "never done"
-            rows.append(f"{job.name}: {last}, done late {late} of {len(gaps)} times")
+            rows.append(f"{job.name}: {last}, done late {late} of {turns} times")
         said = f"Work on the {item.lower()} was done late {slipped} of {times} times"
         return self.found("Past work", item, said, rows, slipped > 0)
 
