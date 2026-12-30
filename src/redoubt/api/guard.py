@@ -44,7 +44,7 @@ HEADERS = {
     "referrer-policy": "no-referrer",
     "cross-origin-resource-policy": "same-origin",
     "cross-origin-opener-policy": "same-origin",
-    "cache-control": "no-store",  # answers about money must not stay in the browser's cache
+    "cache-control": "no-store",  # what a household keeps must not stay in the browser's cache
 }
 
 NO_LINK = "this browser has not opened the link that `redoubt web` printed"

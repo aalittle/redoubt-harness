@@ -2,7 +2,8 @@
 
 The CLI shows any trace to whoever runs it, because everyone at that shell can read the files
 anyway. The browser has a profile, so it filters: a member sees their own runs, and an owner also
-sees runs that name nobody: terminal imports, and terminal questions from before #76.
+sees runs that name nobody: terminal imports, and terminal questions from before the
+terminal said who asked.
 """
 
 import os
@@ -15,7 +16,7 @@ from typing import Any, cast
 from uuid import UUID
 
 from redoubt.approvals import Connection, Kinds, proposed_at, visible_proposal
-from redoubt.ask import WEEK1_MEMBERSHIP, find_decision_traces, find_trace
+from redoubt.ask import NO_MEMBER, find_decision_traces, find_trace
 from redoubt.injection import strip_controls_value
 from redoubt.members import Member
 from redoubt.screens import SENTENCE
@@ -35,7 +36,7 @@ SCANNED = 20_000  # newest files looked at, so an old, full trace folder can't s
 def may_see(start: RunStart, member: Member) -> bool:
     if start.membership_id == member.id:
         return True
-    return start.membership_id == WEEK1_MEMBERSHIP and member.role == "owner"
+    return start.membership_id == NO_MEMBER and member.role == "owner"
 
 
 def _read(path: Path) -> list[TraceEvent]:

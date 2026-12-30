@@ -535,7 +535,7 @@ class _Run:
         self, call: ToolCall, tool: AnyTool, outcome: Proposal, duration_ms: int
     ) -> ToolMessage:
         # Stripped here, not only when drawn: a person must approve exactly what gets applied, and
-        # a merchant name must not be able to redraw the approval card.
+        # a name in the data must not be able to redraw the approval card.
         proposal = replace(
             outcome,
             id=outcome.id or uuid4(),

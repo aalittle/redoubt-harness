@@ -94,10 +94,8 @@ redoubt/
 │   │   ├── one_thread.py          # the model of the web server, and changing it while it runs
 │   │   ├── cohere_api.py          # Command A via httpx
 │   │   ├── local_server.py        # a model that another program on this computer runs
-│   │   ├── choice.py              # which local model is used (ADR 0108, ADR 0144)
-│   │   └── rules.py               # "no model" provider
-│   ├── routing.py                 # policy table, budget-driven degradation
-│   ├── budget.py
+│   │   └── choice.py              # which local model is used (ADR 0108, ADR 0144)
+│   ├── routing.py                 # policy table, and what is left of a member's budget
 │   ├── members.py                 # who is acting, and their role
 │   ├── sessions.py                # open, join and end a session
 │   ├── capabilities.py            # token mint / check / renew / revoke
@@ -138,8 +136,6 @@ The test (`tests/test_harness_boundary.py`) walks every `.py` file under `src/re
 The same test keeps a pack to the harness's public interface, `redoubt.app`, `redoubt.app.screens` and `redoubt.app.evals` ([ADR 0100](adr/0100-one-public-interface-for-apps.md)). Every other harness module can change without notice. A pack has no SQL on the harness's tables: it calls functions of that interface, and only its migrations point at them ([ADR 0103](adr/0103-no-app-sql.md)).
 
 To build an app, follow [Build an app](build-an-app.md). To see what a whole one needs, read the sample app, [Redoubt Home](../examples/home_maintenance/README.md). `scripts/sample_app.py` runs `redoubt` with it and no other app ([ADR 0140](adr/0140-a-sample-app-of-its-own.md)). With `--app FOLDER` it runs one of yours, and `scripts/demo.py` sets up and opens the sample in one command ([ADR 0142](adr/0142-one-command-shows-it-working.md)).
-
-A second, softer check scans harness source and SQL migrations for a short list of finance words (`transaction`, `merchant`, `category`, `amount`, `account_number`). It reports matches with file and line. It can be allowlisted per line, because the word "transaction" also means a database transaction. The import test is the real guarantee; the word scan catches drift.
 
 The harness migrations hold only harness tables (identity, control, observability). An app's tables and its `ask.*` views are in its own migrations, which the harness runs. They run as a role that owns that app's tables and nothing else, so an app's SQL files can't read members' notes or another app's data ([ADR 0144](adr/0144-an-app-owns-only-its-own-tables.md)). **An app's Python has no such limit.** It runs inside Redoubt, with all of its rights, so install only an app whose author you trust.
 
