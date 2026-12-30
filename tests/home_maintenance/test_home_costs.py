@@ -137,6 +137,23 @@ def test_to_do_asks_about_late_work_and_one_press_proposes_it(
     assert owner.http.get("/api/needs").json()["count"] == 2
 
 
+def test_a_press_the_next_morning_records_that_morning(home: Home, tmp_path: Any) -> None:
+    """To do can stay open overnight. The button says today, so it means the day of the press."""
+    home.load()
+    now = [today()]
+    web = World(
+        home.settings, home.conn, tmp_path, lambda settings: build_pack(settings, lambda: now[0])
+    )
+    browser = Browser(web.app)
+    browser.become(str(web.owner()))
+    (notices,) = blocks(view(browser, "to_do"), "notices")
+    one = notices["items"][0]
+    now[0] = date(2026, 11, 3)
+    assert browser.post(f"/api/forms/{one['form']}", {"values": one["values"]}).status_code == 200
+    (waits,) = browser.http.get("/api/proposals").json()["proposals"]
+    assert "November 3, 2026" in [value for _, value in waits["summary"]]
+
+
 def test_to_do_lists_what_comes_up_and_does_not_count_it(web: World, owner: Browser) -> None:
     (coming,) = blocks(view(owner, "to_do"), "suggestions")
     assert [item["label"] for item in coming["items"]] == [

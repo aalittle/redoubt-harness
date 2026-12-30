@@ -113,7 +113,7 @@ def _notice(job: Job, today: date) -> Notice:
         f"{TIMES}{job.id}",
         "I did this today",
         DONE,
-        {"job": job.title, "on": day(today), "cost": ""},
+        {"job": job.title, "on": "today", "cost": ""},
     )
 
 
