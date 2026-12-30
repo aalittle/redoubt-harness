@@ -102,7 +102,10 @@ class HouseReader:
         fits = [one for one, (words, _) in ABOUT.items() if any(has(w, asked) for w in words)]
         if ABOUT_COST.search(question):  # the only list with costs in it
             fits = [one for one in fits if one == "work done"]
-        about = next(iter(fits), "")
+        if "due" not in asked and len(fits) > 1:  # "late jobs" are the late ones
+            fits = [one for one in fits if one != "all work"]
+        two = len(fits) > 1 and fits != ["late work", "all work"]
+        about = "" if two else next(iter(fits), "")
         item = next((one for one in items if has(one.lower().removesuffix("s"), asked)), "any")
         found: dict[str, tuple[str, Source]] = {
             "about": (about or "not said", "question" if about else "default"),

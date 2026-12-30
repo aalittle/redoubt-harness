@@ -363,6 +363,7 @@ def test_a_fact_that_was_not_looked_up_cannot_be_the_answer(home: Home) -> None:
         "What is due in March?",
         "Is the furnace or the dryer late?",
         "Why is the front door late?",
+        "What is due and what was noticed?",
     ],
 )
 def test_a_word_that_no_rule_knows_is_never_passed_over(web: World, question: str) -> None:
@@ -392,6 +393,7 @@ def test_a_question_that_is_a_list_stays_with_the_rules(web: World) -> None:
         "What is late?",
         "what's overdue",
         "Which jobs are most late?",
+        "Show the history of all jobs",
         "Is the front door late?",
         "What is due for the gutters?",
         "When was the furnace last done?",
