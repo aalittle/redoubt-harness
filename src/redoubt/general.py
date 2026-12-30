@@ -74,15 +74,17 @@ class General:
 
 
 def claims(text: str, asked: str = "") -> bool:
-    """Whether it holds what only the records can say, or a way to reach somebody. A year that the
-    person typed is theirs."""
+    """Whether it holds what only the records can say, or a way to reach somebody. A year or a
+    number that the person typed is theirs."""
     text = unicodedata.normalize("NFKC", text)
     if _MONEY.search(text) or _DATE.search(text) or _REACH.search(text):
         return True
     if any(year[0] not in asked for year in _YEAR.finditer(text)):
         return True
+    typed = set(re.findall(r"\w+", asked.lower()))
     return any(
-        _RECORDS.search(sentence) is not None and _COUNT.search(sentence) is not None
+        _RECORDS.search(sentence) is not None
+        and any(count[0].lower() not in typed for count in _COUNT.finditer(sentence))
         for sentence in re.split(r"(?<=[.!?;])\s+", text)
     )
 

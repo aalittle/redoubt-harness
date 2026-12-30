@@ -60,6 +60,14 @@ def test_a_year_that_the_person_typed_is_theirs() -> None:
     assert general_knowledge([said], "Our house is from 2004. What pipes has it?").points == (said,)
 
 
+def test_a_number_that_the_person_typed_is_theirs() -> None:
+    said = "Your house is 40 years old, so have the wiring checked."
+    asked = "Our house is 40 years old, what should we look out for?"
+    assert general_knowledge([said], asked).points == (said,)
+    assert not general_knowledge([said], "What should we look out for?").points
+    assert not general_knowledge(["Your house is 40, and you have 3 late jobs."], asked).points
+
+
 def test_the_points_are_plain_text_and_not_without_end() -> None:
     found = general_knowledge(["- **Clean** it\nwell\x1b[31m", "2. Dry it", "", "Dry it"])
     assert found.points == ("Clean it well", "Dry it") and not found.left_out
