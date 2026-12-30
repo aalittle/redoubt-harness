@@ -6,6 +6,8 @@ import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -129,9 +131,33 @@ def test_settings_of_another_copy_reach_neither_docker_nor_redoubt(
     for env in seen:
         assert not others.keys() & env.keys()
         assert env["REDOUBT_DB_PORT"] == "5439"
-    said = capsys.readouterr().out
+    said = capsys.readouterr().err
     assert "REDOUBT_ENV_FILE" in said
     assert "secret" not in said
+
+
+def test_the_sample_app_uses_the_env_file_of_its_own_folder(
+    sample: Any, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    others = {"REDOUBT_ENV_FILE": "/other/.env", "REDOUBT_OWNER_PASSWORD": "secret"}
+    kept = {"REDOUBT_DB_PORT": "5439", "REDOUBT_MODEL_DIR": "/models/r7b"}
+    seen: list[dict[str, str]] = []
+
+    @contextmanager
+    def redoubt_with(app: Path) -> Iterator[tuple[list[str], dict[str, str]]]:
+        seen.append(sample.app_environment(dict(os.environ), Path("/home"), "sample"))
+        yield ["true"], dict(os.environ)
+
+    monkeypatch.setattr(sample, "redoubt_with", redoubt_with)
+    monkeypatch.setattr(os, "environ", {**os.environ, **others, **kept})
+    assert sample.main(["db", "setup"]) == 0
+    [env] = seen
+    assert not others.keys() & env.keys()
+    assert kept.items() <= env.items()
+    said = capsys.readouterr()
+    assert "REDOUBT_ENV_FILE" in said.err
+    assert "secret" not in said.err
+    assert said.out == ""  # what a command prints may be read by a program
 
 
 def test_what_failed_is_shown_with_what_to_do(demo: Any) -> None:
