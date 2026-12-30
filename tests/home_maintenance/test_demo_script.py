@@ -146,9 +146,9 @@ def test_docker_that_is_missing_or_stopped_is_said(
     with pytest.raises(demo.Stop, match="not installed"):
         demo.require_docker()
     docker = tmp_path / "docker"
-    docker.write_text("#!/bin/sh\nexit 1\n")
+    docker.write_text("#!/bin/sh\necho 'no such context' >&2\nexit 1\n")
     docker.chmod(0o755)
-    with pytest.raises(demo.Stop, match="not running"):
+    with pytest.raises(demo.Stop, match=r"(?s)^no such context\n.*can't reach Docker"):
         demo.require_docker()
 
 
