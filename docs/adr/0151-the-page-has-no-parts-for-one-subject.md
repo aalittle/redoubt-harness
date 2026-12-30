@@ -11,8 +11,9 @@ An app describes its screens with blocks, and the page draws them ([ADR 0028](00
 1. **A kind of block stays if apps on different subjects could want it, and something in this repository shows it.** A kind made for one subject goes, with its class, its part of the page, its styles, its tests and its text in [page.md](../page.md).
 2. **`Planning` and `Balance` go first.** One was a yearly plan with goals. The other was two lists of what someone owns and owes, typed once a year. Each had its own sums and its own words about money in the page's code.
 3. **What only they used goes too:** keeping what was typed when someone else saves first, and `GET /api/proposals/{id}`, which said who that was. What was typed into a list of merges is still kept while a person looks elsewhere.
-4. **The interface for apps is version 5, and the harness is 0.5.** An app made for version 4 is refused when Redoubt starts, with a message that names both versions.
-5. **An app that uses a removed kind stays on 0.4.** It can't bring its own part of the page.
+4. **`Flow`, `Swings`, `Findings`, `Invite` and `Prompts` go second.** They were the parts of a yearly review of money: an amount dividing into parts, what went up and down, what stood out, the way into the review, and questions to talk about at its end. `Steps` and `Columns` stay, because a screen gone through in order and columns on one scale say nothing about a subject.
+5. **Each group that goes raises the version of the interface for apps.** The first made it 5 and the harness 0.5. The second made them 6 and 0.6. An app made for an earlier version is refused when Redoubt starts, with a message that names both versions.
+6. **An app that uses a removed kind stays on the last version that had it.** For `Planning` and `Balance` that is 0.4, and for the second group 0.5. It can't bring its own part of the page.
 
 ## The kinds
 
@@ -41,30 +42,32 @@ An app describes its screens with blocks, and the page draws them ([ADR 0028](00
 | `Asking` | Nothing | Stays: a question only a person can answer. Needs a use |
 | `QueueLink` | Tests | Stays: the way to what waits in To do. Needs a use |
 | `Steps` | Nothing | Stays: a screen gone through in order. Needs a use |
-| `Invite` | Nothing | Goes or stays with `Steps`: it is the way into them |
-| `Prompts` | Nothing | Goes or stays with `Steps`: questions to talk about in a step |
+| `Invite` | Nothing | Removed in 0.6 |
+| `Prompts` | Nothing | Removed in 0.6 |
 | `Buildup` | Tests | To decide |
 | `Beside` | Tests | To decide |
-| `Flow` | Nothing | To decide |
-| `Swings` | Nothing | To decide |
+| `Flow` | Nothing | Removed in 0.6 |
+| `Swings` | Nothing | Removed in 0.6 |
 | `StandsOut` | Nothing | To decide |
-| `Findings` | Nothing | To decide |
+| `Findings` | Nothing | Removed in 0.6 |
 | `NamedThings` | Nothing | To decide |
 | `Merging` | Nothing | To decide |
 | `Suggestions` | Nothing | To decide |
-| `Planning` | Nothing | Removed here |
-| `Balance` | Nothing | Removed here |
+| `Planning` | Nothing | Removed in 0.5 |
+| `Balance` | Nothing | Removed in 0.5 |
 
 "Needs a use" is work that #34 still has to do: the sample app or the guide shows the kind, or it goes.
 
 ## Rejected
 
 - **Letting an app bring its own part of the page.** An app's code would then run in the page, beside everything the page can read and approve. That needs a design of its own.
-- **Moving the two kinds to a separate package.** The page is built once, with every part in it, so a package can't add one.
+- **Keeping `Findings` as a general list.** `Notices` already shows what fixed checks found, with the rows behind each and an answer.
+- **Moving the removed kinds to a separate package.** The page is built once, with every part in it, so a package can't add one.
 - **Removing every unused kind at once.** The change would be too large to review, and some kinds only lack an example.
 
 ## Consequences
 
 - An app on 0.4 gets no fixes from 0.5 by itself. Each one that it needs, security fixes included, has to be carried to a branch for 0.4 by hand. That lasts until the app does without the removed kinds, or until an app can bring its own.
 - Each later pull request that removes a kind changes the interface again, so it raises the version again.
+- A list no longer moves beside the next part on a wide page, and a table that draws each part has the whole width. Both were the layout of the yearly review.
 - The page no longer compares what was typed with what someone else saved meanwhile. A list of merges is now the only thing typed that it keeps while a person looks elsewhere, and it did not compare that before either.

@@ -30,16 +30,11 @@ from redoubt.surface.figures import (
 from redoubt.surface.plans import (
     Beside,
     Columns,
-    Findings,
-    Flow,
     Inquiry,
-    Invite,
     NamedThings,
-    Prompts,
     StandsOut,
     Steps,
     Suggestions,
-    Swings,
 )
 from redoubt.surface.sheets import Adding, Check, Merging, Opened, Sheet, Typing
 from redoubt.tools import ToolResult
@@ -72,13 +67,8 @@ Block = (
     | Merging
     | Steps
     | Columns
-    | Flow
-    | Swings
-    | Findings
     | Inquiry
     | Suggestions
-    | Prompts
-    | Invite
     | NamedThings
     | Beside
 )
@@ -108,13 +98,8 @@ BLOCK_NAMES: dict[type[Any], str] = {
     Merging: "merging",
     Steps: "steps",
     Columns: "columns",
-    Flow: "flow",
-    Swings: "swings",
-    Findings: "findings",
     Inquiry: "inquiry",
     Suggestions: "suggestions",
-    Prompts: "prompts",
-    Invite: "invite",
     NamedThings: "named_things",
     Beside: "beside",
 }
@@ -259,10 +244,8 @@ def screen_json(view: ScreenView, asked: Sequence[Question]) -> dict[str, Any]:
             named = ends.union(line.question for line in block.lines)
         elif isinstance(block, StandsOut):
             named = set[str]().union(*(_named(Paragraph(item.said)) for item in block.items))
-        elif isinstance(block, Notices | Findings):
+        elif isinstance(block, Notices):
             named = {item.question for item in block.items}
-        elif isinstance(block, Swings):
-            named = {block.question, *(row.question for row in block.rows)}
         elif isinstance(block, Differences):
             named = {block.question, *(item.question for item in block.items)}
         elif isinstance(block, Listing | Beside):
@@ -281,15 +264,7 @@ def screen_json(view: ScreenView, asked: Sequence[Question]) -> dict[str, Any]:
         else:
             unasked = isinstance(
                 block,
-                QueueLink
-                | Choice
-                | Sentence
-                | Filters
-                | Typing
-                | Steps
-                | Prompts
-                | Invite
-                | Adding,
+                QueueLink | Choice | Sentence | Filters | Typing | Steps | Adding,
             )
             named = set[str]() if unasked else {block.question}
         if not named <= known:

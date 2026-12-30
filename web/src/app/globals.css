@@ -584,7 +584,7 @@ td.unbroken { white-space: nowrap; }
 .figures h4 { font-size: 22px; line-height: 1.45; }
 .figures h5 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
 .figures section > .quiet { margin: 8px 0; }
-.figures section > ul:not(.bars, .lines, .small-lines, .key, .swings) { padding-left: 20px; }
+.figures section > ul:not(.bars, .lines, .small-lines, .key) { padding-left: 20px; }
 .small-lines { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 24px 32px; padding: 0; list-style: none; }
 .line-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; overflow-wrap: anywhere; }
 .small-lines .line-head { flex-wrap: wrap; }
@@ -824,23 +824,13 @@ button.part .what { text-decoration: underline; text-decoration-color: var(--qui
   .blocks:has(> .beside + .why) > :not(.beside, .why) { grid-column: 1 / -1; }
 }
 @media (max-width: 700px) { .why { padding: 20px; } }
-/* A year on one page: each part of it, and beside that what won't come back and the way into the steps. */
+/* A `Beside` that draws how much of the whole each part is. */
 .parted > table > thead > tr > th:first-child { width: 28%; }
 .parted > table > thead > tr > .part-of { width: 22%; padding-left: 24px; }
 .parted > table > tbody > tr > .part-of { padding-left: 24px; vertical-align: middle; }
 .part-of > span { display: block; height: 10px; background: var(--act); }
-.beside-it { display: grid; gap: 32px; min-width: 0; align-content: start; }
-.figures .beside-it > section > h3 { margin-bottom: 8px; font: 500 22px/32px var(--words); letter-spacing: 0; }
-.invite { display: grid; gap: 16px; justify-items: start; padding: 24px; border-radius: 4px; background: var(--tick); font: 15px/1.47 var(--plain); }
-.invite > h2 { font: 500 22px/32px var(--words); letter-spacing: 0; }
-.invite > .asks-this { font: italic 18px/26px var(--words); }
-@media (min-width: 1360px) {
-  .blocks:has(> .parted) { grid-template-columns: minmax(0, 1fr) 400px; column-gap: 48px; align-items: start; }
-  .blocks:has(> .parted) > :not(.parted, .beside-it) { grid-column: 1 / -1; }
-}
 @media (max-width: 700px) {
   .parted > table > tbody > tr > .part-of { display: none; }
-  .invite { padding: 20px; }
 }
 /* A chart between sentences. */
 .chart { overflow-wrap: break-word; padding: 24px 0; border: solid var(--line); border-width: 1px 0; font: 15px/1.47 var(--plain); }
@@ -935,7 +925,7 @@ button.part .what { text-decoration: underline; text-decoration-color: var(--qui
 .letter > .note:not(.empty) { margin-inline: var(--sides); }
 
 /* A screen in steps, and the charts of those and of other pages. The eight colours stay apart for people who see fewer of them,
-   and each band has its name beside it. */
+   and each part has its name beside it. */
 .drawn, .looked { --second: #c65a12; --third: #0f9d87; --rest: #8a97ad; --hue-0: #6a4ce2; --hue-1: #f08030; --hue-2: #12b39a; --hue-3: #dd9f0c; --hue-4: #e673a5; --hue-5: #008a17; --hue-6: #1f66d1; --hue-7: #ec4647; }
 @media (prefers-color-scheme: dark) {
   .drawn, .looked { --second: #f0924d; --third: #10a892; --rest: #8492ad; --hue-0: #9887ef; --hue-1: #e8752a; --hue-2: #10a892; --hue-3: #c48b0a; --hue-4: #dd5f95; --hue-5: #0aac23; --hue-6: #4a8ef0; --hue-7: #eb6263; }
@@ -980,47 +970,13 @@ button.part .what { text-decoration: underline; text-decoration-color: var(--qui
 .standing .tip { top: calc(100% + 30px); }
 .scale:has(> span) { height: 0; }
 .standing > .scale, .standing .plot { box-sizing: border-box; }
-.flow { position: relative; margin: 16px 0; }
-.flow.deep { display: none; }
-.flow svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.flow path { opacity: 0.36; }
-.flow path:hover { opacity: 0.62; }
-.tag, .end-tag { position: absolute; font-size: 15px; line-height: 21px; transform: translateY(-50%); pointer-events: none; }
-.tag { left: calc(46% + 20px); display: grid; }
-.end-tag { left: calc(68% + 24px); right: 0; display: flex; justify-content: space-between; gap: 12px; white-space: nowrap; }
-.end-tag > span { overflow: hidden; text-overflow: ellipsis; }
-.end-tag strong, .tag span { font-variant-numeric: tabular-nums; }
-.figures .swings { padding: 0; list-style: none; }
 /* One kind of thing over the line and another under it, with the sum of both named at its line. */
 .sides .standing { --left: 84px; padding-right: 24px; }
 .sides .standing .plot { border-bottom: 0; }
 .sides .standing i.under, .sides.drawn .key .under::before { background: var(--second); box-shadow: none; }
 .sides .standing b { position: absolute; left: calc(50% + 32px); margin-bottom: -12px; line-height: 24px; font-variant-numeric: tabular-nums; }
-.swings li { display: grid; grid-template-columns: minmax(150px, 230px) minmax(0, 1fr) 88px auto; align-items: center; gap: 4px 16px; padding: 8px 0; border-top: 1px solid var(--line); }
-.swings .what { min-width: 0; overflow-wrap: anywhere; }
-.swings small { display: block; font-size: 13px; }
-.swings .amount { text-align: right; font-variant-numeric: tabular-nums; }
-.swing { position: relative; height: 32px; background: linear-gradient(var(--quiet), var(--quiet)) center / 1px 100% no-repeat; }
-.swing i { position: absolute; top: 8px; height: 16px; border-radius: 4px 0 0 4px; background: var(--act); }
-.swing .second { border-radius: 0 4px 4px 0; background: var(--second); }
-.turned .swing i { background: var(--second); }
-.turned .swing .second { background: var(--act); }
-.turned.drawn .key .box::before { background: var(--second); }
-.turned.drawn .key .second::before { background: var(--act); }
 .walk .lines .link { flex: none; position: relative; }
-.prompts { align-self: start; padding: 20px 24px; border-radius: 8px; background: var(--tick); }
-.prompts p + p { margin-top: 12px; }
 .drawn .key .box[style]::before { background: var(--box); }
-@media (min-width: 800px) {
-  .flow { display: none; }
-  .flow.deep { display: block; }
-  .flow.deep .tag { left: calc(38% + 24px); }
-}
-@media (min-width: 1000px) {
-  .walk .blocks:has(> .prompts) { grid-template-columns: minmax(0, 1fr) 320px; column-gap: 48px; }
-  .walk .blocks > * { grid-column: 1; }
-  .walk .blocks > .prompts { grid-column: 2; grid-row: 1 / span 2; }
-}
 @media (max-width: 1360px) { /* the number over the name: beside it, a long word has no room */
   .step-bar button { flex-direction: column; justify-content: center; gap: 2px; padding: 4px; font-size: 13px; text-align: center; }
 }
@@ -1032,10 +988,6 @@ button.part .what { text-decoration: underline; text-decoration-color: var(--qui
   .sides .standing { --left: 80px; padding-right: 0; }
   .sides .standing b { display: none; }
   .standing li > span > span { display: none; }
-  .swings li { grid-template-columns: minmax(0, 1fr) auto; }
-  .swing { grid-column: 1 / -1; grid-row: 2; height: 24px; }
-  .swing i { top: 4px; }
-  .swings .small { grid-column: 1 / -1; justify-self: start; }
 }
 
 /* What an agent looks into. Each label has a shape and a word, so that it isn't told by colour. */
