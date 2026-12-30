@@ -12,7 +12,7 @@ from web_world import World
 
 from redoubt.agents import Registry
 from redoubt.api.app import Services
-from redoubt.app import unkept
+from redoubt.app import Act, unkept
 from redoubt.cli import main
 
 
@@ -108,3 +108,14 @@ def test_the_terminal_says_what_to_do_about_gas_first(
     monkeypatch.setenv("REDOUBT_TRACE_DIR", str(home.root))
     main(["house", "ask", "--no-model", "Is it normal that the furnace smells of gas?"])
     assert capsys.readouterr().out.startswith(GAS)
+
+
+def test_the_terminal_offers_a_change_to_an_owner_only(
+    web: World, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    web.add_viewer()
+    monkeypatch.setenv("REDOUBT_DATABASE", web.settings.database)
+    monkeypatch.setenv("REDOUBT_TRACE_DIR", str(web.traces))
+    for who, offered in (("Sam", True), ("vic", False)):
+        assert main(["ask", "What can you do?", "--as", who]) == 0
+        assert (Act.title in capsys.readouterr().out) is offered

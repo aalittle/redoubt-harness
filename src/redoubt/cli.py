@@ -228,7 +228,7 @@ def _ask(
         except OSError as error:
             return _no_trace(error)
         if told is not None:
-            return report_purpose(told, pack.purpose, sys.stdout)
+            return report_purpose(told, pack.purpose, caller.role, sys.stdout)
     if model_sql and pairs:
         print("error: --set corrects the reading; --model-sql skips it. Use one.", file=sys.stderr)
         return 1

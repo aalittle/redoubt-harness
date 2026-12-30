@@ -109,7 +109,7 @@ def _ask(conn: Connection, args: argparse.Namespace) -> int:
     pack = build_pack(settings)
     told = ask_purpose(args.question, pack.purpose, pack.name, root, caller=caller)
     if told is not None and pack.purpose is not None:  # as the page does, before any agent
-        return report_purpose(told, pack.purpose, sys.stdout)
+        return report_purpose(told, pack.purpose, caller.role, sys.stdout)
 
     def study() -> Study:
         return Study(House.read(lambda sql: as_read_role(settings, sql), date.today()))

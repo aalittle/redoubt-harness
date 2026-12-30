@@ -259,7 +259,7 @@ def ask_purpose(
     return OnPurpose(run_id, limit)
 
 
-def report_purpose(told: OnPurpose, purpose: Purpose, out: TextIO) -> int:
+def report_purpose(told: OnPurpose, purpose: Purpose, role: Role, out: TextIO) -> int:
     """Print what the app answers, or why it doesn't answer this. Exit 0 only for the first."""
     if (limit := told.limit) is not None:
         print("Not answered. Redoubt can't answer that:", file=out)
@@ -269,7 +269,7 @@ def report_purpose(told: OnPurpose, purpose: Purpose, out: TextIO) -> int:
         )
         return 2
     print(one_line(purpose.description), file=out)
-    for kind, examples in purpose.examples():
+    for kind, examples in purpose.examples(role == "owner"):
         where = "" if kind.terminal else " Ask it on the page."
         print(f"\n{kind.title}. {kind.rests_on}{where}", file=out)
         for example in examples:

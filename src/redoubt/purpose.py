@@ -154,8 +154,9 @@ class Purpose:
             None,
         )
 
-    def examples(self) -> list[tuple[Kind, list[str]]]:
-        """Each kind, with its examples as a person can ask them."""
+    def examples(self, owner: bool = True) -> list[tuple[Kind, list[str]]]:
+        """Each kind, with its examples as a person can ask them. Only an owner may propose a
+        change, so nobody else is offered one."""
         names: Mapping[str, str] = {}
         if any(_NAME.search(one) for kind in self.answers for one in kind.examples):
             try:
@@ -164,6 +165,8 @@ class Purpose:
                 names = {}
         filled: list[tuple[Kind, list[str]]] = []
         for kind in self.answers:
+            if isinstance(kind, Act) and not owner:
+                continue
             here = [
                 _NAME.sub(lambda name: strip_controls(names[name[1]]), one)
                 for one in kind.examples
@@ -174,7 +177,7 @@ class Purpose:
         return filled
 
     def as_data(self, owner: bool) -> dict[str, Any]:
-        """For the page. Only an owner may propose a change, so nobody else is offered one."""
+        """For the page."""
         return {
             "description": self.description,
             "answers": [
@@ -184,8 +187,7 @@ class Purpose:
                     "without": kind.without,
                     "examples": examples,
                 }
-                for kind, examples in self.examples()
-                if owner or not isinstance(kind, Act)
+                for kind, examples in self.examples(owner)
             ],
             "limits": [
                 {"question": one.question, "why": one.why, "instead": one.instead}
