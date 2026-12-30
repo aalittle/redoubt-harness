@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Literal, get_args
 
-from home_maintenance.house import House, Job, day, dollars
+from home_maintenance.house import House, Job, Repair, day, dollars
 
 Period = Literal["last year", "last 12 months", "this year", "next 12 months", "next year"]
 PERIODS: tuple[Period, ...] = get_args(Period)
@@ -86,6 +86,23 @@ def _said(
     return f"W{work} {when} will come to about {dollars(ahead)}{more}"
 
 
+def open_repairs(repairs: Sequence[Repair]) -> tuple[str, Sequence[tuple[str, Decimal]]] | None:
+    """What the open repairs are estimated to cost, in a sentence, and each one. None: there are
+    no open repairs."""
+    still = [one for one in repairs if not one.fixed]
+    if not still:
+        return None
+    many = "1 repair is open" if len(still) == 1 else f"{len(still)} repairs are open"
+    priced = [(one.title, one.estimate) for one in still if one.estimate is not None]
+    if not priced:
+        return f"{many}, with no estimate in the log", ()
+    total = dollars(sum((amount for _, amount in priced), Decimal(0)))
+    if len(priced) == len(still):
+        return f"{many}, estimated at {total}", priced
+    have = "has" if len(priced) == 1 else "have"
+    return f"{many}. {len(priced)} of them {have} an estimate, {total} in all", priced
+
+
 def add_up(house: House, period: Period, item: str = "") -> Costs:
     """What was paid in a period, and what the work due in the rest of it will come to."""
     today = house.today
@@ -116,9 +133,23 @@ def add_up(house: House, period: Period, item: str = "") -> Costs:
             unknown.append(f"{job.title}: done {_times(missing)} with no cost in the log")
         if times and usual is None:
             unknown.append(f"{job.title}: due {_times(times)}, and no cost is in the log")
+    repairs = [one for one in house.repairs if not item or one.item == item]
+    ahead_only = first > today or period == "next 12 months"
+    for one in (each for each in repairs if each.fixed and not ahead_only):
+        if one.fixed_on is None:
+            paid = "" if one.cost is None else f" for {dollars(one.cost)}"
+            unknown.append(f"{one.title}: fixed{paid} on a day that nobody knows")
+        elif first <= one.fixed_on <= min(last, today):
+            if one.cost is None:
+                unknown.append(f"{one.title}: fixed with no cost in the log")
+            else:
+                spent += one.cost
+                parts.append((f"{one.title}, fixed", one.cost))
     about = f" on the {item.lower()}" if item else ""
     said = _said(period, f"ork{about}", first, last, spent, ahead, bool(parts), bool(unknown))
     parts.sort(key=lambda part: -part[1])
     if period not in PAST:
+        if waiting := open_repairs(repairs):
+            unknown.append(f"{waiting[0]}, and no day is planned")
         unknown.append(UNPLANNED)
     return Costs(said, parts, unknown, spent + ahead)

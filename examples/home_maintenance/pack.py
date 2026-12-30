@@ -1,4 +1,4 @@
-"""What the app gives the harness: its tables, agents, page and score, and its three changes."""
+"""What the app gives the harness: its tables, agents, page and score, and what it can change."""
 
 from collections.abc import Callable
 from datetime import date
@@ -24,8 +24,15 @@ def build_pack(
         return as_read_role(where, sql)
 
     def jobs() -> list[tuple[str, str]]:
-        table = run("SELECT item, job FROM ask.jobs ORDER BY item, id").table
-        return [] if table is None else [(row[0] or "", row[1] or "") for row in table.rows]
+        """Each thing in the log, and its work. One with only repairs has no work here."""
+        found: list[tuple[str, str]] = []
+        for sql in (
+            "SELECT item, job FROM ask.jobs ORDER BY item, id",
+            "SELECT DISTINCT item, '' FROM ask.repairs ORDER BY item",
+        ):
+            if (table := run(sql).table) is not None:
+                found += [(row[0] or "", row[1] or "") for row in table.rows]
+        return found
 
     reader = HouseReader(jobs, run, today)
     house_reader = AgentSpec(

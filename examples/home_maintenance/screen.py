@@ -7,10 +7,43 @@ from decimal import Decimal
 from pathlib import Path
 
 from home_maintenance.adviser import CANNOT, Advice, Study, advise, by_rule
-from home_maintenance.agent import QUESTION, Answer, fixed_order, look_at, nothing, with_agent
+from home_maintenance.agent import (
+    QUESTION,
+    Answer,
+    fixed_order,
+    look_at,
+    nothing,
+    unranked,
+    with_agent,
+)
 from home_maintenance.asking import HouseReader
-from home_maintenance.house import JOBS, NOTICED, WORK, House, Job, Look, day, dollars
-from home_maintenance.log import DONE, NOTE, NoteForm, WorkForm, note_fields, work_fields
+from home_maintenance.house import (
+    JOBS,
+    NOTICED,
+    REPAIRS,
+    WORK,
+    House,
+    Job,
+    Look,
+    Repair,
+    day,
+    dollars,
+)
+from home_maintenance.log import (
+    DONE,
+    FIXED,
+    NOTE,
+    REPAIR,
+    FixedForm,
+    NoteForm,
+    RepairForm,
+    WorkForm,
+    fixed_fields,
+    labels,
+    note_fields,
+    repair_fields,
+    work_fields,
+)
 from home_maintenance.reminders import Connection
 from redoubt.app import (
     Caller,
@@ -24,6 +57,7 @@ from redoubt.app import (
 from redoubt.app.screens import (
     Adding,
     Answers,
+    Block,
     Cause,
     ColumnName,
     Fact,
@@ -60,6 +94,9 @@ COLUMNS = {
     "when_due": ColumnName("When"),
     "done_on": ColumnName("Done on"),
     "cost": ColumnName("Cost", "$"),
+    "repair": ColumnName("What is wrong"),
+    "estimate": ColumnName("Estimate", "$"),
+    "status": ColumnName("Status"),
     "noticed_on": ColumnName("Noticed on"),
     "said": ColumnName("Note"),
 }
@@ -104,6 +141,7 @@ class HouseScreen:
         return [
             _question("jobs", "Every job", JOBS),
             _question("work", "Work done", WORK),
+            _question("repairs", "Repairs", REPAIRS),
             _question("noticed", "What was noticed", NOTICED),
         ]
 
@@ -112,19 +150,38 @@ class HouseScreen:
         if any(answer is None for answer in by_sql.values()):
             return _only("The house log can't be read.", "Try again in a moment.")
         house = House.read(lambda sql: by_sql[sql] or ToolResult({}), self._today())
-        if not house.jobs:
+        if not house.jobs and not house.repairs:
             how = "To load the made-up house, run `redoubt house load` in the terminal."
             return _only("The house log is empty.", how)
         due = house.due()
         late = [one for one in due if house.lateness(one) > 0]
-        planned = [one for one in house.jobs if one not in house.waiting() and one.remind_on]
+        still = house.open()
+        planned = [
+            one
+            for one in (*house.jobs, *still)
+            if one.remind_on is not None and one.remind_on >= house.today
+        ]
         many = {0: "No work", 1: "One job"}.get(len(late), f"{len(late)} jobs")
         verb = "is" if len(late) < 2 else "are"
+        headline = f"{many} {verb} late"
+        title: list[str | Fact] = [Fact(many, "jobs"), f" {verb} late."]
+        if still:
+            count = "one repair" if len(still) == 1 else f"{len(still)} repairs"
+            verb_open = "is" if len(still) == 1 else "are"
+            headline = f"{headline}, and {count} {verb_open} open"
+            title = [
+                Fact(many, "jobs"),
+                f" {verb} late, and ",
+                Fact(count, "repairs"),
+                f" {verb_open} open.",
+            ]
         blocks = [
-            Paragraph([Fact(many, "jobs"), f" {verb} late."], title=True),
+            Paragraph(title, title=True),
             Inquiry(
                 QUESTION,
-                Paragraph(["An agent reads the log, picks one job and proposes a reminder."]),
+                Paragraph(
+                    ["An agent reads the log, picks what to do first and proposes a reminder."]
+                ),
                 FIRST,
                 "Find out",
             ),
@@ -135,6 +192,13 @@ class HouseScreen:
                     for one in due
                 ],
                 "jobs",
+                "" if due else "Nothing is late or due soon.",
+            ),
+            Listing(
+                "Repairs that are open",
+                [Row(one.title, one.estimate or Decimal(0), one.priced()) for one in still],
+                "repairs",
+                "" if still else "None. You can add one under Add to the log.",
             ),
             Listing(
                 "Reminders",
@@ -153,9 +217,10 @@ class HouseScreen:
                     for note in reversed(house.notes)
                 ],
                 "noticed",
+                "" if house.notes else "Nothing yet. You can add it under Add to the log.",
             ),
         ]
-        return ScreenView(f"{many} {verb} late", "", blocks)
+        return ScreenView(headline, "", blocks)
 
 
 class AddScreen(HouseScreen):
@@ -170,9 +235,9 @@ class AddScreen(HouseScreen):
             return ScreenView("The house log can't be read", "Try again in a moment.", [])
         today = self._today()
         house = House.read(lambda sql: by_sql[sql] or ToolResult({}), today)
-        if not house.jobs:
+        if not house.jobs and not house.repairs:
             return ScreenView("There is nothing to add to yet", "The house log is empty.", [])
-        items = list(dict.fromkeys(one.item for one in house.jobs))
+        still = labels([(one.id, one.title) for one in house.open()])
         done = [
             (on, one, cost)
             for one in house.jobs
@@ -180,15 +245,17 @@ class AddScreen(HouseScreen):
         ]
         done.sort(key=lambda each: each[0], reverse=True)
         waits = "It waits in To do until you approve it."
-        blocks = [
-            Adding(NoteForm.title, NOTE, note_fields(items, today), "Add the note", waits),
-            Adding(
-                WorkForm.title,
-                DONE,
-                work_fields([one.title for one in house.jobs], today),
-                "Add the work",
-                waits,
-            ),
+        blocks: list[Block] = [
+            Adding(NoteForm.title, NOTE, note_fields(house.items(), today), "Add the note", waits),
+            Adding(RepairForm.title, REPAIR, repair_fields(), "Add the repair", waits),
+        ]
+        if house.jobs:
+            fields = work_fields([one.title for one in house.jobs], today)
+            blocks.append(Adding(WorkForm.title, DONE, fields, "Add the work", waits))
+        if still:
+            fields = fixed_fields(still, today)
+            blocks.append(Adding(FixedForm.title, FIXED, fields, "Mark it as fixed", waits))
+        blocks.append(
             Listing(
                 "Work done lately",
                 [
@@ -200,8 +267,8 @@ class AddScreen(HouseScreen):
                     for on, one, cost in done[:LATELY]
                 ],
                 "work",
-            ),
-        ]
+            )
+        )
         return ScreenView(
             "What happened in the house?",
             "Find out counts what you add, once you approve it.",
@@ -277,7 +344,7 @@ class HouseInquirer:
                 one = look_at(self._run, self._today(), conn)
             except ToolError as error:
                 raise SurfaceError(str(error)) from None
-            one.tell = lambda: tell(_steps(one, chosen))
+            one.tell = lambda: tell(_steps(one, chosen, one.given))
             return one
 
         # A proposal is part of the agent's answer, and only an owner may propose.
@@ -363,16 +430,21 @@ def _found(answer: Answer, note: str = "", tried: Answer | None = None) -> Found
     house, none = look.house, Decimal(0)
     headline, summary, causes = nothing(house).rstrip("."), "", list[Cause]()
     others = [one for one in house.due() if one != job and house.lateness(one) > 0]
-    sums = [("Late jobs", str(len(others) + (job is not None and house.lateness(job) > 0)))]
+    late = len(others) + (isinstance(job, Job) and house.lateness(job) > 0)
+    sums = [("Late jobs", str(late))]
+    if still := house.open():
+        sums.append(("Open repairs", str(len(still))))
     if job is not None:
         headline = f"{job.title}, first"
-        when = Cause(f"It is {job.when(house.today)}. If it waits: {job.risk}.", none, "")
+        when = Cause(job.about(house.today), none, "")
         causes = [when, *(Cause(one.said, none, "", rows=one.rows) for one in look.because)]
         on = day(house.remind_on(job))
         sums.append(("Reminder", on))
         summary = f"A reminder for {on} waits in To do. It is saved only if you approve it."
         if answer.proposal is None:
             summary = "No reminder was proposed."
+    if not answer.by_agent and (left := unranked(house)):
+        summary = f"{summary} {left}".strip()
     return Found(
         answer.run_id,
         headline,
@@ -389,9 +461,9 @@ def _found(answer: Answer, note: str = "", tried: Answer | None = None) -> Found
     )
 
 
-def _line(study: Study, job: Job) -> Cause:
-    """One job as a line, with how late it is where an amount would be."""
-    return Cause(f"{job.title}. If it waits: {job.risk}.", Decimal(0), job.when(study.house.today))
+def _line(study: Study, job: Job | Repair) -> Cause:
+    """One job or repair as a line, with how late it is where an amount would be."""
+    return Cause(job.line(), Decimal(0), job.when(study.house.today))
 
 
 def _unweighed(advice: Advice, note: str, tried: Advice | None) -> Found:
@@ -412,7 +484,7 @@ def _unweighed(advice: Advice, note: str, tried: Advice | None) -> Found:
         Cause("Not in this list: which of these matters most", none, ""),
         [],
         False,
-        "Code listed what the house log says, the most late first. It chose nothing.",
+        "Code listed what the house log says, late jobs first. It chose nothing.",
         note,
         tried=None if tried is None else tried.run_id,
         summary="These are the facts that a model would weigh.",
@@ -432,6 +504,10 @@ def _left(study: Study) -> Cause:
         if not rows:
             said = "Late, and not chosen" if late else "No other job is late"
         rows += late
+        others = [one for one in house.open() if one not in study.picked]
+        rows += [f"{one.title}, open" for one in others]
+        if others and said != "Not in this answer":
+            said = "Late or open, and not chosen"
     return Cause(said, Decimal(0), "", rows=rows)
 
 
@@ -442,7 +518,7 @@ def _advised(advice: Advice, note: str = "", tried: Advice | None = None) -> Fou
     headline = CANNOT
     if study.picked:
         headline = study.picked[0].title
-        causes = [Cause(study.about(study.picked[0]), none, "")]
+        causes = [Cause(study.picked[0].about(study.house.today), none, "")]
         causes += [_line(study, job) for job in study.picked[1:]]
         causes += [Cause(one.said, none, "", rows=one.rows) for one in study.facts]
     elif not study.cannot:
@@ -474,7 +550,7 @@ def build_surface(run: Run, today: Callable[[], date], reader: HouseReader) -> P
         theme="pine",
         letter=HouseScreen(run, today),
         screens=[AddScreen(run, today)],
-        forms=[NoteForm(today), WorkForm(today)],
+        forms=[NoteForm(today), WorkForm(today), RepairForm(today), FixedForm(today)],
         inquirer=HouseInquirer(run, today, reader),
         follow_ups=False,
         columns=COLUMNS,
@@ -489,6 +565,7 @@ def build_surface(run: Run, today: Callable[[], date], reader: HouseReader) -> P
                 YEAR,
                 "When was the furnace last done?",
                 "What was noticed?",
+                "Which repairs are open?",
             ),
         ),
     )

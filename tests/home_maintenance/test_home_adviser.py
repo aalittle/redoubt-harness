@@ -419,12 +419,12 @@ def test_a_question_that_is_a_list_stays_with_the_rules(web: World) -> None:
 def test_the_rule_scores_what_the_docs_say(home: Home, packs: list[PackDb]) -> None:
     run = EvalRun(home.settings, packs, home.root, None)
     assert [score.result for score in measure_questions(run)] == [
-        *("4 of 4", "0 of 6", "0 of 5", "3 of 3")
+        *("4 of 4", "0 of 6", "0 of 5", "3 of 3", "0 of 4")
     ]
 
 
 def test_an_agent_that_is_right_or_wrong_is_scored_so(home: Home, packs: list[PackDb]) -> None:
-    """Always the same answer, which is right for two questions of the eighteen."""
+    """Always the same answer, which is right for two of the questions."""
     script = [
         calls(("add_up_costs", '{"period": "next year"}')),
         calls(("answer", '{"facts": ["F5"], "why": "It adds up the work."}')),

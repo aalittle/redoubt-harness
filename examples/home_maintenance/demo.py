@@ -19,11 +19,20 @@ class DemoJob:
 
 
 @dataclass(frozen=True)
+class DemoRepair:
+    name: str
+    details: str = ""
+    noticed: int | None = None  # days ago. None: nobody knows
+    estimate: int | None = None  # dollars
+
+
+@dataclass(frozen=True)
 class DemoItem:
     name: str
     place: str
     jobs: Sequence[DemoJob]
     noticed: Sequence[tuple[int, str]] = field(default=())  # days ago, and what was said
+    repairs: Sequence[DemoRepair] = ()
 
 
 HOUSE: Sequence[DemoItem] = (
@@ -105,5 +114,17 @@ def load_house(conn: Connection, today: date, house: Sequence[DemoItem] = HOUSE)
                 conn.execute(
                     "insert into noticed (item_id, noticed_on, said) values (%s, %s, %s)",
                     (made[0], ago(noticed), said),
+                )
+            for one in item.repairs:
+                conn.execute(
+                    "insert into repair (item_id, name, details, noticed_on, estimate_cents)"
+                    " values (%s, %s, %s, %s, %s)",
+                    (
+                        made[0],
+                        one.name,
+                        one.details,
+                        None if one.noticed is None else ago(one.noticed),
+                        None if one.estimate is None else one.estimate * 100,
+                    ),
                 )
     return count
