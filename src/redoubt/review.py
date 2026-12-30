@@ -1,8 +1,8 @@
 """`redoubt proposals`, `approve` and `reject`: a person decides what gets written.
 
-The card is part of the attack surface. A model may have written the reason, and a merchant name
-may be in the payload. So every value is printed as JSON after a label, with control characters
-removed and each continued line marked, and a model's reason is labelled as one.
+The card is part of the attack surface. A model may have written the reason, and a name from
+the data may be in the payload. So every value is printed as JSON after a label, with control
+characters removed and each continued line marked, and a model's reason is labelled as one.
 """
 
 import argparse

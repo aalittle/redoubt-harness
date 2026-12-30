@@ -67,7 +67,7 @@ from redoubt.approvals import (
     create_proposal,
     list_decided,
 )
-from redoubt.ask import WEEK1_MEMBERSHIP, run_question, run_reading
+from redoubt.ask import NO_MEMBER, run_question, run_reading
 from redoubt.cli import main
 from redoubt.db.bootstrap import APP_ROLE, OWNER_ROLE
 from redoubt.db.settings import SUPERUSER, DbSettings
@@ -917,7 +917,7 @@ def test_runs_are_filtered_by_member(world: World, owner: Browser) -> None:
         "from the cli", agent, reader, [], world.traces, caller=world.caller()
     )
     cli_run = cli_path.stem
-    old = write_run(world, WEEK1_MEMBERSHIP, END).stem  # from before the terminal said who asked
+    old = write_run(world, NO_MEMBER, END).stem  # from before the terminal said who asked
     listed = {run["id"] for run in owner.http.get("/api/runs").json()["runs"]}
     assert {mine["run_id"], cli_run, old} <= listed
     assert owner.http.get(f"/api/runs/{mine['run_id']}").status_code == 200

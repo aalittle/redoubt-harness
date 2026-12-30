@@ -34,18 +34,14 @@ from redoubt.approvals import (
 )
 from redoubt.ask import (
     BUDGET_REACHED,
+    NO_MEMBER,
+    NO_SESSION,
     Caller,
     identify,
     one_line,
     run_question,
     run_reading,
     trace_dir,
-)
-from redoubt.ask import (
-    WEEK1_MEMBERSHIP as NO_MEMBER,
-)
-from redoubt.ask import (
-    WEEK1_SESSION as NO_SESSION,
 )
 from redoubt.db.command import (
     command_connection,

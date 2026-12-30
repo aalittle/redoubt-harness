@@ -39,7 +39,7 @@ An assistant that runs in the cloud has to send your data to somebody's server t
 - **A wrong answer.** A model can be wrong, and text in your data can mislead it. It still can't save a change without you, but read what it proposes before you approve it.
 - **Old traces.** They can hold your questions. Redoubt deletes them after 30 days, and tells you before it starts to.
 
-No outside firm has reviewed the security. The design, with its trust boundaries, is in [the architecture](docs/architecture.md#processes-and-trust-boundaries).
+No outside firm has reviewed the security. To report a problem, see [SECURITY.md](SECURITY.md). The design, with its trust boundaries, is in [the architecture](docs/architecture.md#processes-and-trust-boundaries).
 
 ## The sample app: Redoubt Home
 

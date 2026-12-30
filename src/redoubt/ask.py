@@ -2,7 +2,7 @@
 
 What the person sees comes from the tool's rows, not from the model's prose, which is shown
 second and labelled as the model's words. Everything printed goes through strip_controls (rule 10
-in CLAUDE.md), because merchant names and model text can carry terminal escape codes.
+in CLAUDE.md), because names in the data and model text can carry terminal escape codes.
 
 Every run belongs to a member and a session. A model's run also holds capability tokens
 (`access.py`); a reading needs none, because no model chooses what it runs.
@@ -58,9 +58,9 @@ from redoubt.trace import (
 DEFAULT_TRACE_DIR = Path.home() / ".redoubt" / "traces"
 MAX_ROWS_SHOWN = 50
 # For work with no member to name: the first import, before anyone exists, and jobs, which have no
-# session. Questions used these too before #76, so old traces hold them.
-WEEK1_SESSION = UUID(int=1)
-WEEK1_MEMBERSHIP = UUID(int=2)
+# session. Old traces of questions hold these too, from before the terminal said who asked.
+NO_SESSION = UUID(int=1)
+NO_MEMBER = UUID(int=2)
 
 
 @dataclass(frozen=True)
@@ -392,7 +392,7 @@ def _table_lines(table: Table) -> list[str]:
 
 def one_line(text: str) -> str:
     """strip_controls, then show line breaks and tabs as escapes. Data and model text must not be
-    able to start a new line, or a merchant name could print a fake "Answer:" line."""
+    able to start a new line, or a name in the data could print a fake "Answer:" line."""
     cleaned = strip_controls(text)
     return (
         cleaned.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
@@ -412,8 +412,8 @@ BUDGET_REACHED = (
 def report(result: RunResult, path: Path, out: TextIO, err: TextIO) -> int:
     """Print the outcome. Exit 0 only when the run answered and its last tool call returned rows.
 
-    An answer with no data behind it, or one given after the last query failed, is not an answer
-    about money: the rows shown would not be the ones the model's words rest on. Every successful
+    An answer with no data behind it, or one given after the last query failed, is no answer:
+    the rows shown would not be the ones the model's words rest on. Every successful
     table is shown, in order, so a question answered with two queries shows both.
     """
     for notice in result.notices:

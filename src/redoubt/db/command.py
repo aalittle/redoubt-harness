@@ -71,7 +71,7 @@ def require_sound_database(command: str, root: Path, packs: Sequence[PackDb]) ->
     """Raise AuditError, and trace it, if a grant, role or policy is not as Redoubt leaves it.
 
     Setup checks this too, but a role can change its own settings, and a person can change a
-    grant, at any time after. So the commands that run a model's SQL look again first (#40).
+    grant, at any time after. So the commands that run a model's SQL look again first.
     """
     try:
         audit_database(load_settings(), packs)
