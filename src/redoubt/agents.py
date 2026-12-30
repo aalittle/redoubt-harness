@@ -59,6 +59,9 @@ class AgentSpec:
     # Reads the question in code before any model, and builds the SQL from that reading. When
     # set, `redoubt ask` uses it unless the person asks for model-written SQL. ADR 0012.
     reader: Reader | None = None
+    # True: it is done only when a tool ends the run or proposes something. The app reads the
+    # answer there, so a reply in plain text is a mistake, and gets the one repair (section 3).
+    finishes_with_tool: bool = False
 
 
 @dataclass(frozen=True)
@@ -128,6 +131,10 @@ class Registry:
             raise RegistryError(f"{where}: an agent's name must be lowercase snake case")
         if unknown := agent.tools - pack_tools - set(self._builtin):
             raise RegistryError(f"{where} uses tools outside its pack: {sorted(unknown)}")
+        if agent.finishes_with_tool:
+            all_tools = {**self._builtin, **{tool.name: tool for tool in pack.tools}}
+            if not any(all_tools[name].finishes for name in agent.tools):
+                raise RegistryError(f"{where} finishes with a tool, but none of its tools can")
         if unknown := (agent.memory_reads | agent.memory_writes) - memory_types:
             raise RegistryError(f"{where} uses unknown memory types: {sorted(unknown)}")
         # Type hints aren't checked at run time, so "API" would otherwise slip past the check below.

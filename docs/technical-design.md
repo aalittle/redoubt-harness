@@ -483,8 +483,8 @@ Rules the code enforces (`src/redoubt/tools.py`, `src/redoubt/loop.py`):
 
 The run stops when, in this order of checking:
 
-1. The model returns text with no tool calls → `stop_reason=answered`.
-2. A tool returned a proposal → `stop_reason=awaiting_approval`. The loop does not continue past a proposal in v1, not even within one step: later calls in that step don't run and are traced as `blocked`. Proposals are returned only by a run that stopped this way. A `read` tool declared with `ends_run` stops the run the same way, as `answered`, once a call to it works. It is for an answer that code must check, such as a choice among what was found, and the model then writes no prose. It has to come before any other call in its step: after one, it was written without that call's result, so it is refused as a failed call. A `read` tool declared with `needs_results` is refused the same way after a call that isn't.
+1. The model returns text with no tool calls → `stop_reason=answered`. For an agent that finishes with a tool, this is a mistake instead (see Failure recovery).
+2. A tool returned a proposal → `stop_reason=awaiting_approval`. The loop does not continue past a proposal in v1, not even within one step: later calls in that step don't run and are traced as `blocked`. Proposals are returned only by a run that stopped this way. A `read` tool declared with `ends_run` stops the run the same way, as `answered`, once a call to it works. It is for an answer that code must check, such as a choice among what was found, and the model then writes no prose (ADR 0085). It has to come before any other call in its step: after one, it was written without that call's result, so it is refused as a failed call (ADR 0092). A `read` tool declared with `needs_results` is refused the same way after a call that isn't.
 3. Budget exhausted for every available route → `budget_exhausted`.
 4. Step, tool-call, or time limit reached → `limit_reached`.
 5. Unrecoverable error → `error`.
@@ -493,6 +493,7 @@ The run stops when, in this order of checking:
 
 - **Malformed tool call** (unknown tool, arguments not JSON, schema fails): return the validation error to the model as a tool result **once**. A second malformed call in the same run stops it with `error`. No silent retry loops (NFR 8).
 - **Unparseable reply** (`ModelOutputError`): there is no call to answer, so a short user turn asks for a new reply. If it ran to its token limit, that turn says so and asks for a short one. It shares the single repair with malformed calls.
+- **Plain text from an agent that finishes with a tool** (`AgentSpec.finishes_with_tool`): the app looks for that agent's answer in a tool's call or a proposal, so text is no answer. The model is told once which tools can finish, and this shares the single repair too. A second one ends the run with `error`, not `answered`. An agent that declares it and has no such tool is refused at startup.
 - **Handler bug** (any other exception, or a broken effect contract): the run ends with `error`. The result says only the exception type, and the detail goes to the trace.
 - **Tool raised an error** (SQL error, timeout): return the error text to the model once, so it can fix its SQL. A failure of the same tool in a second step stops it. Several in one step count once, because the model had seen none of them.
 - **Repeated tool call id**: counts as malformed, and no call in that reply runs, because results are matched to calls by id.

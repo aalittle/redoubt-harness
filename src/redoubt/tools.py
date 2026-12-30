@@ -137,6 +137,11 @@ class Tool[ArgsT: BaseModel]:
         if self.args_model.model_config.get("extra") != "forbid":
             raise ValueError(f"tool {self.name}: args_model must set extra='forbid'")
 
+    @property
+    def finishes(self) -> bool:
+        """Whether a call that works ends the run: an answer that code checks, or a proposal."""
+        return self.ends_run or self.effect == "propose_write"
+
     def spec(self) -> ToolSpec:
         """The model-visible part. Effect, scope, roles, and handler stay out of the prompt."""
         return ToolSpec(

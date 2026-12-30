@@ -1,5 +1,6 @@
 """Tool rules and the registry's startup checks."""
 
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -190,6 +191,19 @@ def test_builtin_tools_are_available_to_an_agent_that_lists_them() -> None:
     spec = agent(name="a", pack="p", tools=frozenset({"builtin_tool"}))
     registry.add_pack(PackSpec(name="p", read_schema="r", agents=[spec]))
     assert set(registry.tools_for(spec)) == {"builtin_tool"}
+
+
+@pytest.mark.parametrize("can", ["propose", "finish"])
+def test_an_agent_that_finishes_with_a_tool_needs_one_that_can(can: str) -> None:
+    tools = make_tools(Ran())
+    tools["finish"] = replace(tools["echo"], name="finish", ends_run=True)
+
+    def pack(*names: str) -> PackSpec:
+        return make_pack(tools, agent(tools=frozenset(names), finishes_with_tool=True))
+
+    with pytest.raises(RegistryError, match="none of its tools can"):
+        Registry().add_pack(pack("echo"))
+    Registry().add_pack(pack("echo", can))
 
 
 def test_make_agent_helper_lists_all_tools() -> None:

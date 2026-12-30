@@ -723,6 +723,17 @@ class _Run:
             )
         return cleaned
 
+    def ask_for_a_tool(self) -> UserMessage:
+        """For an agent that finishes with a tool and wrote text. What it wrote is no answer, and
+        is in the trace with its model call. Raises _Stop if the one repair is spent."""
+        why = "plain text, where only a tool can finish"
+        self.trace.emit(
+            ErrorEvent, where="model_output", message=why, recoverable=self.malformed < 1
+        )
+        self.count_malformed(why)
+        names = " or ".join(name for name, tool in self.tools.items() if tool.finishes)
+        return UserMessage(content=f"That was not an answer. To finish, call {names}.")
+
     def trace_done(self, done: Sequence[tuple[str, str]]) -> None:
         """What code did for the job before the model was asked. The model didn't call these, so
         there was nothing to allow, but the trace has to show what it was given."""
@@ -767,6 +778,9 @@ class _Run:
                 answer = strip_controls("".join(part.text for part in reply.content or []))
                 if not answer.strip():
                     raise _Stop("error", "the model replied with nothing")
+                if self.agent.finishes_with_tool:
+                    messages += [self.history(reply), self.ask_for_a_tool()]
+                    continue
                 self.result.answer = answer
                 raise _Stop("answered")
 
