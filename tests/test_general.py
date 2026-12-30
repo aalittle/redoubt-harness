@@ -11,6 +11,7 @@ from redoubt.general import LONGEST_POINT, MOST_POINTS, general_knowledge
         "Clean the gutters every spring and fall.",
         "Smoke alarms last about 10 years.",
         "Paint from before 1978 can hold lead.",
+        "Houses of 1900-1950 can have old wiring, e.g. in the attic.",
         "Test it every 30 days, or twice a year.",
         "In the attic, R49 insulation is usual.",
         "You may need two people to lift it.",
@@ -39,6 +40,12 @@ def test_general_knowledge_may_say_how_often_and_how_many(said: str) -> None:
         "Write to help@example.com.",
         "See https://example.com/fix.",
         "See example.com for more.",
+        "Book a check at ace-heat.shop today.",
+        "See bit.ly/abc for more.",
+        "Call 5551234567.",
+        "Call 555 1234.",
+        "Call (555) 123-4567.",
+        "Call +44 20 7946 0958.",
     ],
 )
 def test_what_only_the_records_can_say_is_left_out(said: str) -> None:

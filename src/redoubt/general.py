@@ -39,8 +39,9 @@ _DATE = re.compile(
 )
 _YEAR = re.compile(r"\b20\d\d\b")  # an older one is history: "paint from before 1978"
 _REACH = re.compile(  # a way to reach somebody, which a text in the records can have planted
-    r"https?:|www\.|\b[\w-]+\.(com|org|net|io|ca|co|info|biz)\b|\S@\S"
-    r"|\d{3}[\s.)-]{1,2}\d{3}[\s.-]?\d{4}\b|\b\d{3}-\d{4}\b",
+    r"https?:|www\.|\w\.(?-i:[a-z]{2,}|[A-Z]{2,})\b|\S@\S"
+    # Seven digits or more, however they are parted. Two older years are a range, and no phone.
+    r"|(?<!\d)(?!1\d{3}\s?[-\u2010-\u2015]\s?1\d{3}(?!\d))\d([\s.()/\u2010-\u2015-]{0,3}\d){6,}",
     re.IGNORECASE,
 )
 _RECORDS = re.compile(
