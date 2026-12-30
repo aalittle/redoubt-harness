@@ -419,6 +419,22 @@ def _unweighed(advice: Advice, note: str, tried: Advice | None) -> Found:
     )
 
 
+def _left(study: Study) -> Cause:
+    """What the answer does not cover. It is never an empty heading."""
+    house, rows = study.house, study.left_out()
+    said = "Not in this answer" if rows else "These facts left nothing out"
+    if study.picked:
+        late = [
+            f"{job.title}, {job.when(house.today)}"
+            for job in house.due()
+            if job not in study.picked and house.lateness(job) > 0
+        ]
+        if not rows:
+            said = "Late, and not chosen" if late else "No other job is late"
+        rows += late
+    return Cause(said, Decimal(0), "", rows=rows)
+
+
 def _advised(advice: Advice, note: str = "", tried: Advice | None = None) -> Found:
     """Every fact and amount is from code. The model's one sentence is marked as its own."""
     study, none = advice.study, Decimal(0)
@@ -443,7 +459,7 @@ def _advised(advice: Advice, note: str = "", tried: Advice | None = None) -> Fou
         advice.run_id,
         headline,
         causes,
-        Cause("Not in this answer", none, "", rows=study.left_out()),
+        _left(study),
         sums,
         advice.by_agent,
         "Code looked up every fact and added up every amount, from the house log.",

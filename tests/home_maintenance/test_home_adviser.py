@@ -201,6 +201,8 @@ def test_the_agent_answers_with_a_job_and_code_writes_its_facts(web: World, home
         ),
     )["found"]
     assert found["by_agent"] and found["headline"] == "Water heater: Check and flush the tank"
+    left = found["left"]  # never a heading with nothing under it
+    assert left["said"] == "Late, and not chosen" and len(left["rows"]) == 3
     first, second, notes, own = found["causes"]
     assert first["said"] == "It is due in 15 days. If it waits: damage."
     assert second["said"].startswith("Smoke alarms") and second["value"] == "due in 30 days"
