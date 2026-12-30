@@ -1,0 +1,122 @@
+name: Adversarial review
+
+# Claude reads each pull request once, as a reviewer who didn't write it, and posts what it can break.
+# docs/pull-request-reviews.md says how to answer it, and what keeps the token safe.
+#
+# Never `pull_request_target` or `workflow_run` here. They give a stranger's pull request the secrets.
+on:
+  pull_request:
+    types: [opened, ready_for_review, labeled]
+
+# One run at a time for each pull request, so a second one sees what the first posted. A label that asks
+# for nothing gets a group of its own, or it would push a waiting review out.
+concurrency:
+  group: >-
+    adversarial-review-${{ (github.event.action != 'labeled' || github.event.label.name == 're-review')
+    && github.event.pull_request.number || github.run_id }}
+
+permissions: {}
+
+jobs:
+  review:
+    # Only branches of this repository, so only people who can write to it. GitHub gives a fork's pull
+    # request no secrets either; this line keeps the run from starting and failing.
+    # Drafts wait until they are ready. The label asks for a review whatever the state.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action == 'labeled'
+        && github.event.label.name == 're-review'
+        || github.event.action != 'labeled' && !github.event.pull_request.draft)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      wanted: ${{ steps.gather.outputs.wanted }}
+      findings: ${{ steps.claude.outputs.findings }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0   # the diff needs the commit where the branch began
+          persist-credentials: false   # or the reviewer could read the token in .git/config
+
+      - name: write down what the reviewer may read
+        id: gather
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/review/review.py gather "$RUNNER_TEMP/review"
+
+      - name: install Claude Code
+        if: steps.gather.outputs.wanted == 'true'
+        # From an empty folder, so that no .npmrc in the pull request has a say.
+        working-directory: ${{ runner.temp }}
+        run: npm install --global --no-fund --no-audit @anthropic-ai/claude-code@2.1.358
+
+      # What it can do is what these options leave:
+      #   --tools            three tools that read. No shell, no network, no way to write.
+      #   --restricted       only this folder and --add-dir, and not through a link out of them. It also
+      #                      ignores the repository's settings, whose Stop hook runs code from the change.
+      #   --safe-mode        no CLAUDE.md, skill, hook or agent from the change.
+      # GitHub's token is not in this step. The answer goes to `post`, which treats it as untrusted.
+      - name: review
+        id: claude
+        if: steps.gather.outputs.wanted == 'true'
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
+            echo "::error::The repository has no secret named CLAUDE_CODE_OAUTH_TOKEN. See docs/pull-request-reviews.md."
+            exit 1
+          fi
+          { cat scripts/review/prompt.md; echo; echo "The folder: $RUNNER_TEMP/review"; } |
+            claude --print \
+              --model claude-opus-5-6 --effort high --max-turns 100 \
+              --tools "Read,Grep,Glob" \
+              --restricted --safe-mode --strict-mcp-config --permission-mode dontAsk \
+              --add-dir "$RUNNER_TEMP/review" \
+              --output-format json --json-schema "$(cat scripts/review/findings.schema.json)" \
+              > "$RUNNER_TEMP/answer.json" || true
+          # The log is public, so on a failure it gets the reason and nothing that Claude read.
+          if ! jq -e '(.is_error | not) and .structured_output != null' "$RUNNER_TEMP/answer.json" > /dev/null; then
+            why=$(jq -r 'if .terminal_reason == "api_error" then .result else .subtype end' "$RUNNER_TEMP/answer.json" | head -1)
+            echo "::error::Claude did not finish the review: ${why:-no answer}"
+            exit 1
+          fi
+          # If the token were in here, GitHub would drop the whole output, and `post` would fail.
+          echo "findings=$(jq -c .structured_output "$RUNNER_TEMP/answer.json")" >> "$GITHUB_OUTPUT"
+
+  post:
+    needs: review
+    # Runs after a failure too, to take the label off so that it can be added again.
+    if: ${{ !cancelled() && needs.review.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # The one job that can write, and only to pull requests. Claude's token is not in it.
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: take the label off
+        if: github.event.action == 'labeled'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL: ${{ github.event.pull_request.number }}
+        run: gh api --silent -X DELETE "repos/$GITHUB_REPOSITORY/issues/$PULL/labels/re-review" || true
+
+      - name: post the findings
+        if: needs.review.result == 'success' && needs.review.outputs.wanted == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Through the environment, never inside the script: this is text from a model.
+          FINDINGS: ${{ needs.review.outputs.findings }}
+        run: |
+          printf '%s' "$FINDINGS" > "$RUNNER_TEMP/findings.json"
+          python3 -I scripts/review/review.py post "$RUNNER_TEMP/findings.json"
