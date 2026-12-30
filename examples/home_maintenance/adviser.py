@@ -408,7 +408,7 @@ def adviser_tools(study: Study | None, asked: str = "") -> list[AnyTool]:
     def explain(_: ToolContext, args: ExplainArgs) -> ToolResult:
         new = args.asks_what_is_missing
         points = [one.says for one in args.points if not (new and one.in_the_log)]
-        # What the log has already is no part of what is missing from it. The first line may name it.
+        # What the log has already is not missing from it, and the first line may name that too.
         short = args.short if len(points) == len(args.points) else IN_GENERAL
         on().explain(asked, short, points, *(([], []) if new else (args.jobs, args.facts)))
         return ToolResult({"done": True}, summary="answered from general knowledge")

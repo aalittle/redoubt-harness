@@ -127,3 +127,10 @@ def test_a_change_in_a_row_is_read_out_once() -> None:
     heard = r'<p role="status" className="heard">\s+\{said\.all\.at\(-1\)\?\.text\}'
     assert re.search(heard, sheet)
     assert "role=" not in MESSAGES.split("export function Said(")[1].split("\n}\n")[0]
+
+
+def test_general_knowledge_has_its_warning_wherever_an_answer_is_drawn() -> None:
+    drawn = VIEWS["Inquiry.tsx"].split("export function InGeneral(")[1].split("\n}\n")[0]
+    assert "nothing checked it" in drawn
+    for name in ("Inquiry.tsx", "Why.tsx"):
+        assert "<InGeneral found={found} />" in VIEWS[name], name

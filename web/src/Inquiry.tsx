@@ -275,6 +275,26 @@ export function Looking({
   );
 }
 
+/** What the model said in its own words, apart from the records and with its warning. */
+export function InGeneral({ found }: { found: Found }) {
+  if (found.general.length === 0) return null;
+  return (
+    <section className="general">
+      <div className="heading">
+        <h4>What the model knows in general</h4>
+        <Info about="general" />
+      </div>
+      <p>This is not from your records, and nothing checked it. It can be wrong, so check it before you act on it.</p>
+      <ul>
+        {found.general.map((point) => (
+          <li key={point}>{point}</li>
+        ))}
+      </ul>
+      {found.missing && <p className="quiet">{found.missing}</p>}
+    </section>
+  );
+}
+
 /** The questions about an answer, and what is typed for the next one. */
 export function More({
   look,
@@ -531,21 +551,7 @@ function Answer({ found, detail, guess }: { found: Found; detail: string; guess:
           )}
         </div>
       )}
-      {own && (
-        <section className="general">
-          <div className="heading">
-            <h4>What the model knows in general</h4>
-            <Info about="general" />
-          </div>
-          <p>This is not from your records, and nothing checked it. It can be wrong, so check it before you act on it.</p>
-          <ul>
-            {found.general.map((point) => (
-              <li key={point}>{point}</li>
-            ))}
-          </ul>
-          {found.missing && <p className="quiet">{found.missing}</p>}
-        </section>
-      )}
+      <InGeneral found={found} />
       {own && <h4>What your records say</h4>}
       <Causes parts={parts} found={found} detail={detail} guess={guess} />
       <p className="quiet">{found.basis}</p>
