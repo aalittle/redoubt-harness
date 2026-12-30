@@ -177,7 +177,7 @@ def run_generated_sql(
     except psycopg.Error as error:
         # Translated here, and re-raised without a chain, so the server's original error object
         # does not travel with the exception. Its text can be as large as a value the SQL built.
-        # That memory has already been used by this point: libpq has no limit on error size (#36).
+        # That memory has already been used by this point: libpq has no limit on error size.
         translated = _translate(error, conn, timer, generated_sql)
     except UnicodeDecodeError:
         # The row arrived in the encoding the same row switched to, before the check could run.
@@ -387,7 +387,7 @@ class _CancelTimer:
     A cancel is only a request, and some functions do not check for it while they run (xpath is
     one). So if the query is still going after a short grace period, the timer shuts the socket,
     and the waiting call fails at once. The server may keep working on that query until it next
-    tries to talk to us, holding its connection slot until then (#36).
+    tries to talk to us, holding its connection slot until then.
     """
 
     def __init__(self, conn: psycopg.Connection[TupleRow]) -> None:
@@ -516,7 +516,7 @@ def _end_session(conn: psycopg.Connection[TupleRow]) -> None:
     Closed rather than cleaned, because Postgres has no command that cleans everything. After
     ROLLBACK and DISCARD ALL, a later query could still see the random seed an earlier one set,
     and the names of settings it made up. Names can spell out text, so one member's private note
-    could have reached another member's run that way (#38). A new login costs a few milliseconds.
+    could have reached another member's run that way. A new login costs a few milliseconds.
     """
     try:
         conn.rollback()

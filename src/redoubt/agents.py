@@ -55,7 +55,7 @@ class AgentSpec:
     memory_reads: frozenset[str] = frozenset()
     memory_writes: frozenset[str] = frozenset()
     evals: str | None = None
-    temperature: float = 0.3  # the spike measured spend questions at 0
+    temperature: float = 0.3
     # Reads the question in code before any model, and builds the SQL from that reading. When
     # set, `redoubt ask` uses it unless the person asks for model-written SQL. ADR 0012.
     reader: Reader | None = None

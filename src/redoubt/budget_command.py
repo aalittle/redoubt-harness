@@ -17,8 +17,8 @@ from redoubt.sessions import IDLE_AFTER, Connection
 from redoubt.trace import Blocked, Notice, TraceError, TraceWriter, trace_path
 
 CLOUD_MEANS = (
-    "`redoubt ask --route api` may now send that one question to Cohere, with the names of your"
-    " categories and accounts, the rows its queries return, and the notes your agents remember."
+    "`redoubt ask --route api` may now send that one question to Cohere, with what the app's"
+    " agent knows of your data, the rows its queries return, and the notes your agents remember."
     " It works only in a household of made-up data."
 )
 

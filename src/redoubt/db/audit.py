@@ -592,7 +592,7 @@ def _pack_object_problems(conn: psycopg.Connection[TupleRow], packs: Sequence[Pa
 
 
 def _view_problems(conn: psycopg.Connection[TupleRow], packs: Sequence[PackDb]) -> list[str]:
-    """CREATE OR REPLACE VIEW drops security_barrier without a word (#37)."""
+    """CREATE OR REPLACE VIEW drops security_barrier without a word."""
     rows = conn.execute(
         """
         select n.nspname || '.' || c.relname from pg_class c
