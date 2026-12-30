@@ -20,10 +20,14 @@ from test_harness import ROOT
 
 PAGE = ROOT / "src" / "redoubt" / "api" / "page" / "index.html"
 REFUSED = "password authentication failed"
-OLDER = (
-    "Postgres has a database from an earlier copy of Redoubt, with other passwords. Put that copy's"
-    " .env file here, and run this again. Without it that database can't be opened. To delete it"
-    " and everything in it, and start again: POSTGRES_PASSWORD=none docker compose down --volumes"
+OTHER = (
+    "This database was made with other passwords than those in .env. Nothing in it was changed. If"
+    " you have the .env file that it was made with, put that one here. Or leave this database as it"
+    " is and get a new one: rename .env to .env.old, and run this again."
+)
+PORT_TAKEN = (
+    "If port 5432 is in use, another database has it. `docker ps` shows its name, and `docker stop"
+    " NAME` stops it and keeps its data. Or use another port: add REDOUBT_DB_PORT=5433 to .env."
 )
 
 
@@ -58,10 +62,14 @@ def require_docker() -> None:
 
 def make_passwords(env_file: Path, example: str) -> bool:
     """A random password for each role, in a file that only this account can read. A file that is
-    there is never changed."""
+    there is never changed.
+
+    Docker names a database after its folder, so two copies in folders of one name would share one.
+    New passwords can't open it, so a new file also names a database that nobody else has."""
     text = re.sub(
         r"(?m)^(\w+_PASSWORD)=.*$", lambda m: f"{m[1]}={secrets.token_urlsafe(24)}", example
     )
+    text = f"{text.rstrip()}\n# Docker's name for this copy's database.\n{own_database()}\n"
     try:
         opened = os.open(env_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     except FileExistsError:
@@ -69,6 +77,10 @@ def make_passwords(env_file: Path, example: str) -> bool:
     with os.fdopen(opened, "w") as file:
         file.write(text)
     return True
+
+
+def own_database() -> str:
+    return f"COMPOSE_PROJECT_NAME=redoubt-{secrets.token_hex(4)}"
 
 
 def unset_passwords(text: str) -> list[str]:
@@ -95,8 +107,7 @@ def main(args: Sequence[str]) -> int:
     if new:
         step("Made a password for each role, in .env")
     step("Starting Postgres")
-    port_taken = "If port 5432 is in use, choose another: REDOUBT_DB_PORT=5433 in .env."
-    do(["docker", "compose", "up", "-d", "--wait"], port_taken)
+    do(["docker", "compose", "up", "-d", "--wait"], PORT_TAKEN)
     if page_is_old():
         step("Building the page. The first time, this downloads its packages")
         do([sys.executable, "web/build.py"], "The page could not be built.")
@@ -109,7 +120,7 @@ def main(args: Sequence[str]) -> int:
                 raise
             if new:  # they open nothing, and the next try must not take them for the right ones
                 (ROOT / ".env").unlink()
-            raise Stop(OLDER) from None
+            raise Stop(OTHER) from None
         do([*redoubt, "house", "load", "--if-empty"], "The made-up house is not loaded.", env)
         step(f"Ready after {time.monotonic() - started:.0f} seconds")
         print("On the page, press Find out. Then approve the reminder in To do.\n", flush=True)

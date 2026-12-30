@@ -1,6 +1,7 @@
 """scripts/demo.py and scripts/sample_app.py: the passwords, the names, and what trouble says."""
 
 import importlib
+import re
 import shutil
 import subprocess
 import sys
@@ -53,6 +54,18 @@ def test_passwords_that_are_there_are_never_changed(demo: Any, tmp_path: Path) -
     assert not (tmp_path / "elsewhere").exists()
 
 
+def test_two_copies_in_folders_of_one_name_get_a_database_each(demo: Any, tmp_path: Path) -> None:
+    """Docker reads this name from .env. Without it, it takes the folder's, and the second copy
+    met the first one's database with passwords that can't open it."""
+    names: list[str] = []
+    for copy in (tmp_path / "redoubt", tmp_path / "redoubt" / "redoubt"):
+        copy.mkdir()
+        demo.make_passwords(copy / ".env", "POSTGRES_PASSWORD=change-me\n# A=")
+        names += re.findall(r"(?m)^COMPOSE_PROJECT_NAME=(.*)$", (copy / ".env").read_text())
+    assert len(set(names)) == 2
+    assert all(re.fullmatch(r"redoubt-[0-9a-f]{8}", name) for name in names)
+
+
 @pytest.mark.parametrize("mine", [False, True])
 def test_a_database_with_other_passwords_leaves_the_persons_file(
     demo: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mine: bool
@@ -71,8 +84,9 @@ def test_a_database_with_other_passwords_leaves_the_persons_file(
     monkeypatch.setattr(demo, "require_docker", lambda: None)
     monkeypatch.setattr(demo, "page_is_old", lambda: False)
     monkeypatch.setenv("HOME", str(tmp_path))
-    with pytest.raises(demo.Stop, match="earlier copy"):
+    with pytest.raises(demo.Stop, match="other passwords") as stopped:
         demo.main([])
+    assert "--volumes" not in str(stopped.value)  # it could be somebody's real data
     assert (tmp_path / ".env").exists() is mine
 
 

@@ -6,6 +6,8 @@ traces/
 __pycache__/
 *.pyc
 .env
+.env.*
+!.env.example
 node_modules/
 web/out/
 src/redoubt/api/page/
