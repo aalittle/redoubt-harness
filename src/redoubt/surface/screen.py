@@ -1,91 +1,42 @@
-"""A screen: its blocks, what may be typed on it, and how it reaches the browser."""
+"""A screen: its blocks, and how it reaches the browser."""
 
 from collections.abc import Mapping, Sequence
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 from decimal import Decimal
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
-from redoubt.providers.base import ModelProvider
-from redoubt.surface.base import Connection, SurfaceError
+from redoubt.surface.base import SurfaceError
 from redoubt.surface.figures import (
-    Asking,
-    Choice,
-    Differences,
     Fact,
     Figure,
     Filters,
-    Lines,
     Listing,
     Notices,
-    Option,
     Paragraph,
     Past,
     Question,
-    QueueLink,
-    Sentence,
-    Series,
 )
 from redoubt.surface.plans import (
-    Columns,
     Inquiry,
-    Steps,
     Suggestions,
 )
-from redoubt.surface.sheets import Adding, Check, Opened, Sheet, Typing
+from redoubt.surface.sheets import Adding
 from redoubt.tools import ToolResult
 
 if TYPE_CHECKING:  # agents.py imports this package
-    from redoubt.agents import PackSpec
-    from redoubt.ask import Caller
+    pass
 
-Block = (
-    Figure
-    | Series
-    | Past
-    | Listing
-    | Lines
-    | Notices
-    | Asking
-    | Differences
-    | Choice
-    | QueueLink
-    | Paragraph
-    | Sentence
-    | Filters
-    | Sheet
-    | Opened
-    | Adding
-    | Typing
-    | Check
-    | Steps
-    | Columns
-    | Inquiry
-    | Suggestions
-)
+Block = Figure | Past | Listing | Notices | Paragraph | Filters | Adding | Inquiry | Suggestions
 
 
 BLOCK_NAMES: dict[type[Any], str] = {
     Figure: "figure",
-    Series: "series",
     Past: "past",
     Listing: "listing",
-    Lines: "lines",
     Notices: "notices",
-    Asking: "asking",
-    Differences: "differences",
-    Choice: "choice",
-    QueueLink: "queue_link",
     Paragraph: "paragraph",
-    Sentence: "sentence",
     Filters: "filters",
-    Sheet: "sheet",
-    Opened: "opened",
     Adding: "adding",
-    Typing: "typing",
-    Check: "check",
-    Steps: "steps",
-    Columns: "columns",
     Inquiry: "inquiry",
     Suggestions: "suggestions",
 }
@@ -138,8 +89,8 @@ class Screen(Protocol):
 
 @runtime_checkable
 class Picks(Protocol):
-    """A screen with something on it to look at more closely: a `Choice`, `Filters`, or a `Fact` or
-    `Row` with a `pick`."""
+    """A screen with something on it to look at more closely: `Filters`, or a `Fact` or `Row` with a
+    `pick`."""
 
     def picked(self, pick: str) -> Screen | None:
         """The closer look at one of its options, or None if there is no such option. `pick` comes
@@ -157,85 +108,16 @@ class Finds(Protocol):
         ...
 
 
-@dataclass(frozen=True)
-class Elsewhere:
-    """Where typed words belong, when it is not here. The page offers to take them there."""
-
-    screen: str  # the name of a screen that `Hears`, or "" for the place where questions are asked
-    label: str
-
-
-@dataclass(frozen=True)
-class Heard:
-    """What typed words came to, as lists: a sentence, or a change to check."""
-
-    pick: str | None  # the sentence it filled in, or None if none comes close
-    said: str = ""  # that sentence in words, for the trace
-    note: str = ""  # what was assumed, or why it was declined
-    # The sentence is only the nearest thing: what was typed is not answered, and `note` says why.
-    declined: bool = False
-    title: str = ""  # why it was declined, in a few words
-    instead: Sequence[Option] = ()  # what may have been meant. `pick` is all the text to type then
-    elsewhere: Elsewhere | None = None
-    # Only the wording was the trouble, so the page may offer to have the local model read it.
-    model: bool = False
-    # The `pick` that looks for the words as they are. A page offers it beside anything else that
-    # they may mean, and for someone who can only look it is all that the words can do.
-    search: str | None = None
-    opens: str = "Choose from lists"  # what the button for `pick` says, when it is declined
-    # The typed words that each list was filled in from, by the list's name. A list that nothing was
-    # said about has none.
-    heard: Mapping[str, str] = field(default_factory=dict[str, str])
-    final: bool = False  # it is declined, and must not be answered in another way either
-
-
-@runtime_checkable
-class Hears(Screen, Protocol):
-    """A screen with lists that typed words can fill in: a `Sentence`, or a `Check`."""
-
-    def hear(self, text: str) -> Heard:
-        """No model may run here. Words that the lists have no place for are never dropped: then
-        it is declined. Raises ReadingUnavailable when the pack's own data can't be read."""
-        ...
-
-
-@runtime_checkable
-class Reads(Hears, Protocol):
-    """A screen that can have the local model read what `hear` couldn't."""
-
-    def read(
-        self,
-        text: str,
-        conn: Connection,
-        caller: "Caller",
-        trace_root: Path,
-        pack: "PackSpec",
-        provider: ModelProvider,
-        master_key: bytes,
-    ) -> Heard:
-        """The lists that the model says the words fill in, checked as typed words are. The model
-        changes nothing and gets one try. Must not send the text to it unless `hear` says that it
-        may."""
-        ...
-
-
 def screen_json(view: ScreenView, asked: Sequence[Question]) -> dict[str, Any]:
     """What the browser gets. Refuses a figure whose question was not asked: a number with no
     question behind it can't be checked, so it must not be shown."""
     known = {question.id for question in asked}
     blocks: list[dict[str, Any]] = []
     for block in view.blocks:
-        if isinstance(block, Lines):
-            ends = {end for line in block.lines for end in (line.first, line.last) if end}
-            named = ends.union(line.question for line in block.lines)
-        elif isinstance(block, Notices):
+        if isinstance(block, Notices):
             named = {item.question for item in block.items}
-        elif isinstance(block, Differences):
-            named = {block.question, *(item.question for item in block.items)}
         elif isinstance(block, Listing):
             named = {block.question, *(row.question for row in block.rows if row.question)}
-        elif isinstance(block, Sheet):
-            named = {block.question, *(entry.rows for entry in block.entries if entry.rows)}
         elif isinstance(block, Paragraph):
             named = _named(block)
         elif isinstance(block, Inquiry):
@@ -243,12 +125,10 @@ def screen_json(view: ScreenView, asked: Sequence[Question]) -> dict[str, Any]:
         elif isinstance(block, Suggestions):
             _named(Paragraph([block.none, *(item.action for item in block.items)]))
             named = _named(block.state).union(*(_named(item.about) for item in block.items))
+        elif isinstance(block, Filters | Adding):
+            named = set[str]()  # no figure in them
         else:
-            unasked = isinstance(
-                block,
-                QueueLink | Choice | Sentence | Filters | Typing | Steps | Adding,
-            )
-            named = set[str]() if unasked else {block.question}
+            named = {block.question}
         if not named <= known:
             raise SurfaceError(f"the screen shows a figure for a question it did not ask: {block}")
         blocks.append(

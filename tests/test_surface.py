@@ -5,28 +5,21 @@ If this pack needed anything in the harness that only a finance pack has, that w
 
 import json
 from dataclasses import asdict, replace
-from decimal import Decimal
 
 import pytest
 from garden.screens import ANSWERS, GardenLetter, GardenScreen
 
 from redoubt.surface import (
-    Column,
-    Entry,
     Fact,
     Figure,
     Filters,
-    Line,
-    Lines,
     Notice,
     Notices,
     Option,
     PackSurface,
     Paragraph,
-    Point,
     Screen,
     ScreenView,
-    Sheet,
     SurfaceError,
     Tab,
     Word,
@@ -40,18 +33,14 @@ def test_a_pack_with_nothing_to_do_with_money_can_offer_a_screen() -> None:
     shown = json.loads(json.dumps(screen_json(screen.draw(ANSWERS), screen.questions())))
     assert [block["type"] for block in shown["blocks"]] == [
         "figure",
-        "series",
+        "past",
         "listing",
-        "queue_link",
     ]
-    figure, series, listing, _ = shown["blocks"]
+    figure, past, listing = shown["blocks"]
     assert (figure["value"], figure["question"]) == ("3.5 L", "water")
-    assert series["points"][0] == {
-        "label": "Mon",
-        "size": 2.5,
-        "value": "2.5 L",
-        "unfinished": False,
-    }
+    first = past["steps"][0]
+    assert (first["label"], first["size"], first["value"]) == ("Monday", 2.5, "2.5 L")
+    assert [step["unfinished"] for step in past["steps"]] == [False, True]
     assert [row["size"] for row in listing["rows"]] == [4.0, 11.0]
     assert shown["limits"] == ["Pots are not counted."]
 
@@ -60,17 +49,6 @@ def test_a_number_with_no_question_behind_it_is_refused() -> None:
     view = ScreenView("h", "s", [Figure("Water", "9 L", "made_up")])
     with pytest.raises(SurfaceError, match="did not ask"):
         screen_json(view, GardenScreen().questions())
-
-
-def test_each_small_line_needs_a_question_too() -> None:
-    points = [Point("Mon", Decimal(1), "1 L"), Point("Tue", Decimal(2), "2 L", unfinished=True)]
-    asked = GardenScreen().questions()
-    good = Lines("Beds", [Line("North", points, "water"), Line("South", points, "plants")])
-    (block,) = screen_json(ScreenView("h", "s", [good]), asked)["blocks"]
-    assert block["type"] == "lines" and block["lines"][1]["points"][0]["size"] == 1.0
-    bad = Lines("Beds", [Line("North", points, "water"), Line("South", points, "made_up")])
-    with pytest.raises(SurfaceError, match="did not ask"):
-        screen_json(ScreenView("h", "s", [bad]), asked)
 
 
 def test_a_notice_names_its_question_and_the_change_that_settles_it() -> None:
@@ -118,6 +96,15 @@ def test_a_number_in_a_sentence_must_name_a_question_that_was_asked() -> None:
         told(Paragraph([Fact("9 L", "water")], start="2 beds are dry."))
 
 
+def test_a_number_in_the_headline_has_a_question_too() -> None:
+    fact = Fact("$9", "q", "all")
+    with pytest.raises(SurfaceError, match="did not ask"):
+        screen_json(ScreenView("", "", (), title=Paragraph(["It is ", fact])), [])
+    with pytest.raises(SurfaceError, match="names no question"):
+        screen_json(ScreenView("", "", (), title=Paragraph(["It is 9"])), [])
+    assert screen_json(ScreenView("", "", ()), [])["title"] is None
+
+
 def test_a_letter_comes_with_every_screen_the_pack_has() -> None:
     letter, garden = GardenLetter(), GardenScreen()
     assert PackSurface(screens=(garden,), letter=letter).every_screen() == (letter, garden)
@@ -158,19 +145,8 @@ def test_the_harness_has_no_words_of_its_own_for_what_the_data_is() -> None:
     }
 
 
-def test_a_sheet_and_filters_must_be_able_to_send_back_what_they_show() -> None:
-    columns = [Column("Bed"), Column("Plants", number=True)]
-    with pytest.raises(ValueError, match="number of cells"):
-        Sheet("Beds", columns, [Entry(["North"], "1")], [], "beds")
-    with pytest.raises(ValueError, match="one line"):
-        Sheet("Beds", columns, [Entry(["North", "4"], "1\n2")], [], "beds")
+def test_filters_must_be_able_to_send_back_what_they_show() -> None:
     with pytest.raises(ValueError, match="full stop"):
-        Filters([Word("Bed", "", [Option("a.b", "North")], "a.b")])
+        Filters([Word("Bed", [Option("a.b", "North")], "a.b")])
     with pytest.raises(ValueError, match="not in its list"):
-        Filters([Word("Bed", "", [Option("a", "North")], "b")])
-
-
-def test_a_sheet_whose_question_was_not_asked_is_refused() -> None:
-    sheet = Sheet("Beds", [Column("Bed")], [Entry(["North"], "1")], [], "beds")
-    with pytest.raises(SurfaceError, match="did not ask"):
-        screen_json(ScreenView("", "", [sheet]), [])
+        Filters([Word("Bed", [Option("a", "North")], "b")])

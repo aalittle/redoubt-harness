@@ -1,6 +1,5 @@
 """Asking a question, and the runs that came of it."""
 
-from dataclasses import asdict
 from typing import Any
 from uuid import UUID
 
@@ -12,7 +11,6 @@ from redoubt.api.replies import answer_json
 from redoubt.api.runs import list_runs, may_correct, one_run, show_run
 from redoubt.api.server import Here
 from redoubt.ask import run_reading
-from redoubt.injection import strip_controls_value
 
 routes = APIRouter()
 
@@ -44,17 +42,7 @@ def ask(here: Here, body: AskBody, request: Request) -> dict[str, Any]:
         caller=caller,
         corrects=body.corrects,
     )
-    # Only for what was not answered, so that a question the reader knows is never sent away.
-    away = (
-        None
-        if outcome.result is not None or here.surface.elsewhere is None
-        else (here.surface.elsewhere(body.question))
-    )
-    return {
-        **answer_json(outcome, reader),
-        "inquiry": None,
-        "elsewhere": None if away is None else strip_controls_value(asdict(away)),
-    }
+    return {**answer_json(outcome, reader), "inquiry": None}
 
 
 @routes.get("/api/runs")
@@ -99,4 +87,4 @@ def answer_again(here: Here, run_id: UUID, request: Request) -> dict[str, Any]:
         corrects=run_id,
         kind="screen",
     )
-    return {**answer_json(outcome, reader), "inquiry": None, "elsewhere": None}
+    return {**answer_json(outcome, reader), "inquiry": None}

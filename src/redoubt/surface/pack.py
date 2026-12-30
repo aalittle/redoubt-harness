@@ -1,6 +1,6 @@
 """`PackSurface`: all that an app offers the page."""
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Literal, get_args
 
@@ -8,7 +8,7 @@ from redoubt.surface.agent import Inquirer, Needs, News, TrackRecord
 from redoubt.surface.forms import Form, Starting
 from redoubt.surface.imports import FileImporter
 from redoubt.surface.queue import ReviewQueue
-from redoubt.surface.screen import Elsewhere, Screen
+from redoubt.surface.screen import Screen
 
 # The sets of colors the page has, by the color of the side. The styles have the same names.
 Theme = Literal["aubergine", "pine"]
@@ -55,7 +55,7 @@ class Tab:
     place: Literal["items", "back", "plan"]
     screen: str  # its name
     title: str  # short: it stands in a row, or names the place for `items`
-    # When a place gets only some steps of a screen: words of a `pick`, between dots. The page opens
+    # When a place gets only part of a screen: words of a `pick`, between dots. The page opens
     # the first of them, so the screen's `picked` has to know it alone.
     parts: tuple[str, ...] = ()
 
@@ -69,8 +69,6 @@ class PackSurface:
     # A page of sentences that says what matters now. It opens the app, and `screens` come with it,
     # closed until the person opens one. See docs/adr/0048-a-page-of-sentences.md.
     letter: Screen | None = None
-    # Beside the letter: a question to change word by word. Its screen draws a `Sentence`.
-    asking: Screen | None = None
     # What To do shows beside the queue: `Notices` to settle, and `Suggestions` that nobody has to.
     to_do: Screen | None = None
     queue: ReviewQueue | None = None
@@ -80,7 +78,7 @@ class PackSurface:
     screens: Sequence[Screen] = ()
     # Screens for arranging what the others show. The way to them is under Settings.
     setup: Sequence[Screen] = ()
-    # Those of `setup` that have no tab, each with the one that has a way to it (`Goes`).
+    # Those of `setup` that have no tab, each with the one that has a way to it (`Opens`).
     within: Mapping[str, str] = field(default_factory=dict[str, str])
     # The `forms` that teach it something, by name. They stand at the end of its rules.
     teaches: Sequence[str] = ()
@@ -97,8 +95,6 @@ class PackSurface:
     wording: Wording = Wording()
     # By their name in a query. One that is not here is shown as it came.
     columns: Mapping[str, ColumnName] = field(default_factory=dict[str, ColumnName])
-    # Where words belong that were typed as a question and are none, or None. No model may run.
-    elsewhere: Callable[[str], Elsewhere | None] | None = None
 
     def __post_init__(self) -> None:
         if self.theme not in THEMES:
@@ -124,5 +120,5 @@ class PackSurface:
             raise ValueError("two tabs open the same thing")
 
     def every_screen(self) -> Sequence[Screen]:
-        beside = (self.letter, self.asking, self.to_do)
+        beside = (self.letter, self.to_do)
         return (*(screen for screen in beside if screen is not None), *self.screens, *self.setup)

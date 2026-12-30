@@ -1,16 +1,13 @@
 import { useContext, useEffect, useRef, useState, type ReactNode, type Ref } from "react";
-import { get, post, type Answer, type Block, type Heard, type Pack, type Run, type ScreenShown, type Section, type Word } from "./api";
-import { how, latest, LOOKS, over, sources } from "./asking";
+import { get, post, type Answer, type Pack, type Run, type Section } from "./api";
+import { how, latest } from "./asking";
 import { called, headed, holds, written, type Names } from "./cells";
-import { address, Blocks, NoFigures, Unfolding } from "./Figures";
 import { AddingUp, Failure, Message } from "./messages";
-import { Button, Field, List } from "./parts";
+import { Button, Field } from "./parts";
 import { dayOf } from "./dates";
 import { Named } from "./SeeRows";
-import { asText, Info, sentence, useAction } from "./shared";
-import { useTold } from "./Told";
+import { asText, Info, useAction } from "./shared";
 import { Trace, type Step } from "./Trace";
-import type { Given } from "./Typed";
 
 const UNBROKEN = /^[-\d.]{1,16}$/; // an amount or a date: on two lines it reads as another one
 const MOST = 500; // letters in one question
@@ -24,58 +21,33 @@ export type Wanted = Target & { at: number };
 
 /** What is open. Each amount in it was added up for this look, and none came from the one before. */
 type Open = {
-  id: string | null; // the question's own steps, or null for a sentence that was opened by itself
+  id: string; // the question's own steps
   run: Run | null; // what was asked, if that is still kept
-  pick: string | null; // the sentence that answers it
-  screen: ScreenShown | null; // and what that came to
-  answer: Answer | null; // or the answer of the reader of whole questions
-  changes: number; // changes to the data by then
+  answer: Answer | null; // null: only its steps are kept
 };
-type Words = Extract<Block, { type: "sentence" }>;
 
 /** One question, its answer, how it was read, and what was asked before. The address says which
  * question it is, so a reload and Back come to the same one, worked out again. */
 export function Ask({
   pack,
-  owner,
   changes,
-  asked,
   run,
   wanted,
-  given,
-  waiting,
   to,
   onOpen,
-  onTaken,
-  onWaiting,
-  onChanged,
-  onReview,
-  onSteps,
   onLook,
-  onElsewhere,
 }: {
   pack: Pack;
-  owner: boolean;
   changes: number;
-  asked: string | null; // the sentence that is answered, as the names of its words
   run: string | null; // the question that is open
   wanted: Wanted | null; // which of its steps to show, if it was opened for those
-  given: Given | null; // a question that was typed on another screen
-  waiting: ReadonlySet<string>; // changes asked for, that now wait in To do
   to: (run: Run) => string; // the address of something that was asked before
-  onOpen: (asked: string | null, run: string | null) => void;
-  onTaken: () => void;
-  onWaiting: (key: string, proposal: string) => void;
-  onChanged: () => void;
-  onReview: () => void;
-  onSteps: (open: Target) => void;
+  onOpen: (run: string) => void;
   onLook: (pick: string) => Promise<void>; // has the agent look into it, and opens that
-  onElsewhere: ((screen: string, text: string) => void) | null; // null: only an owner can change anything
 }) {
   const [text, setText] = useState("");
   const [open, setOpen] = useState<Open | null>(null);
   const [before, setBefore] = useState<Run[] | "lost" | null>(null);
-  const [heard, setHeard] = useState<Heard | null>(null); // why the last one was declined
   const fresh = useRef<Answer | null>(null); // it has just come, so it is not worked out twice
   const newest = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -93,58 +65,36 @@ export function Ask({
   const load = () =>
     opening.act(async () => {
       const mine = ++newest.current;
-      if (asked === null && run === null) {
+      if (run === null) {
         setOpen(null);
         setText("");
         return;
       }
-      const known = run === null ? null : await get<{ run: Run | null }>(`/api/runs/${encodeURIComponent(run)}`).catch((error: unknown) => {
-        if (asked === null) throw error; // its words are in the address, so it is answered all the same
-        return { run: null };
-      });
-      const was = known?.run ?? null;
-      const declined = was !== null && over(was);
-      const pick = asked ?? (declined || was?.opens?.startsWith(LOOKS) ? null : (was?.opens ?? null));
-      const next: Open = { id: run, run: was, pick, screen: null, answer: null, changes };
-      if (pick !== null && pack.asking !== null) next.screen = await get<ScreenShown>(address(pack.asking, pick));
-      else if (fresh.current?.run_id === run) next.answer = fresh.current;
-      else if (was?.again && run) next.answer = await post<Answer>(`/api/runs/${encodeURIComponent(run)}/answer`, {}, false);
+      const was = (await get<{ run: Run | null }>(`/api/runs/${encodeURIComponent(run)}`)).run;
+      const next: Open = { id: run, run: was, answer: null };
+      if (fresh.current?.run_id === run) next.answer = fresh.current;
+      else if (was?.again) next.answer = await post<Answer>(`/api/runs/${encodeURIComponent(run)}/answer`, {}, false);
       fresh.current = null;
       if (mine !== newest.current) return; // something else was asked for since
       setOpen(next);
-      setText(asked !== null && asked !== was?.opens ? saidOf(next) : (was?.kind === "question" ? was.input : saidOf(next)));
+      setText(was?.kind === "question" ? was.input : "");
     });
   useEffect(() => {
     void load();
     void list();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [asked, run, changes]);
+  }, [run, changes]);
   useEffect(() => {
     if (!moves.current || !open) return;
     moves.current = false;
     heading.current?.focus();
   }, [open]);
 
-  const go = (sentence: string | null, id: string | null) => {
+  const go = (id: string) => {
     moves.current = true;
-    onOpen(sentence, id);
+    onOpen(id);
   };
-  const ask = (question: string) =>
-    asking.act(async () => {
-      setHeard(null);
-      if (pack.asking !== null) {
-        const reply = await post<Heard>(`${address(pack.asking)}/typed`, { text: question, ask: true }, false);
-        if (reply.inquiry) return onLook(reply.inquiry.pick);
-        if (reply.error) throw new Error(reply.error);
-        if (reply.pick !== null && !reply.declined) return go(reply.pick, reply.run_id);
-        if (reply.final) {
-          setHeard(reply);
-          return go(null, reply.run_id);
-        }
-      }
-      await whole(question, {}, null);
-    });
-  /** Read as a whole question, by the reader that has a field for more than the lists have. */
+  const ask = (question: string) => asking.act(() => whole(question, {}, null));
   const whole = async (question: string, corrections: Record<string, string>, corrects: string | null) => {
     const body = { question, corrections, corrects };
     const answer = await post<Answer | { inquiry: { pick: string } }>("/api/ask", body, false);
@@ -152,29 +102,10 @@ export function Ask({
     // A change that was refused leaves the last good answer and reading in place.
     if (answer.error && corrects !== null) throw new Error(answer.error);
     fresh.current = answer;
-    go(null, answer.run_id);
+    go(answer.run_id);
   };
-  useEffect(() => {
-    if (!given) return;
-    onTaken();
-    void ask(given.text);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [given]);
-
-  const none = asked === null && run === null;
-  const here = !none && open?.id === run ? open : null; // not what was open before this one
-  const declined = here?.run && over(here.run) && here.pick === null ? here.run : null;
-  const around = {
-    name: pack.asking ?? "",
-    pack,
-    owner,
-    asked: waiting,
-    onAsked: onWaiting,
-    onChanged,
-    onAnswered: onChanged,
-    onReview,
-    onSteps,
-  };
+  const none = run === null;
+  const here = open?.id === run ? open : null; // not what was open before this one
   const steps = (id: string) => (
     <Steps id={id} changes={changes} wanted={wanted?.id === id ? wanted : null} />
   );
@@ -232,19 +163,7 @@ export function Ask({
         </section>
       )}
       <div className="answered" aria-busy={busy}>
-        {here?.screen && here.pick !== null && (
-          <Sentenced
-            screen={here.screen}
-            run={here.run}
-            pick={here.pick}
-            around={around}
-            heading={heading}
-            busy={busy}
-            onChange={(next) => onOpen(next, here.id)} // the keyboard stays on the word
-            steps={steps(here.screen.run_id)}
-          />
-        )}
-        {here?.answer && here.id !== null && (
+        {here?.answer && (
           <Whole
             key={here.answer.run_id}
             answer={here.answer}
@@ -254,38 +173,11 @@ export function Ask({
             onCorrect={(fixes) =>
               void asking.act(() => whole(here.run?.input ?? text, { ...here.run?.corrections, ...fixes }, here.id))
             }
-            onFirst={(id) => go(null, id)}
+            onFirst={go}
             steps={steps(here.answer.run_id)}
           />
         )}
-        {declined && here?.id && (
-          <>
-            <div className="asks">
-              <h2 ref={heading} tabIndex={-1}>
-                Redoubt can’t answer that.
-              </h2>
-              {declined.missing.map((why) => (
-                <p key={why}>{why}</p>
-              ))}
-            </div>
-            <div className="row">
-              {declined.opens !== null && (
-                <Button onClick={() => go(declined.opens, null)}>See what it came to</Button>
-              )}
-              {heard?.elsewhere && heard.run_id === here.id && onElsewhere && (
-                <Button onClick={() => heard.elsewhere && onElsewhere(heard.elsewhere.screen, declined.input)}>
-                  {heard.elsewhere.label}
-                </Button>
-              )}
-            </div>
-            <section>
-              <p>What it can answer, such as:</p>
-              {such}
-            </section>
-            {steps(here.id)}
-          </>
-        )}
-        {here?.id && here.pick === null && !here.answer && !declined && (
+        {here && !here.answer && (
           <>
             <div className="asks">
               <h2 ref={heading} tabIndex={-1}>
@@ -306,96 +198,12 @@ export function Ask({
   );
 }
 
-const sentenceOf = (screen: ScreenShown | null) => screen?.view?.blocks.find((block): block is Words => block.type === "sentence");
-const labelOf = (word: Word) => word.options.find(({ pick }) => pick === word.chosen)?.label ?? "";
-
-/** The sentence as a person would type it. */
-function saidOf({ screen }: Open): string {
-  const block = sentenceOf(screen);
-  if (!block) return "";
-  const parts = block.words.filter(({ options }) => options.length > 0).flatMap((word) => [word.before, labelOf(word)]);
-  return parts.filter(Boolean).join(" ").replaceAll(" ,", ",") + block.end;
-}
-
 /** The answer itself, for someone who hears the page rather than sees it. */
-function spoken({ screen, answer, run }: Open, names: Names): string {
-  if (screen) return screen.view ? `${screen.view.headline}. ${screen.view.summary}` : "";
-  if (!answer) return run && over(run) ? `Not answered. ${run.missing.join(" ")}` : "";
+function spoken({ answer }: Open, names: Names): string {
+  if (!answer) return "";
   const only = single(answer);
   if (only !== null) return cellOf(names, answer, 0, only);
   return answer.table ? `${answer.table.rows.length} rows` : "Not answered.";
-}
-
-/** The answer of a sentence, with a list for each of its words. */
-function Sentenced({
-  screen,
-  run,
-  pick,
-  around,
-  heading,
-  busy,
-  onChange,
-  steps,
-}: {
-  screen: ScreenShown;
-  run: Run | null;
-  pick: string;
-  around: Parameters<typeof Blocks>[0]["around"];
-  heading: Ref<HTMLHeadingElement>;
-  busy: boolean;
-  onChange: (pick: string) => void;
-  steps: ReactNode;
-}) {
-  const { view, error } = screen;
-  const words = sentenceOf(screen)?.words ?? [];
-  const picks = words.map(({ chosen }) => chosen);
-  const from = sources(run, picks);
-  return (
-    <>
-      <Unfolding pick={pick} shown={screen} around={around}>
-        <div className="asks">
-          {view && <Title view={view} heading={heading} />}
-          {view?.summary && <p>{view.summary}</p>}
-          {run?.heard.note && <p className="quiet">{run.heard.note}</p>}
-          {error ? <NoFigures error={error} /> : <p className="quiet">Added up by code. No model was used.</p>}
-        </div>
-      </Unfolding>
-      <div className="read-as">
-        <section>
-          <Reads />
-          <ul className="lines">
-            {words.map(
-              (word, at) =>
-                word.options.length > 0 && (
-                  <li key={word.name}>
-                    <div>
-                      <p className="label">{sentence(labelOf(word))}</p>
-                      <p className="quiet">{from(word.name, at)}</p>
-                    </div>
-                    <List
-                      name={`Change ${word.name}`}
-                      className="link"
-                      face="Change"
-                      busy={busy}
-                      value={word.chosen}
-                      options={word.options.map(({ pick: value, label, under }) => ({ value, label, under }))}
-                      onChoose={(next) => onChange(picks.map((old, index) => (index === at ? next : old)).join("."))}
-                    />
-                  </li>
-                ),
-            )}
-          </ul>
-          <p className="quiet">Change one, and the answer changes with it.</p>
-        </section>
-        {steps}
-      </div>
-      {view && (
-        <div className="figures">
-          <Blocks shown={screen} view={view} pick={pick} around={around} />
-        </div>
-      )}
-    </>
-  );
 }
 
 const Reads = () => (
@@ -404,18 +212,6 @@ const Reads = () => (
     <Info about="reading" />
   </div>
 );
-
-function Title({ view, heading }: { view: NonNullable<ScreenShown["view"]>; heading: Ref<HTMLHeadingElement> }) {
-  const { words, rows } = useTold(view.title?.said ?? [`${view.headline}.`]);
-  return (
-    <>
-      <h2 ref={heading} tabIndex={-1}>
-        {words}
-      </h2>
-      {rows}
-    </>
-  );
-}
 
 const single = ({ table }: Answer) => {
   const row = table?.rows.length === 1 && table.columns.length === 1 ? table.rows[0] : undefined;

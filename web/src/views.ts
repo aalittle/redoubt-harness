@@ -16,7 +16,7 @@ export const looksAt = (name: string | null) => (name?.startsWith(LOOK) ? name.s
 export type View = {
   name: string | null; // null: the page that opens first
   title: string; // of its tab, where its place has several
-  parts: string[]; // when it is only some steps of a screen: words of a `pick`, between dots
+  parts: string[]; // when it is only part of a screen: words of a `pick`, between dots
   within: string | null; // the view whose tab it is under, if it has none of its own
 };
 /** Where a person can be. The five that are used most stand first, or along the bottom of a phone. */
@@ -54,7 +54,7 @@ export const spots = (pack: Pack, owner: boolean): Spot[] => {
 /** What the browser's tab, a bookmark and the history call it. */
 export const titleOf = (view: Pick<View, "title"> | null, app: string) => (view ? `${view.title} · ${app}` : app);
 
-/** Whether a tab with only some steps of a screen is the one for this `pick`. */
+/** Whether a tab with only part of a screen is the one for this `pick`. */
 export const within = (parts: string[], pick: string) => pick.split(".").some((word) => parts.includes(word));
 
 /** The view to show for what the address says, which can be an old one or a wrong one, and the place

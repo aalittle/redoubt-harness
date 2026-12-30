@@ -19,7 +19,6 @@ from redoubt.approvals import Connection, Kinds, proposed_at, visible_proposal
 from redoubt.ask import NO_MEMBER, find_decision_traces, find_trace
 from redoubt.injection import strip_controls_value
 from redoubt.members import Member
-from redoubt.screens import SENTENCE
 from redoubt.trace import (
     ProposalEvent,
     ReadingEvent,
@@ -65,7 +64,6 @@ def _summary(events: Sequence[TraceEvent]) -> dict[str, Any]:
     start, last = events[0], events[-1]
     assert isinstance(start, RunStart)
     reading = next((event for event in events if isinstance(event, ReadingEvent)), None)
-    sentence = reading is not None and reading.call_id == SENTENCE
     stop = last.stop_reason if last.type == "run_end" else None
     return {
         "id": str(start.run_id),
@@ -78,10 +76,6 @@ def _summary(events: Sequence[TraceEvent]) -> dict[str, Any]:
         "corrections": {} if reading is None else reading.corrections,
         "kind": start.kind,
         "corrects": None if start.corrects is None else str(start.corrects),
-        "opens": None if reading is None else reading.opens,
-        # Which typed words filled in each list, and why it was declined.
-        "heard": reading.fields if reading is not None and sentence else {},
-        "missing": reading.missing if reading is not None and sentence else [],
         "again": start.kind == "question"
         and reading is not None
         and reading.call_id is None

@@ -10,7 +10,7 @@ from pathlib import Path
 from uuid import UUID
 
 from garden.kinds import SIGNED_TAKEN_BACK, Connection
-from garden.screens import GardenLetter, GardenScreen, PickingScreen
+from garden.screens import GardenLetter, GardenScreen
 from garden.work import ask_for, ask_model, do_now, job
 from redoubt.app import (
     Applied,
@@ -32,7 +32,6 @@ from redoubt.app import (
 from redoubt.app.screens import (
     Cause,
     Draft,
-    Elsewhere,
     FileAdded,
     FilePreview,
     FileQuestion,
@@ -40,7 +39,6 @@ from redoubt.app.screens import (
     Found,
     Guesses,
     Happened,
-    Heard,
     LastSigned,
     LookedAt,
     NextTime,
@@ -398,40 +396,13 @@ class FirstCrops:
         return ""
 
 
-# --- typing, and looking into something ---
+# --- looking into something ---
 
 BEDS = ("north", "south")
 
 
 def bed_in(text: str) -> str | None:
     return next((bed for bed in BEDS if bed in text.lower()), None)
-
-
-class AskingScreen(PickingScreen):
-    """The garden, with a bed to name in words."""
-
-    name = "asking"
-    title = "Ask"
-
-    def hear(self, text: str) -> Heard:
-        bed = bed_in(text)
-        if bed is None:
-            note = "It names no bed."
-            return Heard(None, note=note, declined=True, title="Which bed?", model=True)
-        return Heard(bed, said=f"the {bed} bed")
-
-    def read(
-        self,
-        text: str,
-        conn: Connection,
-        caller: Caller,
-        trace_root: Path,
-        pack: PackSpec,
-        provider: ModelProvider,
-        master_key: bytes,
-    ) -> Heard:
-        said = ask_model(text, conn, caller, trace_root, pack, provider, master_key)
-        return self.hear(said.answer or "")
 
 
 class BedInquirer:
@@ -545,15 +516,10 @@ class GardenNews:
         return news
 
 
-def _elsewhere(text: str) -> Elsewhere | None:
-    return Elsewhere("asking", "Ask about a bed") if bed_in(text) else None
-
-
 def build_surface() -> PackSurface:
     return PackSurface(
         called="Allotment",
         letter=GardenLetter(),
-        asking=AskingScreen(),
         queue=CropQueue(),
         forms=(CropForm(), RemoveCropsForm()),
         teaches=(CropForm.name,),
@@ -564,5 +530,4 @@ def build_surface() -> PackSurface:
         inquirer=BedInquirer(),
         news=GardenNews(),
         wording=Wording("How much did the beans give?", "harvest", "note", "crop or hint"),
-        elsewhere=_elsewhere,
     )

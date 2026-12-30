@@ -2,37 +2,13 @@
 
 An app says what is on its page, and the page draws it. The app sends no HTML and no script ([ADR 0028](adr/0028-packs-describe-screens.md)). The blocks are in `src/redoubt/surface/`, and an app imports them from `redoubt.app.screens`. [Build an app](build-an-app.md) uses the first few.
 
-Redoubt Home uses only some of these. The others were made for a larger app, which is not in this repository, and they are being removed. [ADR 0151](adr/0151-the-page-has-no-parts-for-one-subject.md) lists every kind of block, and what happens to it. The small **i** beside each part leads here.
+Redoubt Home uses every kind of block there is. There were more, and [ADR 0151](adr/0151-the-page-has-no-parts-for-one-subject.md) says why they are gone. The small **i** beside each part leads here.
 
 ## Questions from fixed checks
 
 Found by fixed checks in code, and not by a model. Each is a question for you and may be nothing. The button beside one asks for the change that settles it.
 
 A `Notices` block. Each answer is a form of the app. Redoubt Home asks about late work this way, in To do.
-
-## A question only you can answer
-
-Something the file does not say and only you know. Pressing an answer makes that change at once, as an approval, and it is in the record. Nothing is counted either way before that.
-
-An `Asking` block. It lists every answer it can have. The press proposes that answer and approves it, so it is in the trace and the write log.
-
-## A list of rows
-
-Where an answer can be pressed, choosing another one saves it at once, and Undo takes it back. A dashed line marks a guess, which is saved nowhere until you choose it. To change many rows, tick them and choose what to do with them. You then see each row that would change and what it does to the total. Nothing of that is saved until you confirm, and then all of it is saved or none.
-
-A `Sheet` block. A change to one row is approved on the press, if its form names a way back. A change to many rows is shown first.
-
-## One field that finds and changes
-
-What you type is looked for in every row, on every date. Words that ask for a change open it for you to check: fixed rules turn them into lists, and a word they don't know is never skipped. No model runs, and typing changes nothing.
-
-A `Typing` block. The app reads the words in code, and says which one it did not understand.
-
-## A change to look over
-
-The lists say what was understood, and code finds the rows from them. Only the ticked ones change, all of them or none, when you press Save. Undo then takes the whole change back.
-
-A `Check` block. It names every row that would change.
 
 ## Amounts, and how they changed
 
@@ -49,12 +25,6 @@ A `Suggestions` block, in the app's own fixed order, in `PackSurface.to_do`. Red
 The model on this computer chooses which findings answer the question, and which checks to run. The ones marked only Calculated always run. Code runs each check, writes every sentence and works out every amount. What no finding explains is always shown. It only reads.
 
 An `Inquiry` block. The agent picks findings by their id, and code writes the sentences and works out the amounts.
-
-## One line of a table, explained
-
-Code runs five checks on one line, over the last twelve full months. The model on this computer chooses which findings to show, and can say that some rare rows belong together. Code works out every amount. Every row counts once, and what no finding names is shown too. It only reads.
-
-The same, for one line over the last twelve full months.
 
 ## A first list to sort into
 

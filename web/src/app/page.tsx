@@ -17,9 +17,7 @@ import { useAction } from "../shared";
 import { Named } from "../SeeRows";
 import { Starting } from "../Starting";
 import type { Target, Wanted } from "../Ask";
-import { LOOKS } from "../asking";
 import { usePlace } from "../usePlace";
-import type { Given } from "../Typed";
 import { Banner, useTrouble } from "../Banner";
 import { FILES, LIMITS, lookAt, looksAt, REVIEW, spots, STEPS, TAUGHT, titleOf, viewOf, within, type View } from "../views";
 
@@ -41,7 +39,6 @@ export default function Page() {
   const [sent, setSent] = useState(0); // times something on the page asked for a change
   const [looks, setLooks] = useState(0); // times the person came back to this window
   const [wanted, setWanted] = useState<(Wanted & { member: string }) | null>(null); // to open
-  const [given, setGiven] = useState<Given | null>(null); // typed on one screen, for another
   // The last time one screen opened another: both addresses, and where on the first one it was.
   // `now` is that of the other one since its lists were set to something else.
   const [trip, setTrip] = useState<{ from: string; title: string; left: Left; to: string; now: string } | null>(null);
@@ -84,7 +81,6 @@ export default function Page() {
   const become = (id: string) =>
     act(async () => {
       setWanted(null); // the last member's, and this one may not open it
-      setGiven(null);
       setTrip(null);
       adding.drop();
       try {
@@ -146,23 +142,19 @@ export default function Page() {
   const folder = useFolder((owner || first === true) && pack?.importer != null && (part === FILES || part === REVIEW), `${changes} ${looks} ${mended} ${member?.id}`);
   const all = pack && member && !first ? spots(pack, owner) : [];
   const spot = all.find(({ id }) => id === view?.place);
-  const way = ({ name, parts }: View) => address({ screen: LETTER, part: name, asked, pick: parts[0] ?? null });
+  const way = ({ name, parts }: View) => address({ screen: LETTER, part: name, pick: parts[0] ?? null });
   const title = titleOf(first ? null : view, called); // before there is a household there is one page
   useEffect(() => {
     document.title = title;
   }, [title]);
-  const asked = letter ? (place?.asked ?? null) : null;
-  const open = (name: string | null) => go({ screen: LETTER, part: name, asked });
+  const open = (name: string | null) => go({ screen: LETTER, part: name });
   const openSteps = (target: Target) => {
     if (!member) return;
-    go({ screen: LETTER, part: STEPS, asked: null, pick: target.id });
+    go({ screen: LETTER, part: STEPS, pick: target.id });
     setWanted({ ...target, at: Date.now(), member: member.id });
   };
   /** Where a question that was asked before opens again. */
-  const again = ({ id, opens, missing }: Run) => {
-    if (opens?.startsWith(LOOKS)) return address({ screen: LETTER, part: lookAt(opens.slice(LOOKS.length)), asked });
-    return address({ screen: LETTER, part: STEPS, asked: missing.length > 0 ? null : opens, pick: id });
-  };
+  const again = ({ id }: Run) => address({ screen: LETTER, part: STEPS, pick: id });
   const onPage = `${place?.screen} ${place?.part}`;
   useEffect(() => {
     setLowered(false); // they went on to another page
@@ -173,7 +165,7 @@ export default function Page() {
     // Where the figure has a page with room for the answer, it is shown there.
     if (opens) {
       if (view && part !== opens.screen) return travel(opens, { pick: at, question: "", scroll: window.scrollY });
-      return go({ screen: LETTER, part: opens.screen, asked, pick: opens.pick });
+      return go({ screen: LETTER, part: opens.screen, pick: opens.pick });
     }
     if (looksAt(part) === null) setAskedOn(part);
     open(lookAt(pick));
@@ -181,26 +173,21 @@ export default function Page() {
   const here = place && address(place);
   const arrived = trip !== null && (here === trip.to || here === trip.now);
   const settled = (pick: string | null) => {
-    // A step of this screen that belongs in another place, such as from what stands out in a year.
+    // A part of this screen that belongs in another place.
     if (view && pick !== null && view.parts.length > 0 && !within(view.parts, pick)) {
-      return go({ screen: LETTER, part, asked, pick });
+      return go({ screen: LETTER, part, pick });
     }
     keep({ screen: LETTER, part, pick });
-    if (arrived) setTrip({ ...trip, now: address({ screen: LETTER, part, asked, pick }) });
+    if (arrived) setTrip({ ...trip, now: address({ screen: LETTER, part, pick }) });
   };
   const travel = (to: Opens, left: Left) => {
     if (!view) return;
-    const from = { screen: LETTER, part, asked, pick: left.pick };
-    const next = { screen: LETTER, part: to.screen, asked, pick: to.pick };
+    const from = { screen: LETTER, part, pick: left.pick };
+    const next = { screen: LETTER, part: to.screen, pick: to.pick };
     setTrip({ from: address(from), title: view.title, left, to: address(next), now: address(next) });
     remark(from);
     go(next);
   };
-  const elsewhere = (screen: string, text: string) => {
-    open(screen === "" ? STEPS : screen);
-    setGiven({ screen, text, at: Date.now() });
-  };
-
   // The letter has a header of its own, so the button that was pressed is gone.
   const main = useRef<HTMLElement>(null);
   const was = useRef(letter);
@@ -337,21 +324,16 @@ export default function Page() {
             theirs={waits}
             settlers={session?.members.filter(({ role }) => role === "owner").map(({ name }) => name) ?? []}
             onWaiting={() => setSent((n) => n + 1)}
-            asked={asked}
-            onAsk={(sentence, run) => go({ screen: LETTER, part: STEPS, asked: sentence, pick: run })}
+            onAsk={(run) => go({ screen: LETTER, part: STEPS, pick: run })}
             onChanged={reload}
             onReview={() => open(REVIEW)}
             onSteps={openSteps}
             onLook={look}
             askedOn={askedOn}
-            given={given}
-            onTaken={() => setGiven(null)}
-            onElsewhere={owner ? elsewhere : null}
             mended={mended}
             files={files}
             newFiles={waiting(folder)}
             pick={place?.part === part ? at : null}
-            parts={view?.parts ?? []}
             turns={turns}
             onPick={settled}
             leftAt={trip?.from === here ? trip.left : null}

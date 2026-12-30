@@ -224,8 +224,7 @@ class ReadingEvent(_Event):
     sql: str | None
     missing: list[str]
     call_id: str | None = None  # of the query that ran it, where a run has several readings
-    # Where a question is answered when it isn't here: the `pick` of a sentence, or what the agent
-    # looks into, after "look:". It opens the answer again, worked out anew.
+    # Nothing writes this since 0.8. Traces from before have it, and still have to be read.
     opens: str | None = None
 
 

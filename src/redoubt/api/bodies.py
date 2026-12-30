@@ -107,11 +107,6 @@ class ImportBody(Body):
     seal: Text = Field(default="", max_length=64)  # of what they were shown is new in it
 
 
-class Typed(Body):
-    text: Text = Field(min_length=1, max_length=500)
-    ask: bool = False  # the person asked it, and it isn't only to fill in lists
-
-
 class LookBody(Body):
     pick: Text = Field(min_length=1, max_length=300)  # it can hold a question as it was typed
 

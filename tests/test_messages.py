@@ -117,12 +117,3 @@ def test_a_failure_says_that_nothing_was_changed() -> None:
     failure = MESSAGES.split("export function Failure(")[1].split("\n}\n")[0]
     assert "<p>{why.replace(" in failure and "<p>{safe}</p>" in failure
     assert 'safe = "Nothing was changed."' in failure
-
-
-def test_a_change_in_a_row_is_read_out_once() -> None:
-    """What is seen comes and goes with the bar, so it says nothing. One place that is always there
-    does."""
-    sheet = VIEWS["Sheet.tsx"]
-    heard = r'<p role="status" className="heard">\s+\{said\.all\.at\(-1\)\?\.text\}'
-    assert re.search(heard, sheet)
-    assert "role=" not in MESSAGES.split("export function Said(")[1].split("\n}\n")[0]

@@ -16,6 +16,7 @@ from redoubt.trace import (
     ErrorEvent,
     Notice,
     ProposalEvent,
+    ReadingEvent,
     RouteEvent,
     RunEnd,
     TraceError,
@@ -159,3 +160,12 @@ def test_a_trace_folder_from_before_is_closed_to_other_accounts(
     monkeypatch.setenv("REDOUBT_TRACE_DIR", str(named))
     assert ask.trace_dir() == named
     assert stat.S_IMODE(named.stat().st_mode) == 0o755  # the person's own folder
+
+
+def test_a_trace_from_before_0_8_can_still_be_read(tmp_path: Path) -> None:
+    """Every reading in it says what `opens` its answer, which nothing writes any more."""
+    with writer(tmp_path) as trace:
+        read = {"fields": {}, "sources": {}, "corrections": {}, "sql": None, "missing": []}
+        trace.emit(ReadingEvent, **read, opens="north.may")
+    (event,) = read_trace(trace.path)
+    assert isinstance(event, ReadingEvent) and event.opens == "north.may"
