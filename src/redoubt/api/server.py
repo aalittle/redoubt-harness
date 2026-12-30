@@ -114,11 +114,8 @@ class Server:
     def on_purpose(self, text: str, caller: Caller) -> OnPurpose | None:
         """The answer, if it asks what the app can do or meets a limit. Asked before anything else
         gets the question."""
-        if self.services.purpose is None or self.services.no_app is not None:
-            return None
-        agent, _ = self.services.asker()
-        root = self.services.trace_root
-        return ask_purpose(text, self.services.purpose, agent, root, caller=caller)
+        here = self.services
+        return ask_purpose(text, here.purpose, here.app, here.trace_root, caller=caller)
 
     # --- a question for the agent ---
 

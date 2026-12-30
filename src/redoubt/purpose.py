@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from redoubt.injection import strip_controls
+from redoubt.surface.screen import Hears
 from redoubt.tools import ToolError
 
 if TYPE_CHECKING:  # agents.py imports this module
@@ -27,8 +28,8 @@ class LookUp:
     by: str  # the agent, which has a reader
     examples: Sequence[str]
     title: ClassVar[str] = "Look something up"
-    rests_on: ClassVar[str] = "From your records, read by code."
-    model: ClassVar[bool] = False
+    rests_on: ClassVar[str] = "Straight from your records."
+    without: ClassVar[str] = ""  # what is missing while no model is on
     terminal: ClassVar[bool] = True
 
 
@@ -39,8 +40,8 @@ class Judge:
     by: str  # the agent
     examples: Sequence[str]
     title: ClassVar[str] = "Weigh what matters"
-    rests_on: ClassVar[str] = "From your records, weighed by a model. Code writes every figure."
-    model: ClassVar[bool] = True
+    rests_on: ClassVar[str] = "From your records, weighed by a model. Code works out the figures."
+    without: ClassVar[str] = "No model is on now, so nothing weighs them."
     terminal: ClassVar[bool] = False
 
 
@@ -52,7 +53,7 @@ class Advise:
     examples: Sequence[str]
     title: ClassVar[str] = "Get general advice"
     rests_on: ClassVar[str] = "From what the model knows in general. Nothing checks it."
-    model: ClassVar[bool] = True
+    without: ClassVar[str] = "No model is on now, so there is no advice."
     terminal: ClassVar[bool] = False
 
 
@@ -64,7 +65,7 @@ class Act:
     examples: Sequence[str]
     title: ClassVar[str] = "Have a change prepared"
     rests_on: ClassVar[str] = "It waits in To do, and nothing is saved until you approve it."
-    model: ClassVar[bool] = False
+    without: ClassVar[str] = ""
     terminal: ClassVar[bool] = False
 
 
@@ -172,18 +173,19 @@ class Purpose:
                 filled.append((kind, here))
         return filled
 
-    def as_data(self) -> dict[str, Any]:
-        """For the page."""
+    def as_data(self, owner: bool) -> dict[str, Any]:
+        """For the page. Only an owner may propose a change, so nobody else is offered one."""
         return {
             "description": self.description,
             "answers": [
                 {
                     "title": kind.title,
                     "rests_on": kind.rests_on,
-                    "model": kind.model,
+                    "without": kind.without,
                     "examples": examples,
                 }
                 for kind, examples in self.examples()
+                if owner or not isinstance(kind, Act)
             ],
             "limits": [
                 {"question": one.question, "why": one.why, "instead": one.instead}
@@ -210,6 +212,8 @@ def check(purpose: Purpose, pack: "PackSpec") -> str | None:
             return f"{what}, but the pack has no such agent"
         elif isinstance(kind, LookUp) and agent.reader is None:
             return f"{what}, but that agent has no reader"
+        elif isinstance(kind, LookUp) and agent != pack.agents[0]:
+            return f"{what}, but questions go to the reader of the pack's first agent"
         elif not isinstance(kind, LookUp) and not looks:
             return f"{what}, but the pack has no inquirer to send the question to"
     examples = [one for kind in purpose.answers for one in kind.examples]
@@ -221,6 +225,8 @@ def check(purpose: Purpose, pack: "PackSpec") -> str | None:
     ]
     if any(not one.strip() or not one.isprintable() for one in said):
         return "each part has to be plain words on one line"
+    if any(_NAME.search(one) for one in said if one not in examples):
+        return "only an example can have a name from the records in it"
     if len({_plain(one) for one in examples}) != len(examples):
         return "it has an example twice"
     refused = [_plain(one) for limit in purpose.limits for one in (limit.question, *limit.also)]
@@ -240,19 +246,24 @@ def unkept(pack: "PackSpec") -> list[str]:
     the right agent, and whether its answer is any good, is for `redoubt evals`."""
     if (purpose := pack.purpose) is None:
         return ["the pack has no purpose"]
-    agents = {agent.name: agent for agent in pack.agents}
     inquirer = None if pack.surface is None else pack.surface.inquirer
+    asking = None if pack.surface is None else pack.surface.asking
 
     def goes_to(question: str) -> str:
-        """As the page does it: the inquirer is asked first."""
+        """In the order of the page: the inquirer, then the sentence, then the reader."""
         if purpose.limit_on(question) is not None:
             return "a limit"
         if inquirer is not None and inquirer.hears(question) is not None:
             return "a look"
-        for agent in agents.values():
-            if agent.reader is not None:
-                return "rules" if agent.reader.read(question, {}).sql is not None else "nobody"
-        return "nobody"
+        if isinstance(asking, Hears):
+            heard = asking.hear(question)
+            if heard.pick is not None and not heard.declined:
+                return "rules"
+            if heard.final:
+                return "nobody"
+        reader = pack.agents[0].reader if pack.agents else None
+        found = None if reader is None else reader.read(question, {}).sql
+        return "nobody" if found is None else "rules"
 
     wrong: list[str] = []
     filled = {id(kind): examples for kind, examples in purpose.examples()}

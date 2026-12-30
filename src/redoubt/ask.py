@@ -206,7 +206,7 @@ class OnPurpose:
 def ask_purpose(
     question: str,
     purpose: Purpose | None,
-    agent: AgentSpec,
+    pack: str,  # the app that says so
     root: Path,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
     *,
@@ -227,8 +227,8 @@ def ask_purpose(
             membership_id=caller.membership_id,
             role=caller.role,
             surface=caller.surface,
-            agent=agent.name,
-            pack=agent.pack,
+            agent=PURPOSE,  # no agent of the app gets it
+            pack=pack,
             user_input=question,
             harness_version=redoubt.__version__,
             eval_mode=False,

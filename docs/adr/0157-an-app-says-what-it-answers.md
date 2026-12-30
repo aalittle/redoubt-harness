@@ -12,7 +12,7 @@ What an app is for was written in its agents' instructions, its examples, its RE
 
 1. **An app declares a `Purpose`:** a description in one sentence, the kinds of question it answers with examples, and its limits.
 2. **There are four kinds, by what an answer rests on.** `LookUp` is the records, read by rules. `Judge` is the records, weighed by a model. `Advise` is what the model knows in general. `Act` is a change that a person approves. The harness has the words for them, so they mean the same in every app.
-3. **A limit has a question, why the app can't answer it, and a better question.** It is refused before any rule or agent gets it, on the page and in the terminal. `--model-sql` is no way around it.
+3. **A limit has a question, why the app can't answer it, and a better question.** A typed question that meets it is refused before any rule or agent gets it, on the page and in the terminal, also with `--model-sql`. An old address or an earlier question still opens what it opened, and a follow-up about an answer is not compared.
 4. **"What can you do?" is answered from the same declaration.** So are the groups on the Ask page.
 5. **A limit is matched by its words:** the question that the app wrote, or another way to ask it that the app listed, without a few words such as "the" and "my". One more word makes it another question. A refusal by mistake is worse than an agent that has to decline, and a wider match could stand before a warning: "I smell gas. Which plumber should I call?" has to get through.
 6. **The harness doesn't start with a promise that nothing keeps,** such as `LookUp` by an agent with no reader, `Act` with a kind of change that the app doesn't have, or an example that a limit refuses.

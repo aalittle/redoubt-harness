@@ -274,6 +274,7 @@ export function Ask({
                 <p key={why}>{why}</p>
               ))}
             </div>
+            {declined.instead !== null && <p>You can ask this instead:</p>}
             <div className="row">
               {declined.instead !== null && (
                 <Button busy={busy} onClick={() => declined.instead !== null && void ask(declined.instead)}>
@@ -290,8 +291,9 @@ export function Ask({
               )}
             </div>
             <section>
-              <h3>What it can answer</h3>
+              <p>What it can answer:</p>
               {such}
+              {pack.purpose && <Limits limits={pack.purpose.limits} />}
             </section>
             {steps(here.id)}
           </>

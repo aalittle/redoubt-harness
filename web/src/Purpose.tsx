@@ -15,12 +15,12 @@ export function Answers({
 }) {
   return (
     <div className="kinds">
-      {purpose.answers.map(({ title, rests_on, model, examples }) => (
+      {purpose.answers.map(({ title, rests_on, without, examples }) => (
         <section key={title}>
           <h3>{title}</h3>
           <p className="quiet">
             {rests_on}
-            {model && noModel && " No model is on now, so these say less."}
+            {noModel && without && ` ${without}`}
           </p>
           <ul className="lines">
             {examples.map((example) => (
@@ -33,6 +33,7 @@ export function Answers({
           </ul>
         </section>
       ))}
+      {noModel && <p className="quiet">Settings, under Model, says how to get a model.</p>}
     </div>
   );
 }

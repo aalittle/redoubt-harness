@@ -136,7 +136,7 @@ export type Wording = { example: string; ask: string; examples: string[]; item: 
 /** What the app says it answers, by what the answers rest on, and what it won't. */
 export type Purpose = {
   description: string;
-  answers: { title: string; rests_on: string; model: boolean; examples: string[] }[];
+  answers: { title: string; rests_on: string; without: string; examples: string[] }[];
   limits: { question: string; why: string; instead: string }[];
 };
 export type Point = { label: string; size: number; value: string; unfinished: boolean };

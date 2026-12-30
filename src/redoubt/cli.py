@@ -224,7 +224,7 @@ def _ask(
         return 1
     if not pairs and pack.purpose is not None:
         try:
-            told = ask_purpose(question, pack.purpose, agent, trace_dir(), caller=caller)
+            told = ask_purpose(question, pack.purpose, pack.name, trace_dir(), caller=caller)
         except OSError as error:
             return _no_trace(error)
         if told is not None:

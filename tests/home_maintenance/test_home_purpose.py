@@ -1,5 +1,8 @@
 """What Redoubt Home says it answers is what it does (#59)."""
 
+from pathlib import Path
+from typing import NoReturn
+
 import pytest
 from home_maintenance.pack import build_pack
 from home_world import Home, today
@@ -7,6 +10,7 @@ from test_home_page import owner
 from web_world import World
 
 from redoubt.agents import Registry
+from redoubt.api.app import Services
 from redoubt.app import unkept
 from redoubt.cli import main
 
@@ -19,7 +23,7 @@ def test_every_example_reaches_what_answers_it(web: World) -> None:
 
 def test_the_page_groups_what_can_be_asked(web: World) -> None:
     shown = owner(web).http.get("/api/pack").json()["purpose"]
-    assert [kind["model"] for kind in shown["answers"]] == [False, True, True, False]
+    assert [bool(kind["without"]) for kind in shown["answers"]] == [False, True, True, False]
     assert "{" not in str([kind["examples"] for kind in shown["answers"]])
 
 
@@ -57,3 +61,23 @@ def test_the_terminal_says_the_same(
     said = capsys.readouterr().out
     assert "nothing about its value" in said and "On the page you can ask: How expensive" in said
     assert main(["ask", "--model-sql", "What is our house worth?"]) == 2  # no way around it
+
+
+def test_the_real_start_gives_the_page_the_purpose(
+    home: Home, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    home.load()
+    monkeypatch.setenv("REDOUBT_DATABASE", home.settings.database)
+    monkeypatch.setenv("REDOUBT_TRACE_DIR", str(home.root))
+    given: list[Services] = []
+
+    def stop(services: Services) -> NoReturn:
+        given.append(services)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("redoubt.api.app.create_app", stop)
+    monkeypatch.setattr("redoubt.api.static.load_static", lambda *_: {"/": None})
+    monkeypatch.setattr("redoubt.api.command.STATIC", tmp_path)
+    with pytest.raises(KeyboardInterrupt):
+        main(["web", "--port", "0"])
+    assert given[0].app == "home_maintenance" and given[0].purpose is not None

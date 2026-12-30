@@ -96,6 +96,11 @@ def garden(web: World, **changed: Any) -> PackSpec:
         ({"answers": [LookUp("gardener", [BEANS, "how much did beans give"])]}, "example twice"),
         ({"answers": [LookUp("gardener", ["What are the beans worth?"])]}, "refuses it"),
         ({"limits": [replace(PRICE, instead="What could I sell them for?")]}, "refuses it"),
+        (
+            {"answers": [LOOKS_UP], "description": "{x}"},
+            "only an example",
+        ),
+        ({"limits": [replace(PRICE, why="No {crop} has a price.")]}, "only an example"),
         ({"limits": [PRICE, PRICE]}, "same question"),
         ({"limits": [replace(PRICE, also=["Help"])]}, "answers 'Help' itself"),
         ({"limits": [replace(PRICE, why=" ")]}, "plain words"),
@@ -120,6 +125,12 @@ def test_an_app_that_judges_or_advises_has_somewhere_to_send_the_question(
     assert surface is not None
     with pytest.raises(RegistryError, match="no inquirer"):
         Registry().add_pack(garden(web, purpose=says, surface=replace(surface, inquirer=None)))
+
+
+def test_only_the_agent_that_the_page_asks_can_look_things_up(web: World) -> None:
+    pack = garden(web)
+    with pytest.raises(RegistryError, match="first agent"):
+        Registry().add_pack(replace(pack, agents=[*pack.agents[1:], pack.agents[0]]))
 
 
 def test_an_app_can_test_every_promise(web: World) -> None:
@@ -166,7 +177,7 @@ def test_the_page_says_what_the_app_can_do(web: World) -> None:
     assert (run["stop_reason"], run["opens"], run["missing"]) == ("answered", "purpose", [])
     shown = browser.http.get("/api/pack").json()["purpose"]
     assert shown["description"] == SAYS.description
-    assert [(kind["model"], kind["examples"]) for kind in shown["answers"]] == [(False, [BEANS])]
+    assert [(kind["without"], kind["examples"]) for kind in shown["answers"]] == [("", [BEANS])]
     assert shown["limits"] == [{"question": PRICE.question, "why": WHY, "instead": BEANS}]
 
 
@@ -186,3 +197,29 @@ def test_with_no_trace_there_is_no_answer(web: World, monkeypatch: pytest.Monkey
     browser = says(web)
     fail_to_write(monkeypatch, ReadingEvent)
     assert browser.post("/api/ask", {"question": "What can you do?"}).status_code >= 500
+
+
+def test_a_question_typed_on_the_sentence_meets_the_limit_too(web: World) -> None:
+    """Also in an app with no reader, where there is no agent to name in the trace."""
+
+    def no_reader() -> Any:
+        raise RegistryError("agent x has no reader")
+
+    services = replace(web.services, purpose=SAYS, asker=no_reader)
+    browser = Browser(create_app(services))
+    browser.become(str(web.owner()))
+    typed = {"text": "What are the beans worth?", "ask": True}
+    said = browser.post("/api/screens/asking/typed", typed).json()
+    assert said["final"] and said["declined"] and said["pick"] is None and said["inquiry"] is None
+    assert only_reading(web, said["run_id"]).missing == [WHY]
+    typed["ask"] = False  # it is still being typed
+    assert browser.post("/api/screens/asking/typed", typed).json()["final"] is False
+
+
+def test_only_an_owner_is_offered_a_change(web: World) -> None:
+    crop = next(iter(web.services.kinds))
+    offers = replace(SAYS, answers=[LOOKS_UP, Act(crop, ["Add a crop"])])
+    browser = Browser(create_app(replace(web.services, purpose=offers)))
+    for who, kinds in ((str(web.owner()), 2), (web.add_viewer(), 1)):
+        browser.become(who)
+        assert len(browser.http.get("/api/pack").json()["purpose"]["answers"]) == kinds

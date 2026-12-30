@@ -44,7 +44,7 @@ const ENDINGS: Record<string, string> = {
 /** How it ended, without any amount: one is only shown again once it is worked out again. */
 export const how = (run: Pick<Run, "opens" | "kind" | "stop_reason" | "again" | "surface">): string => {
   if (run.opens?.startsWith(LOOKS)) return "The agent chose what to check.";
-  if (run.opens === PURPOSE) return "It asked what Redoubt can do.";
+  if (run.opens === PURPOSE) return "You asked what Redoubt can do.";
   const ending = run.stop_reason === null ? "It did not finish." : (ENDINGS[run.stop_reason] ?? "Finished.");
   // A model that answered at the terminal wrote its own query.
   const words = run.kind === "job" || (!run.again && run.opens === null) ? ending.replace("Added up by code.", "Finished.") : ending;
