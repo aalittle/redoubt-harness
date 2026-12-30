@@ -55,8 +55,8 @@ from web_world import (
     write_run,
 )
 
-from redoubt.api import app as app_module
 from redoubt.api import command
+from redoubt.api import log as server_log
 from redoubt.api.app import Services, create_app
 from redoubt.api.guard import COOKIE, Guard, csrf_token, read_cookies
 from redoubt.api.promises import PRIVATE_DETAIL, start_of_today
@@ -273,7 +273,7 @@ def test_websockets_and_api_docs_are_off(world: World, owner: Browser) -> None:
 def test_refusals_stop_being_traced_at_a_limit(
     world: World, owner: Browser, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(app_module, "MAX_BLOCKS_TRACED", 3)
+    monkeypatch.setattr(server_log, "MAX_BLOCKS_TRACED", 3)
     for _ in range(6):
         assert owner.http.get("/", headers={"host": "evil.example"}).status_code == 421
     assert world.blocks().count("Host header") == 3
@@ -1109,7 +1109,7 @@ def test_an_unexpected_failure_is_still_json_and_says_nothing(
     def broken(*_: object) -> None:
         raise ValueError("SECRET")
 
-    monkeypatch.setattr(app_module, "list_pending", broken)
+    monkeypatch.setattr("redoubt.api.routes.changes.list_pending", broken)
     reply = owner.http.get("/api/proposals")
     assert reply.status_code == 500 and "terminal" in reply.json()["error"]
     assert "SECRET" not in reply.text and "content-security-policy" in reply.headers
@@ -1425,11 +1425,11 @@ def test_only_today_counts_even_in_an_old_file(
     facts = promises(owner)
     assert facts["runs"]["total"] == 1 and facts["changes"]["decided_total"] == 1
     tomorrow = datetime.now(UTC) + timedelta(days=1)
-    monkeypatch.setattr("redoubt.api.app.start_of_today", lambda: tomorrow)
+    monkeypatch.setattr("redoubt.api.routes.changes.start_of_today", lambda: tomorrow)
     later = tomorrow.timestamp() + 60
     for path in world.traces.glob("*/*.jsonl"):
         os.utime(path, (later, later))  # written to later, but these lines are from before
-    monkeypatch.setattr(app_module, "MAX_BLOCKS_TRACED", 1)
+    monkeypatch.setattr(server_log, "MAX_BLOCKS_TRACED", 1)
     owner.http.get("/", headers={"host": "evil.example"})  # over the limit, but before then
     facts = promises(owner)
     assert facts["blocks"] == {"items": [], "total": 0, "more": False}
@@ -1440,7 +1440,7 @@ def test_only_today_counts_even_in_an_old_file(
 def test_refusals_that_were_not_recorded_are_admitted(
     world: World, owner: Browser, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(app_module, "MAX_BLOCKS_TRACED", 2)
+    monkeypatch.setattr(server_log, "MAX_BLOCKS_TRACED", 2)
     for _ in range(2):
         owner.http.get("/", headers={"host": "evil.example"})
     assert promises(owner)["blocks"]["more"] is True  # the log's last line says it stops
@@ -1614,7 +1614,7 @@ def test_a_question_with_the_database_down_leaves_a_trace(world: World, owner: B
 def test_database_errors_stop_being_traced_until_the_next_day(
     world: World, owner: Browser, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(app_module, "MAX_ERRORS_TRACED", 2)
+    monkeypatch.setattr(server_log, "MAX_ERRORS_TRACED", 2)
     down = without_database(world, owner)
     for _ in range(4):
         assert down.http.get("/api/runs").status_code == 503
@@ -1627,7 +1627,7 @@ def test_database_errors_stop_being_traced_until_the_next_day(
         def now(cls, tz: tzinfo | None = None) -> datetime:
             return datetime.now(tz) + timedelta(days=1)
 
-    monkeypatch.setattr(app_module, "datetime", Tomorrow)
+    monkeypatch.setattr(server_log, "datetime", Tomorrow)
     down.http.get("/api/runs")
     assert len(errors(world)) == 4
 
@@ -1638,7 +1638,7 @@ def test_a_query_the_database_gives_up_on_is_traced(
     def deadlock(*_: object) -> None:
         raise psycopg.errors.DeadlockDetected("SECRET row")
 
-    monkeypatch.setattr(app_module, "list_pending", deadlock)
+    monkeypatch.setattr("redoubt.api.routes.changes.list_pending", deadlock)
     reply = owner.http.get("/api/proposals")
     assert reply.status_code == 503 and "Try again" in reply.json()["error"]
     (error,) = errors(world)
@@ -1771,7 +1771,7 @@ def test_an_unexpected_failure_leaves_its_type_and_nothing_else(
     def broken(*_: Any) -> None:
         raise KeyError("SECRET merchant")
 
-    monkeypatch.setattr("redoubt.api.app.list_pending", broken)
+    monkeypatch.setattr("redoubt.api.routes.changes.list_pending", broken)
     reply = owner.http.get("/api/proposals")
     assert reply.status_code == 500
     (error,) = errors(world)
@@ -1787,7 +1787,7 @@ def test_a_failure_is_still_explained_when_the_trace_folder_is_closed_off(
     def broken(*_: Any) -> None:
         raise KeyError
 
-    monkeypatch.setattr("redoubt.api.app.list_pending", broken)
+    monkeypatch.setattr("redoubt.api.routes.changes.list_pending", broken)
     owner.http.get("/api/proposals")  # opens the server's log
     (folder,) = {path.parent for path in world.traces.glob("*/*.jsonl")}
     folder.chmod(0)
@@ -1828,7 +1828,7 @@ def test_a_database_that_never_answers_is_given_up_on(
 def test_an_error_that_could_not_be_written_does_not_use_up_the_limit(
     world: World, owner: Browser, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(app_module, "MAX_ERRORS_TRACED", 1)
+    monkeypatch.setattr(server_log, "MAX_ERRORS_TRACED", 1)
     down = without_database(world, owner)
     aside = world.traces.with_name("aside")
     world.traces.rename(aside)
@@ -1843,8 +1843,8 @@ def test_an_error_that_could_not_be_written_does_not_use_up_the_limit(
 def test_an_outage_does_not_count_as_a_refusal(
     world: World, owner: Browser, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(app_module, "MAX_ERRORS_TRACED", 1)
-    monkeypatch.setattr(app_module, "list_pending", broken_connection)
+    monkeypatch.setattr(server_log, "MAX_ERRORS_TRACED", 1)
+    monkeypatch.setattr("redoubt.api.routes.changes.list_pending", broken_connection)
     for _ in range(2):
         assert owner.http.get("/api/proposals").status_code == 503
     facts = promises(owner)

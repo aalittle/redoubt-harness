@@ -1,0 +1,128 @@
+"""What every endpoint shares: the database, who is asking, the model, and the work that goes on
+in the background. There is one `Server` for each start of `redoubt web`."""
+
+from collections.abc import Generator
+from contextlib import contextmanager
+from dataclasses import replace
+from typing import Annotated, Any, cast
+from uuid import UUID
+
+import psycopg
+from fastapi import Depends, Request, Response
+from starlette.exceptions import HTTPException
+
+from redoubt.api.background import Background, Looked, OneFile
+from redoubt.api.guard import COOKIE, read_cookies
+from redoubt.api.log import ServerLog
+from redoubt.api.services import Services
+from redoubt.api.session import LIFETIME, Session, read_session
+from redoubt.approvals import Connection
+from redoubt.ask import Caller, identify
+from redoubt.db.bootstrap import APP_ROLE
+from redoubt.members import Member, list_members
+from redoubt.providers.base import ModelProvider
+from redoubt.providers.one_thread import Models
+from redoubt.sessions import SessionError
+from redoubt.signing import derive_key
+
+
+class NoDatabase(Exception):
+    """Internal: a request could not connect to the database, so it did nothing."""
+
+
+class Server:
+    def __init__(self, services: Services) -> None:
+        models = services.local if isinstance(services.local, Models) else None
+        if models is not None:
+            services = replace(
+                services,
+                no_model=models.missing,
+                model_loaded=models.loaded,
+                model_about=models.about,
+                model_fix=models.fix,
+            )
+        self.services = services
+        self.surface = services.surface
+        self.models = models  # None when the page can't change the model
+        self.log = ServerLog(services.trace_root)
+        self.cookie_key = derive_key(services.master_key, "redoubt/cookie/v1")
+        self.csrf_key = derive_key(services.master_key, "redoubt/csrf/v1")
+        # Typed words that the model on this computer reads: one at a time, for whoever asked.
+        self.reading = Background()
+        self.read_last: dict[str, Any] = {}
+        self.first_list = Background()
+        self.adding = OneFile()
+        # One at a time: there is one model. The last of `looks` is being looked into now.
+        self.looking = Background()
+        self.looks: dict[tuple[UUID, str], Looked] = {}
+
+    def local_now(self) -> ModelProvider | None:
+        """What a run asks from its start to its end, also if the model is changed meanwhile."""
+        if self.models is not None:
+            return self.models.now()
+        return cast(ModelProvider | None, self.services.local)
+
+    @contextmanager
+    def database(self) -> Generator[Connection]:
+        try:
+            conn = self.services.settings.connect(APP_ROLE, autocommit=True)
+        except psycopg.OperationalError as error:
+            raise NoDatabase from error  # nothing was done yet, unlike an error further on
+        with conn:
+            yield conn
+
+    # --- who is asking ---
+
+    def session_of(self, request: Request) -> tuple[str | None, Session | None]:
+        """The first cookie that we signed, whatever else came with it."""
+        for cookie in read_cookies(request.headers.get("cookie", "")):
+            session = read_session(self.cookie_key, cookie)
+            if session is not None:
+                return cookie, session
+        return None, None
+
+    def member_of(self, conn: Connection, request: Request) -> Member:
+        """The member this browser chose, with the role the database gives them now."""
+        _, session = self.session_of(request)
+        if session is not None and session.member is not None:
+            for member in list_members(conn):
+                if member.id == session.member:
+                    return member
+        raise HTTPException(401, "choose who you are first")
+
+    def owner_of(self, conn: Connection, request: Request, action: str) -> Member:
+        member = self.member_of(conn, request)
+        if member.role != "owner":
+            raise HTTPException(403, f"only an owner may {action}")
+        return member
+
+    def caller_of(self, conn: Connection, member: Member) -> Caller:
+        """This member in their open session, for a run."""
+        try:
+            return identify(conn, member, "web")
+        except SessionError as error:
+            raise HTTPException(503, str(error)) from None
+
+    def set_cookie(self, response: Response, value: str) -> None:
+        # Not `secure`: that needs https, and this never leaves the machine.
+        response.set_cookie(
+            COOKIE, value, max_age=LIFETIME, httponly=True, samesite="strict", path="/"
+        )
+
+    # --- a question for the agent ---
+
+    def inquiry_in(self, text: str) -> dict[str, str] | None:
+        """The question that the agent could look into, if that is what was typed."""
+        inquirer = self.surface.inquirer
+        pick = None if inquirer is None else inquirer.hears(text)
+        label = None if inquirer is None or pick is None else inquirer.asks(pick)
+        return None if pick is None or label is None else {"pick": pick, "label": label}
+
+
+async def _server_of(request: Request) -> Server:
+    # `async`, so that it needs no worker thread. It waits for nothing.
+    return cast(Server, request.app.state.server)
+
+
+# What an endpoint asks for to get the server.
+Here = Annotated[Server, Depends(_server_of)]
