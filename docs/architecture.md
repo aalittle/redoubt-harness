@@ -112,6 +112,7 @@ redoubt/
 │   │   └── migrations/0001_init.sql ...
 │   ├── cli.py                     # `redoubt` command
 │   ├── app/                       # the public interface: all that a pack may import
+│   ├── surface/                   # what an app can put on the page: forms, a queue, screens and blocks
 │   ├── apps.py                    # finds apps, checks their interface version, loads them
 │   ├── app_file.py                # looks inside an app's file, and unpacks it
 │   ├── app_command.py             # `redoubt app add|list|remove` (ADR 0146)
