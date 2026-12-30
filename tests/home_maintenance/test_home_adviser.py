@@ -538,6 +538,7 @@ def test_what_is_missing_from_the_log_is_not_what_it_has(web: World) -> None:
     )
     found = ask(web, FORGOT, script, to="builder")["found"]
     assert found["general"] == ["Have the chimney inspected every fall."] and not found["causes"]
+    assert found["headline"] == IN_GENERAL  # its own line can name the alarms
 
 
 def test_a_cost_is_added_up_and_never_explained(web: World) -> None:
