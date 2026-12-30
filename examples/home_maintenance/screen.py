@@ -192,6 +192,7 @@ class HouseScreen:
                     for one in due
                 ],
                 "jobs",
+                "" if due else "Nothing is late or due soon.",
             ),
             Listing(
                 "Repairs that are open",
@@ -216,6 +217,7 @@ class HouseScreen:
                     for note in reversed(house.notes)
                 ],
                 "noticed",
+                "" if house.notes else "Nothing yet. You can add it under Add to the log.",
             ),
         ]
         return ScreenView(headline, "", blocks)
