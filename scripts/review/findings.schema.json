@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["findings", "checked"],
+  "properties": {
+    "checked": {
+      "type": "string",
+      "description": "Two sentences at most: what you tried to break, and what you could not check."
+    },
+    "findings": {
+      "type": "array",
+      "maxItems": 8,
+      "description": "The worst first. Empty when nothing has a concrete failure.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "severity", "path", "line", "trigger", "evidence", "fix"],
+        "properties": {
+          "title": { "type": "string", "description": "What goes wrong, in one sentence." },
+          "severity": { "type": "string", "enum": ["high", "medium", "low"] },
+          "path": { "type": "string", "description": "A file that the change touches, from the repository's root." },
+          "line": { "type": "integer", "description": "A line of that file after the change, inside the diff." },
+          "trigger": { "type": "string", "description": "The exact input, state or order of events that makes it fail." },
+          "evidence": { "type": "string", "description": "The path through the code, with file:line, and the wrong result." },
+          "fix": { "type": "string", "description": "The smallest change that fixes it." }
+        }
+      }
+    }
+  }
+}
