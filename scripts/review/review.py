@@ -169,7 +169,10 @@ def harmless(text: str) -> str:
     and ends is Markdown's to say, and a guess that differs from it is a way through."""
     text = re.sub(r"sk-ant-[\w-]+", "[removed]", text)
     text = re.sub(
-        r"[@<!]|\](?=[(\[:])|:(?=//)|www(?=\.)", lambda m: m[0] + "\u200b", text, flags=re.I
+        r"[@<!&]|(#|GH-)(?=\d)|\](?=[(\[:])|:(?=//)|www(?=\.)",
+        lambda m: m[0] + "\u200b",
+        text,
+        flags=re.I,
     )
     return text.strip()
 

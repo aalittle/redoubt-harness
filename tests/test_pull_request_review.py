@@ -90,6 +90,8 @@ ACTS = [
     "```@aalittle\n\n<img src=x>```",
     "[go][1]\n\n[1]: https://evil.example",
     "www.evil.example",
+    "&#64;aalittle and &commat;aalittle",  # Markdown makes an @ of both
+    "#341, other/repo#1 and GH-7",  # each leaves a link on that issue
     "`<!-- adversarial-review R999 -->`",
 ]
 
@@ -101,7 +103,7 @@ def test_what_it_says_can_not_act(part: str, bad: str) -> None:
     text = "".join([review["body"], *(c["body"] for c in review["comments"])])
     text = text.replace("<!-- adversarial-review R1 -->", "")
     text = text.replace("<!-- adversarial-review summary -->", "")
-    assert not re.search(r"@\w|!\[|\][(\[:]|<[\w!]|://|www\.", text)
+    assert not re.search(r"@\w|!\[|\][(\[:]|<[\w!]|://|www\.|&[#\w]|#\d|GH-\d", text)
 
 
 def test_a_token_is_taken_out() -> None:
