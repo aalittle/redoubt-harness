@@ -110,7 +110,7 @@ export function Gathered({
               </div>
             ))}
             {whole.map((one) => (
-              <div key={one.label} className="whole">
+              <div key={one.label}>
                 <dt>{one.label}</dt>
                 <dd>
                   {one.before === one.after ? "stays " : `${one.before} to `}

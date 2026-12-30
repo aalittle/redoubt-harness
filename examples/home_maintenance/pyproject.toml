@@ -7,7 +7,7 @@ license = "Apache-2.0"
 requires-python = ">=3.12,<3.13"
 # The second number is the harness's app interface, REDOUBT_INTERFACE in __init__.py. The harness is
 # not published, so scripts/sample_app.py adds it.
-dependencies = ["redoubt-harness>=0.4,<0.5"]
+dependencies = ["redoubt-harness>=0.5,<0.6"]
 
 # Its tables, agents and screens.
 [project.entry-points."redoubt.packs"]

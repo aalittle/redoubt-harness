@@ -17,7 +17,7 @@ Make a folder `loans` **beside** the repository's folder, not in it. Run the com
 name = "loans"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = ["redoubt-harness>=0.4,<0.5"]
+dependencies = ["redoubt-harness>=0.5,<0.6"]
 
 [project.entry-points."redoubt.packs"]
 loans = "loans.pack:DB"
@@ -38,10 +38,10 @@ include = ["*"]
 ```python
 """What I lent, and to whom."""
 
-REDOUBT_INTERFACE = 4
+REDOUBT_INTERFACE = 5
 ```
 
-It is the same number as in `redoubt-harness>=0.4,<0.5` above. The package installer checks that one when you install, and Redoubt checks this one each time it starts.
+It is the same number as in `redoubt-harness>=0.5,<0.6` above. The package installer checks that one when you install, and Redoubt checks this one each time it starts.
 
 `loans/migrations/0001_init.sql` has a table, and a view of it. Questions only ever see what is in the schema `ask`. The role that reads it, `redoubt_ask`, can do nothing else:
 

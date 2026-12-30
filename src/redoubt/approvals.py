@@ -355,15 +355,6 @@ class DecidedProposal:
 
 
 @dataclass(frozen=True)
-class DecidedBy:
-    """Who decided one proposal, and when."""
-
-    name: str
-    at: datetime
-    themselves: bool  # the member who asks
-
-
-@dataclass(frozen=True)
 class Outcome:
     """What one decision did.
 
@@ -623,19 +614,6 @@ def visible_proposal(conn: Connection, kinds: Kinds, proposal_id: UUID, member: 
         return False
     kind = kinds.get(row[0])
     return row[1] == member or (kind is not None and kind.scope == "household")
-
-
-def decided_by(conn: Connection, kinds: Kinds, proposal_id: UUID, member: UUID) -> DecidedBy | None:
-    """Who decided it, or None if nobody did, or if this member may not know of it."""
-    if not visible_proposal(conn, kinds, proposal_id, member):
-        return None
-    row = conn.execute(
-        "select u.display_name, a.decided_at, a.decided_by from approval a"
-        " join membership m on m.id = a.decided_by join app_user u on u.id = m.user_id"
-        " where a.proposal_id = %s",
-        (proposal_id,),
-    ).fetchone()
-    return None if row is None else DecidedBy(row[0], row[1], row[2] == member)
 
 
 def saved_changes(conn: Connection, kinds: Kinds, proposal_id: UUID, member: UUID) -> int | None:

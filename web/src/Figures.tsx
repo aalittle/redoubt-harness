@@ -35,10 +35,7 @@ import { Sheet } from "./Sheet";
 import { Together } from "./Beside";
 import type { Target } from "./Ask";
 import { Stands, Told, useTold } from "./Told";
-import { carry, first as firstPlan, remembered, said as planned } from "./plan";
-import { Planner, StartFrom } from "./Planner";
-import { Balanced } from "./Balance";
-import { balanceAt, mergesAt, none, overtaken, planAt, put, readAgain, send, typedIn, type Drafts } from "./drafts";
+import { none, put, send, typedIn, type Drafts } from "./drafts";
 import { Button, List, picks as offered } from "./parts";
 import { Typed, type Given } from "./Typed";
 import { Why } from "./Why";
@@ -223,14 +220,6 @@ export function Figures({
     answered.current = false;
     top.current?.focus();
   }, [shown]);
-  // What was typed for a plan or amounts that someone has saved again since stays beside the new ones.
-  useEffect(() => {
-    for (const block of shown?.view?.blocks ?? []) {
-      if (block.type === "planning") onDrafts((all) => readAgain(all, planAt(block), carry));
-      if (block.type === "balance") onDrafts((all) => readAgain(all, balanceAt(block)));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shown]);
   const onAnswered = () => {
     answered.current = true;
     onChanged();
@@ -263,11 +252,6 @@ export function Figures({
   const checking = check !== undefined;
   const lead = view?.blocks[0];
   const led = filters && lead?.type === "paragraph" ? lead : undefined; // what the filters are about comes first
-  // The words of a plan follow what is typed, so the page says them.
-  const whole = view?.blocks.find((block): block is Of<"planning"> => block.type === "planning" && !block.goals);
-  const draft = whole && (typedIn(drafts, planAt(whole)) ?? firstPlan(whole));
-  const plan = whole && draft && { ...planned(whole, draft), block: whole, draft };
-  const own = led !== undefined || plan !== undefined; // the filters stand in a row, with their names inside
   const opened = view?.blocks.find((block): block is Of<"opened"> => block.type === "opened");
   const isOpen = opened !== undefined;
   const opens = view?.blocks.some((block) => block.type === "sheet" && block.entries.some((entry) => entry.opens !== "")) ?? false;
@@ -374,10 +358,9 @@ export function Figures({
                     />
                   </Unfolding>
                 ) : (
-                  <Heading>{plan?.title ?? view.headline}</Heading>
+                  <Heading>{view.headline}</Heading>
                 )}
               </div>
-              {plan && <p className="lead">{plan.lead}</p>}
               {((wanted && named) || view.summary) && <p className="lead">{wanted && named ? coming() : owner ? view.summary : view.viewer || view.summary}</p>}
               {view.starts && owner && onFile && (
                 <Button className="main start" onClick={onFile.open}>
@@ -415,13 +398,13 @@ export function Figures({
           )}
           {filters && (
             <>
-              <div className={named || own ? `filters named ${every ? "all" : ""}` : "filters"}>
+              <div className={named || led ? `filters named ${every ? "all" : ""}` : "filters"}>
                 {filters.words.map((word, at) =>
                   word.options.length === 0 ? null : named && at > 0 ? (
                     <div key={word.name} className={`field ${word.more ? "more" : "next"} ${word.options[0]?.pick === (picks[at] ?? word.chosen) ? "" : "set"}`}>
                       <Choices word={word} chosen={picks[at] ?? word.chosen} named onChoose={(to) => change(at, to)} />
                     </div>
-                  ) : own ? (
+                  ) : led ? (
                     <div key={word.name} className="field">
                       <Choices word={word} chosen={picks[at] ?? word.chosen} named onChoose={(to) => change(at, to)} />
                     </div>
@@ -447,13 +430,6 @@ export function Figures({
                       <Choices word={word} chosen={picks[at] ?? word.chosen} onChoose={(to) => change(at, to)} />
                     </div>
                   ),
-                )}
-                {plan?.draft.begun && (
-                  <StartFrom
-                    block={plan.block}
-                    draft={plan.draft}
-                    onKeep={(next) => onDrafts((all) => put(all, planAt(plan.block), remembered(plan.block, next)))}
-                  />
                 )}
                 {named && (
                   <Button className="small" aria-expanded={every} onClick={() => setEvery(!every)}>
@@ -552,8 +528,7 @@ export const NoFigures = ({ error, onAgain }: { error: string; onAgain?: () => v
 const OF: Partial<Record<Block["type"], string>> = { notices: "notices", asking: "asking", findings: "findings", choice: "choice" };
 /** What explains a screen, or a closer look inside one: the kind of page, then its parts. */
 export const explains = (blocks: Block[], page: string | boolean) => {
-  const plans = blocks.some(({ type }) => type === "planning");
-  const kind = page === false ? [] : [typeof page === "string" ? page : plans ? "planning" : "figures", "rows"];
+  const kind = page === false ? [] : [typeof page === "string" ? page : "figures", "rows"];
   return [...new Set([...kind, ...blocks.flatMap(({ type }) => OF[type] ?? [])])];
 };
 
@@ -595,7 +570,6 @@ export function Blocks({
   const { owner, asked, onAsked, onChanged, onAnswered, onReview } = around;
   const { drafts = none, onDrafts } = around;
   const Title = top ? "h3" : "h5";
-  const [percent, setPercent] = useState(false); // here, so that it stays when another period is shown
   // On a page with a way into its steps, the list before that stands with it.
   const before = view.blocks[view.blocks.findIndex(({ type }) => type === "invite") - 1];
   const listed = before?.type === "listing" ? before : undefined;
@@ -645,39 +619,6 @@ export function Blocks({
           <Swinging key={index} block={block} />
         ) : block.type === "findings" && onStep ? (
           <Found key={index} block={block} onOpen={onStep} />
-        ) : block.type === "planning" ? (
-          <Planner
-            key={`${block.periods[2]} ${block.goals}`}
-            block={block}
-            kept={typedIn(drafts, planAt(block))}
-            owner={owner}
-            stale={stale}
-            over={overtaken(drafts, planAt(block))}
-            onKeep={(draft) => onDrafts?.((all) => put(all, planAt(block), draft && remembered(block, draft)))}
-            onAsked={(key, proposal) => {
-              onAsked(key, proposal);
-              onDrafts?.((all) => send(all, planAt(block), proposal));
-            }}
-            onSaved={onChanged}
-            onWhole={onStep}
-          />
-        ) : block.type === "balance" ? (
-          <Balanced
-            key={`${block.label} ${balanceAt(block).about}`} // not `was`: a save that lost keeps the keyboard
-            block={block}
-            kept={typedIn(drafts, balanceAt(block))}
-            owner={owner}
-            stale={stale}
-            over={overtaken(drafts, balanceAt(block))}
-            percent={percent}
-            onPercent={setPercent}
-            onKeep={(lines) => onDrafts?.((all) => put(all, balanceAt(block), lines))}
-            onAsked={(key, proposal) => {
-              onAsked(key, proposal);
-              onDrafts?.((all) => send(all, balanceAt(block), proposal));
-            }}
-            onSaved={onChanged}
-          />
         ) : block.type === "prompts" ? (
           <Talking key={index} block={block} />
         ) : block.type === "named_things" ? (
@@ -747,11 +688,11 @@ export function Blocks({
           <Merging
             key={index}
             block={block}
-            kept={typedIn(drafts, mergesAt(block))}
+            kept={typedIn(drafts, block.form)}
             owner={owner}
             stale={stale}
-            onKeep={(merges) => onDrafts?.((all) => put(all, mergesAt(block), merges))}
-            onSent={(proposal) => onDrafts?.((all) => send(all, mergesAt(block), proposal))}
+            onKeep={(merges) => onDrafts?.((all) => put(all, block.form, merges))}
+            onSent={(proposal) => onDrafts?.((all) => send(all, block.form, proposal))}
             onAsked={onAsked}
             onChanged={onChanged}
           />

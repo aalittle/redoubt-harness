@@ -62,13 +62,6 @@ def test_what_the_keyboard_is_on_is_never_behind_the_bar() -> None:
     assert found is not None and int(found[1]) >= 96
 
 
-def test_a_card_beside_a_plan_keeps_its_own_rows() -> None:
-    """The rows of the sums reached into the card that asks to confirm, and drew "Rent" one letter
-    to a line."""
-    assert not re.search(r"\.what-is-left dl\b|\.what-is-left dd\b", CSS)
-    assert "display: block" in sets(".what-is-left > .confirm dl > div")
-
-
 def test_the_reason_beside_a_button_is_not_drawn_as_the_reasons_of_a_month() -> None:
     assert '<span id={why} className="reason">' in SOURCE["parts.tsx"]
     assert '<section className="why"' in SOURCE["Why.tsx"]
@@ -98,15 +91,9 @@ def test_on_a_phone_the_amount_of_a_row_is_seen_without_scrolling() -> None:
 
 
 def test_the_keyboard_has_somewhere_to_go_when_what_was_pressed_goes() -> None:
-    planner, goals, why = SOURCE["Planner.tsx"], SOURCE["Goals.tsx"], SOURCE["Why.tsx"]
-    drop = planner.split("const drop = () => {")[1].split("};")[0]
-    assert "onKeep(undefined);" in drop and "top.current?.focus();" in drop
-    assert planner.count("onKeep(undefined)") == 2  # that one, and after a save
-    assert goals.count("place.current?.focus();") == 2  # after Add it, and after Remove
+    why = SOURCE["Why.tsx"]
     pressed = why.split("onClick={() => {")[1].split("}}")[0]
     assert pressed.index("place.current?.focus(") < pressed.index("look.begin(")
-    # With `was` in it, amounts that someone else saved first would make all of it anew.
-    assert "key={`${block.label} ${balanceAt(block).about}`}" in SOURCE["Figures.tsx"]
 
 
 def test_an_owner_who_is_made_a_viewer_is_told() -> None:

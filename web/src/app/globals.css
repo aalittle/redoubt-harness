@@ -801,87 +801,6 @@ button.part .what { text-decoration: underline; text-decoration-color: var(--qui
   .beside > table > tbody > .under, .beside > table > tbody > .under > td { display: block; }
   .beside .now > .link { min-height: 44px; margin: -12px 0; }
 }
-/* A plan: what each part of it was, and a field for what it will be. What is left stands beside
-   it, and stays in view. */
-.planner, .planner > section, .goals .fields { display: grid; gap: 16px; min-width: 0; }
-.planner { gap: 32px; font: 15px/1.47 var(--plain); }
-.planner > .beside { gap: 8px; }
-.planner h2, .each-year h2 { font: 500 22px/32px var(--words); letter-spacing: 0; }
-.planner .quiet { font-size: 13px; line-height: 18px; }
-.planner .quiet > .link { font-size: inherit; }
-input.amount { width: 112px; text-align: right; font-variant-numeric: tabular-nums; }
-.beside > table > * > tr > .next { text-align: right; }
-.whole > .beside > table > thead > tr > th { width: 16%; }
-.whole > .beside > table > thead > tr > th:first-child { width: 30%; }
-.whole > .beside > table > thead > tr > .next { width: 22%; }
-.whole > .beside > table > tbody > tr:not(.under) > :is(th, td) { padding: 4px 0; vertical-align: middle; }
-.whole > .beside .amount { min-height: 32px; }
-.put-back { display: block; min-height: 24px; font: 13px/18px var(--plain); }
-.what-is-left { display: grid; gap: 16px; padding: 24px; border-radius: 4px; background: var(--tick); }
-.what-is-left > dl { display: grid; gap: 16px; margin: 0; }
-.what-is-left > dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.what-is-left > dl dd { flex: none; margin: 0; font-variant-numeric: tabular-nums; }
-.what-is-left > dl > .end { padding-top: 12px; border-top: 1px solid var(--ink); font: 500 18px/26px var(--words); }
-.what-is-left .end > dd { font: 600 22px/32px var(--plain); }
-.what-is-left > .note.empty { display: none; }
-.what-is-left > .confirm { min-width: 0; margin: 0; }
-.what-is-left > .confirm dl > div { display: block; } /* a name over what it gets: there is no room beside it */
-.trying { display: grid; gap: 12px; }
-.pairing { display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 12px; }
-.goals .fields { grid-template-columns: 240px 176px auto; justify-content: start; align-items: end; gap: 12px; margin: 0; }
-.goals .fields:has(> :nth-child(4)) { grid-template-columns: 240px 176px 168px auto auto; }
-.goals .field { margin: 0; }
-.goals .field > span:first-child { color: var(--quiet); font-weight: 400; font-size: 13px; line-height: 18px; }
-.goals .fields :is(input, .list) { width: 100%; }
-.goals .lines { border-bottom: 1px solid var(--line); }
-.goals .lines strong { font: 400 18px/26px var(--words); }
-.goals .nothing { color: var(--quiet); font: 18px/26px var(--words); }
-.still { display: none; }
-.newer { display: grid; gap: 12px; justify-items: start; margin: 0; }
-.newer > .beside { width: 100%; max-width: 640px; }
-/* What was typed for the end of a year. */
-.balance, .balance .lists, .each-year { display: grid; gap: 32px; min-width: 0; align-content: start; }
-.balance .two { display: grid; gap: 32px 48px; }
-.balance .switch { display: flex; align-items: center; gap: 12px; justify-self: end; margin: 0; }
-.balance .lists > .switch + .beside { margin-top: -16px; }
-.balance th small { display: block; color: var(--quiet); font: 13px/18px var(--plain); }
-.each-year { gap: 16px; justify-items: start; }
-.each-year ul { width: 100%; padding: 0; border-top: 1px solid var(--line); list-style: none; }
-.each-year li { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.each-year .line-head > span:first-child { font: 18px/26px var(--words); }
-.each-year .amount { font-size: 18px; font-variant-numeric: tabular-nums; }
-.each-year .bar { height: 12px; border-radius: 0; background: none; }
-.each-year .bar > span { border-radius: 0; background: var(--act); }
-.each-year .under > span { border: 1px solid var(--ink); background: none; }
-@media (min-width: 1280px) {
-  .whole, .balance .two:has(> .each-year):has(> .lists) { grid-template-columns: minmax(0, 1fr) 336px; column-gap: 48px; align-items: start; }
-  .whole > .beside-it { position: sticky; top: 24px; }
-  .whole > :is(.newer, .divided) { grid-column: 1 / -1; }
-}
-@media (max-width: 1279px) {
-  .still { display: block; position: sticky; bottom: var(--under); z-index: 5; order: -1; padding: 12px 0; border-top: 1px solid var(--quiet); background: var(--ground); }
-  .whole { display: flex; flex-direction: column; align-items: stretch; }
-  .whole > .beside { order: -2; }
-  .whole > :is(.newer, .divided) { order: -3; }
-}
-@media (max-width: 700px) {
-  .whole > .beside > table > tbody > tr:not(.under), .whole > .beside > table > tfoot > tr { grid-template-columns: minmax(0, 1fr) 112px; gap: 0 16px; padding: 8px 0; }
-  .whole > .beside > table > * > tr:not(.under) > :is(.usual, .gap) { display: none; }
-  .whole > .beside > table > * > tr:not(.under) > .now { grid-row: 2; color: var(--quiet); font-size: 13px; line-height: 18px; text-align: left; }
-  .whole > .beside > table > * > tr:not(.under) > .next { grid-area: 1 / 2 / span 2; align-self: center; }
-  .whole > .beside :is(.amount, .now > .link) { min-height: 44px; }
-  .whole > .beside .now > .link { margin: -12px 0; font-size: inherit; }
-  .what-is-left { padding: 20px; }
-  .goals .fields, .goals .fields:has(> :nth-child(4)) { grid-template-columns: minmax(0, 1fr); }
-  .goals .fields > button { justify-self: start; }
-}
-@media (max-width: 360px) { /* each field on a line of its own */
-  .whole > .beside > table > tbody > tr:not(.under) { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-  .whole > .beside > table > tbody > tr:not(.under) > .next { grid-area: auto; text-align: left; }
-  .whole > .beside .next > .amount { width: 100%; }
-  .pairing { grid-template-columns: minmax(0, 1fr); }
-  .pairing > .amount { width: 100%; }
-}
 /* The reasons behind a figure, looked for right under it or beside it. */
 .why { display: grid; gap: 16px; justify-items: start; min-width: 0; padding: 24px; border-radius: 4px; background: var(--tick); font: 15px/1.47 var(--plain); overflow-wrap: anywhere; }
 .why > * { min-width: 0; }
@@ -995,7 +914,6 @@ input.amount { width: 112px; text-align: right; font-variant-numeric: tabular-nu
 }
 @media (prefers-reduced-motion: no-preference) { /* the columns move to their new amounts */
   .past .step i { transition: height var(--moment-bars) cubic-bezier(0.3, 0, 0.2, 1); }
-  .divided .split i { transition: width var(--moment-bars) cubic-bezier(0.3, 0, 0.2, 1); }
 }
 .numbers summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 600; }
 .numbers table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -1093,26 +1011,15 @@ input.amount { width: 112px; text-align: right; font-variant-numeric: tabular-nu
 .prompts { align-self: start; padding: 20px 24px; border-radius: 8px; background: var(--tick); }
 .prompts p + p { margin-top: 12px; }
 .drawn .key .box[style]::before { background: var(--box); }
-.balance > * + *, .amounts-form > * + * { margin-top: 20px; }
-.amounts-form { padding-top: 20px; border-top: 1px solid var(--quiet); }
-.amounts-form caption { padding-bottom: 4px; font: 500 18px/1.45 var(--words); text-align: left; }
-.amounts-form td input { width: 130px; text-align: right; font-variant-numeric: tabular-nums; }
-.amounts-form th input { width: 100%; min-width: 0; }
-.amounts-form :is(th, td) input { min-height: 44px; padding: 4px 8px; }
-.amounts-form .plan + .link { margin-top: 8px; }
-.plan { width: 100%; border-collapse: collapse; }
-.plan :is(th, td) { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
-.plan .number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.plan thead :is(th, td) { font-weight: 600; }
 @media (min-width: 800px) {
   .flow { display: none; }
   .flow.deep { display: block; }
   .flow.deep .tag { left: calc(38% + 24px); }
 }
 @media (min-width: 1000px) {
-  .walk .blocks:has(> .prompts):not(:has(> :is(.whole, .balance))) { grid-template-columns: minmax(0, 1fr) 320px; column-gap: 48px; }
-  .walk .blocks:not(:has(> :is(.whole, .balance))) > * { grid-column: 1; }
-  .walk .blocks:not(:has(> :is(.whole, .balance))) > .prompts { grid-column: 2; grid-row: 1 / span 2; }
+  .walk .blocks:has(> .prompts) { grid-template-columns: minmax(0, 1fr) 320px; column-gap: 48px; }
+  .walk .blocks > * { grid-column: 1; }
+  .walk .blocks > .prompts { grid-column: 2; grid-row: 1 / span 2; }
 }
 @media (max-width: 1360px) { /* the number over the name: beside it, a long word has no room */
   .step-bar button { flex-direction: column; justify-content: center; gap: 2px; padding: 4px; font-size: 13px; text-align: center; }
@@ -1128,9 +1035,6 @@ input.amount { width: 112px; text-align: right; font-variant-numeric: tabular-nu
   .swings li { grid-template-columns: minmax(0, 1fr) auto; }
   .swing { grid-column: 1 / -1; grid-row: 2; height: 24px; }
   .swing i { top: 4px; }
-  .plan .older { display: none; }
-  .plan :is(th, td) { padding-inline: 4px; }
-  .amounts-form td input { width: 104px; }
   .swings .small { grid-column: 1 / -1; justify-self: start; }
 }
 
@@ -1174,8 +1078,6 @@ input.amount { width: 112px; text-align: right; font-variant-numeric: tabular-nu
 .answer-card .heading { flex-wrap: wrap; gap: 8px 12px; }
 .inquirer { display: grid; gap: 16px; }
 /* How much each part came to, side by side in one bar. */
-.divided .line-head { margin-bottom: 4px; }
-.divided .line-head > span { font-variant-numeric: tabular-nums; }
 .split { display: flex; gap: 2px; height: 40px; }
 .split i { min-width: 2px; border-radius: 4px; }
 .causes { padding: 0; list-style: none; }

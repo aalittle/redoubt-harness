@@ -6,13 +6,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
-from starlette.exceptions import HTTPException
 
 from redoubt.api.bodies import Decision
 from redoubt.api.promises import report, start_of_today
 from redoubt.api.replies import outcome_reply, proposal_json
 from redoubt.api.server import Here
-from redoubt.approvals import approve, decided_by, list_pending, reject
+from redoubt.approvals import approve, list_pending, reject
 from redoubt.history import last_settled
 from redoubt.injection import strip_controls, strip_controls_value
 from redoubt.visits import look
@@ -26,17 +25,6 @@ def proposals(here: Here, request: Request) -> dict[str, Any]:
         member = here.member_of(conn, request)
         pending = list_pending(conn, here.services.kinds, member.id)
     return {"proposals": [proposal_json(p) for p in pending]}
-
-
-@routes.get("/api/proposals/{proposal_id}")
-def who_decided(here: Here, proposal_id: UUID, request: Request) -> dict[str, Any]:
-    """For a page that finds something newer than it had, to say whose it is."""
-    with here.database() as conn:
-        member = here.member_of(conn, request)
-        found = decided_by(conn, here.services.kinds, proposal_id, member.id)
-    if found is None:
-        raise HTTPException(404, "no such change")
-    return {"by": found.name, "at": found.at.isoformat(), "mine": found.themselves}
 
 
 @routes.post("/api/proposals/{proposal_id}/{action}")

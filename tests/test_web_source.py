@@ -173,7 +173,7 @@ def test_the_proof_explains_each_promise_and_each_kind_of_refusal() -> None:
 
 # The figures and steps that an "i" stands beside. What explains a page is in its closed line.
 BESIDE = {
-    *("balance", "buildup", "flow", "inquiry", "line_year", "model_call", "route"),  # figures
+    *("buildup", "flow", "inquiry", "line_year", "model_call", "route"),  # figures
     *(
         "check",
         "file_layout",

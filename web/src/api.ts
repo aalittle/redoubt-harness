@@ -409,68 +409,6 @@ export type Block =
   | { type: "prompts"; label: string; items: string[] }
   | { type: "inquiry"; label: string; about: Said; pick: string; action: string; here: boolean }
   | {
-      type: "planning";
-      label: string;
-      goals: boolean; // the step where single amounts are chosen
-      periods: [string, string, string]; // the one before, this one, the next
-      thing: string;
-      rows: {
-        name: string;
-        heading: string;
-        before: number | null;
-        now: number;
-        starts: number[];
-        chosen: number | null;
-        question: string | null; // what `now` is made of
-      }[];
-      starts: { label: string; said: string }[]; // the last one is nothing at all
-      into: string;
-      into_next: number;
-      total: string;
-      months: string[];
-      unit: string;
-      form: string;
-      question: string;
-      words: { title: string; left: string; short: string; none: string; ask: string };
-      whole: string; // the step that has all of the plan, and saves it
-      goal: { name: string; size: number; by: number } | null;
-      was: string;
-      each: "month" | "year"; // how amounts are shown and typed. All of these are a year
-      into_now: number | null; // without it, what was left of this period is not drawn
-      aside: Point | null; // what is in this period and in no row
-      note: string;
-    }
-  | {
-      type: "balance";
-      label: string;
-      prompt: string;
-      sides: {
-        key: string;
-        label: string;
-        total: string;
-        add: string;
-        /** One with no `size` is only a line to fill in. */
-        rows: { name: string; size: number | null; value: string; before: number | null; gap: string; gap_percent: string; source: string }[];
-        before: string; // its total a period ago, or nothing
-        gap: string;
-        gap_percent: string; // the same as a percent of a period ago, or words where there is none
-      }[];
-      before: string; // what a period ago is called, or nothing
-      now: string;
-      sources: string[];
-      unit: string;
-      action: string;
-      save: string;
-      form: string;
-      values: Record<string, string>;
-      typed: boolean; // there are amounts of that day
-      question: string;
-      past: Point[]; // the first side less the second, each period
-      past_label: string;
-      past_question: string;
-      note: string;
-    }
-  | {
       type: "typing";
       label: string;
       placeholder: string;
