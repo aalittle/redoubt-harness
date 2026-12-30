@@ -260,3 +260,67 @@ def test_a_house_that_is_there_stays(
     assert main(["house", "load", "--if-empty"]) == 0
     assert "stays as it is" in capsys.readouterr().out
     assert home.rows("work") == []
+
+
+@pytest.mark.parametrize("here", [True, False])
+def test_the_demo_gets_a_model_only_when_asked_and_keeps_the_choice_to_itself(
+    demo: Any, sample: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, here: bool
+) -> None:
+    ran: list[tuple[list[str], dict[str, str]]] = []
+
+    def run(command: list[str], *, env: dict[str, str], **_: Any) -> Any:
+        ran.append((command, env))
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    if here:
+        model = tmp_path / ".redoubt" / "models" / demo.MODEL_FOLDER
+        model.mkdir(parents=True)
+        (model / "config.json").write_text("{}")
+    (tmp_path / ".env").write_text("POSTGRES_PASSWORD=mine\n")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(os, "environ", dict(os.environ))
+    monkeypatch.setattr(demo, "ROOT", tmp_path)
+    (tmp_path / ".env.example").write_text("POSTGRES_PASSWORD=change-me\n")
+    monkeypatch.setattr(demo, "require_docker", lambda: None)
+    monkeypatch.setattr(demo, "page_is_old", lambda: False)
+    monkeypatch.setattr(demo, "runs_models", lambda: True)
+    monkeypatch.setattr(demo, "do", lambda command, _, env=None: run(command, env=env or {}))
+    monkeypatch.setattr(demo.subprocess, "run", run)
+
+    @contextmanager
+    def redoubt_with(_: Path) -> Iterator[tuple[list[str], dict[str, str]]]:
+        yield ["redoubt"], sample.app_environment(dict(os.environ), tmp_path, "sample")
+
+    monkeypatch.setattr(demo, "redoubt_with", redoubt_with)
+    assert demo.main(["--with-model", "--port", "8400"]) == 0
+    asked = [command for command, _ in ran if "prepare.sh" in command[0]]
+    assert asked == ([] if here else [["scripts/prepare.sh", "gemma-4-e4b"]])
+    own = str(tmp_path / ".redoubt" / "sample" / "model.json")
+    [(use, chosen)] = [(c, env) for c, env in ran if c[-3:] == ["model", "use", "gemma-4-e4b"]]
+    assert chosen["REDOUBT_MODEL_CHOICE"] == own and use
+    web, env = ran[-1]
+    assert web[-3:] == ["--open", "--port", "8400"] and env["REDOUBT_MODEL_CHOICE"] == own
+    ran.clear()
+    assert demo.main([]) == 0
+    assert not [command for command, _ in ran if "prepare.sh" in command[0] or "use" in command]
+    # From then on the sample keeps its own choice, and before that it shares Redoubt's.
+    assert "REDOUBT_MODEL_CHOICE" not in sample.app_environment({}, tmp_path, "sample")
+    Path(own).parent.mkdir(parents=True)
+    Path(own).write_text("{}")
+    assert sample.app_environment({}, tmp_path, "sample")["REDOUBT_MODEL_CHOICE"] == own
+
+
+def test_the_demo_says_where_redoubt_runs_no_model(
+    demo: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(demo, "runs_models", lambda: False)
+    with pytest.raises(demo.Stop, match="runbook"):
+        demo.main(["--with-model"])
+
+
+def test_the_demo_names_the_model_that_redoubt_downloads(demo: Any) -> None:
+    from redoubt.providers.built_in import BUILT_IN
+
+    assert BUILT_IN[demo.MODEL].folder == demo.MODEL_FOLDER
+    heading = demo.OTHER_MODELS.split(" under ")[1]
+    assert f"## {heading}" in (ROOT / "docs" / "runbook.md").read_text()

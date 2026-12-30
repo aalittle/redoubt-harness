@@ -58,7 +58,10 @@ _WRITTEN: TypeAdapter[Ours | Choice] = TypeAdapter(Ours | Choice)
 
 
 def choice_file() -> Path:
-    return Path.home() / ".redoubt" / "model.json"
+    """`REDOUBT_MODEL_CHOICE` names another file, for a copy with a choice of its own. It is held to
+    the same rules, and it can't name another computer either."""
+    named = os.environ.get("REDOUBT_MODEL_CHOICE")
+    return Path(named) if named else Path.home() / ".redoubt" / "model.json"
 
 
 def read_choice() -> Ours | Choice | None:

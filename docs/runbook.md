@@ -92,6 +92,8 @@ The sample app is installed with `uv sync`. `remove` tells you to take it out wi
 
 ## Use another model
 
+For the demo alone, `uv run python scripts/demo.py --with-model` gets Gemma and uses it there. On Linux, start a model in another program, choose it as below with `uv run python scripts/sample_app.py` in place of `uv run redoubt`, and run the demo again.
+
 Redoubt runs two models itself, Gemma 4 E4B and Command R7B. An owner changes between them in Settings, on the page Model, and no restart is needed. In a terminal it is:
 
 ```bash
