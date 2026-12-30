@@ -392,6 +392,7 @@ class HouseInquirer:
                 return None
             why = f"The agent did not finish: {tried.unfinished}"
         advice = by_rule(question, study(False), on.caller, on.root, instead_of=tried)
+        why = " ".join([*advice.notices, why])
         if not advice.study.ended:
             return _unweighed(advice, f"{why}.", tried)
         return _advised(advice, f"{why}. A rule read the question.", tried)

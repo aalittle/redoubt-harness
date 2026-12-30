@@ -581,6 +581,15 @@ def test_what_to_do_about_gas_is_said_by_code(web: World, asked: str) -> None:
     assert not ask(web, "Why is the furnace loud?", script, to="builder")["found"]["note"]
 
 
+def test_a_gas_smell_has_its_warning_whoever_answers(web: World) -> None:
+    asked = "I smell gas near the furnace, what should we do about it?"
+    picked = calls(("answer", '{"jobs": ["J3"], "why": "It is a danger."}'))
+    lost = explain("", (False, "It costs $9."))
+    for script, to in (((), "log"), ((picked,), "log"), ((lost,) * 8, "builder")):
+        found = ask(web, asked, *script, to=to)["found"]
+        assert found["note"].startswith(GAS), (to, found["headline"])
+
+
 def test_the_terminal_keeps_the_two_apart(home: Home) -> None:
     home.load()
     study = Study(home.look().house)

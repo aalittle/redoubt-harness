@@ -556,8 +556,7 @@ def advise(
     def advice(why: str) -> Advice:
         notices = dict.fromkeys(said for one in ran for said in one.notices)
         said = [*notices, *([WORDLESS] if study.wordless else [])]
-        if study.general.points and ABOUT_GAS.search(question):
-            said.insert(0, GAS)  # from code: Gemma called a smell of sulfur a reason for a service
+        said = [*safety(question), *said]
         before = ran[-2].run_id if len(ran) > 1 else None
         return Advice(study, ran[-1].run_id, True, why, said, before)
 
@@ -576,6 +575,12 @@ def advise(
         study.why = ""
     run(EXPLAINER, TO_EXPLAIN, data)
     return advice("" if study.ended else why_unfinished(ran[-1]))
+
+
+def safety(question: str) -> list[str]:
+    """What code says first, whoever answers: Gemma called a smell of sulfur a reason for a
+    service."""
+    return [GAS] if ABOUT_GAS.search(question) else []
 
 
 def _names(item: str, asked: str) -> bool:
@@ -629,10 +634,10 @@ def by_rule(
             run.declined = "no rule fits the question"
             named = [one for one in items if _names(one, question.lower())]
             run.check("list_facts", ", ".join(named), lambda: study.list_facts(named))
-            return Advice(study, run.id, False)
+            return Advice(study, run.id, False, notices=safety(question))
         period, item = asked
         run.check(
             "add_up_costs", f"{period} {item}".strip(), lambda: study.costs(period, item).said
         )
         study.facts, study.ended = (study.findings[-1],), True
-    return Advice(study, run.id, False)
+    return Advice(study, run.id, False, notices=safety(question))
