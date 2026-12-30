@@ -43,7 +43,7 @@ No outside firm has reviewed the security. To report a problem, see [SECURITY.md
 
 ## The sample app: Redoubt Home
 
-A harness does nothing by itself, so a small app comes with it. [Redoubt Home](examples/home_maintenance/README.md) is about looking after a house. It keeps a log of three things: what is in the house, what work was done and when, and what people noticed, such as "Small puddle on the floor beside it."
+A harness does nothing by itself, so a small app comes with it. [Redoubt Home](examples/home_maintenance/README.md) is about looking after a house. It keeps a log of four things: what is in the house, what work was done and when, what people noticed, such as "Small puddle on the floor beside it", and one-time repairs.
 
 Its main agent has one task: **decide what should be fixed first.** It reads the log, checks what is late and what people noticed, and picks one job. Then it proposes a reminder for it. It can't save that reminder. Only you can, by approving it. With a local model, a second agent answers open questions, such as "What is the most important thing to fix next?" Code looks up the facts, and the model weighs them.
 
@@ -105,7 +105,8 @@ After that, nothing needs the network. Models are kept in `~/.redoubt/models/`. 
 
 [docs/evals.md](docs/evals.md) has every number. All of it is on made-up data:
 
-- **The agents of Redoubt Home have few scores.** With Gemma 4 E4B, the agents for open questions got 8 of 10 right on questions that need general knowledge and were never tried before. They got 17 of 22 right on questions about the log. The first ten were judged by the words in them, which is lenient: on a careful read, 7 were good. Without a model, a rule answers 4 of the 19 that the log can answer, and says it can't answer the others. The agent that decides what to fix first has no score yet. Without a model, a fixed order of checks finds the right job in 8 of 17 made-up houses.
+- **The agents of Redoubt Home have few scores.** With Gemma 4 E4B, the agents for open questions got 8 of 10 right on questions that need general knowledge and were never tried before. They got 17 of 22 right on questions about the log. The first ten were judged by the words in them, which is lenient: on a careful read, 7 were good. Without a model, a rule answers 4 of the 19 that the log can answer, and says it can't answer the others.
+- **The agent that decides what to fix first got 28 of 31 made-up houses right** with Gemma 4 E4B, in one run. A fixed order of checks, with no model, got 15. Its 3 misses are notes that say all is well, which it took for a problem. Most of these houses were used while the agent was being changed.
 - **The sandbox, the database role and the approvals each have tests that attack them.**
 
 ## Status

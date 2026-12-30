@@ -210,13 +210,23 @@ class House:
         late = job.late(self.today)
         return job.every if late is None else late  # never done: as if one turn was missed
 
+    def noted(self, job: Job) -> bool:
+        """Whether somebody noticed something about its item since it was last done."""
+        since = job.done[-1] if job.done else date.min
+        return any(note.item == job.item and note.on >= since for note in self.notes)
+
+    def called_for(self) -> list[Job | Repair]:
+        """What the log gives a reason to do now: a job that is due or has a note, or a repair.
+        Whether the reason is a good one, such as a note that all is well, no rule can say."""
+        jobs = [one for one in self.waiting() if self.lateness(one) >= 0 or self.noted(one)]
+        return [*jobs, *self.open_waiting()]
+
     def remind_on(self, job: "Job | Repair") -> date:
         """The next Saturday, or the day it is due if that is later and nobody noticed anything."""
         saturday = self.today + timedelta(days=(5 - self.today.weekday()) % 7 or 7)
         if isinstance(job, Repair):
             return saturday
-        since = job.done[-1] if job.done else date.min
-        if any(note.item == job.item and note.on >= since for note in self.notes):
+        if self.noted(job):
             return saturday
         return max(saturday, self.today - timedelta(days=self.lateness(job)))
 
@@ -288,7 +298,8 @@ class Look:
         return known[name.strip().lower()]
 
     def due(self) -> list[dict[str, str]]:
-        """What the agent starts from: every job, and when it is due."""
+        """The jobs that the agent chooses from, and when each is due. A small model that also got
+        the others chose the smoke alarms again and again, though their test was not due."""
         return [
             {
                 "job": f"J{job.id}",
@@ -298,7 +309,8 @@ class Look:
                 "if it waits": job.risk,
                 "late before": "{} of {} times".format(*job.slipped()),
             }
-            for job in self.house.waiting()
+            for job in self.house.called_for()
+            if isinstance(job, Job)
         ]
 
     def read_notes(self, item: str) -> Finding:
@@ -346,6 +358,16 @@ class Look:
             raise ToolError(f"there is no job {job} to choose. They are: {', '.join(jobs)}")
         if unknown := [one for one in because if one not in findings]:
             raise ToolError(f"nothing was found with the id {', '.join(unknown)}")
+        reasons = self.house.called_for()
+        if jobs[job] not in reasons:
+            left = ", ".join(f"{id_of(one)} ({one.item})" for one in reasons)
+            left = f"What has one: {left}" if left else "Nothing has one, so nothing needs fixing"
+            # A small model takes F1 and J1 for the same thing. Say what its reason is about.
+            about = "".join(
+                f"{one} is about: {findings[one].item}. " for one in because if findings[one].item
+            )
+            no_reason = f"{job} ({jobs[job].item}) is not due, and has no note since it was done"
+            raise ToolError(f"{no_reason}. {about}{left}")
         # A small model also names what it weighed against the choice. That is no reason for it, so
         # the person doesn't see it as one.
         about = [findings[one] for one in dict.fromkeys(because)]

@@ -17,6 +17,7 @@ from home_maintenance.agent import (
     with_agent,
 )
 from home_maintenance.asking import HouseReader
+from home_maintenance.cost_screen import CostScreen
 from home_maintenance.house import (
     JOBS,
     NOTICED,
@@ -45,6 +46,7 @@ from home_maintenance.log import (
     work_fields,
 )
 from home_maintenance.reminders import Connection
+from home_maintenance.todo_screen import HouseNeeds, TodoScreen
 from redoubt.app import (
     Caller,
     ModelProvider,
@@ -93,13 +95,17 @@ COLUMNS = {
     "how_often": ColumnName("How often"),
     "when_due": ColumnName("When"),
     "done_on": ColumnName("Done on"),
-    "cost": ColumnName("Cost", "$"),
+    "cost": ColumnName("Cost", "$", adds=True),
     "repair": ColumnName("What is wrong"),
-    "estimate": ColumnName("Estimate", "$"),
+    "estimate": ColumnName("Estimate", "$", adds=True),
+    "paid_on": ColumnName("Day"),
+    "what": ColumnName("Work"),
     "status": ColumnName("Status"),
     "noticed_on": ColumnName("Noticed on"),
     "said": ColumnName("Note"),
 }
+# The rows behind the work that is listed, without the ids that code needs.
+WORK_ROWS = "SELECT item, job, done_on, cost FROM ask.work ORDER BY done_on DESC"
 LATELY = 6  # the newest times that work was done
 Run = Callable[[str], ToolResult]
 
@@ -118,8 +124,8 @@ class Given:
     stopped: Callable[[], bool]
 
 
-def _question(id: str, label: str, sql: str) -> Question:
-    return Question(id, label, Reading((ReadingField("about", label, "fixed"),), sql))
+def _question(id: str, label: str, sql: str, rows_sql: str | None = None) -> Question:
+    return Question(id, label, Reading((ReadingField("about", label, "fixed"),), sql), rows_sql)
 
 
 class HouseScreen:
@@ -140,7 +146,7 @@ class HouseScreen:
     def questions(self) -> Sequence[Question]:
         return [
             _question("jobs", "Every job", JOBS),
-            _question("work", "Work done", WORK),
+            _question("work", "Work done", WORK, WORK_ROWS),
             _question("repairs", "Repairs", REPAIRS),
             _question("noticed", "What was noticed", NOTICED),
         ]
@@ -578,7 +584,9 @@ def build_surface(run: Run, today: Callable[[], date], reader: HouseReader) -> P
         called="Redoubt Home",
         theme="pine",
         letter=HouseScreen(run, today),
-        screens=[AddScreen(run, today)],
+        to_do=TodoScreen(run, today, ADD),
+        needs=HouseNeeds(run, today),
+        screens=[AddScreen(run, today), CostScreen(run, today)],
         forms=[NoteForm(today), WorkForm(today), RepairForm(today), FixedForm(today)],
         inquirer=HouseInquirer(run, today, reader),
         follow_ups=False,
