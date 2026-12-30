@@ -31,6 +31,14 @@ Press **Add to the log** on the page.
 
 Each waits in **To do** until you approve it. After that, **Find out** counts it.
 
+## Settle late work
+
+**To do** lists each job that is late. Press **I did this today**, and the work waits below for you to approve. For another day, or to give the cost, use **Add to the log**. Under it is the work that is due in the next month, which isn't in the count.
+
+## See what it cost
+
+**Costs** adds up what was paid in the last twelve months, this one included, and in the twelve before. Pick one thing, such as the furnace, to see only that. Press an amount to see the work behind it. A cost that nobody wrote down is not counted, and the page says how many there are.
+
 ## Ask an open question
 
 Ask "What is the most important thing to fix next?" or "How expensive will the maintenance be this year?" on the page, under **Ask**.
@@ -62,10 +70,12 @@ A house that you loaded before this was added has no costs in it. They come in a
 | `reminders.py` | The one change the agent can propose. It is made once a person approves. |
 | `log.py` | The four forms that a person fills in, and the changes they propose. |
 | `screen.py` | What the web page shows. The app draws nothing itself. |
+| `cost_screen.py` | The Costs page: what was paid each month, and what it went to. |
+| `todo_screen.py` | Late work and coming work, as To do shows them. |
 | `costs.py` | What the work cost, and what the work ahead will come to. |
 | `adviser.py` | The three small agents for open questions, and the rule that answers without a model. |
 | `asking.py` | Questions such as "What is late?", read by rules. |
-| `score.py` | 21 made-up houses and 42 questions with a known answer, to measure the agents. |
+| `score.py` | 31 made-up houses and 42 questions with a known answer, to measure the agents. |
 | `command.py` | `redoubt house load`, `house first` and `house ask`. |
 | `pack.py` | All of the above, handed to the harness. |
 | `pyproject.toml` | How Redoubt finds the app. |
@@ -73,6 +83,7 @@ A house that you loaded before this was added has no costs in it. They come in a
 ## What to notice
 
 - **The model writes nothing about your house in its own words, except where the page marks them as its own.** To say what to fix first, it picks a job or a repair by its id, such as `J3` or `R2`, and the checks that are the reason, such as `F1`. Code looks both up and refuses an id that isn't there.
+- **Code checks the choice against the log.** The agent that decides what comes first doesn't get a job that isn't due and that nobody noted anything about since it was last done, and code refuses it if the agent names one. It can't say that nothing needs fixing while a job is late or a repair is open. It is told why once, and a second mistake ends its run.
 - **The agent can't save anything.** Its last tool returns a proposal. The harness stores it and ends the run.
 - **Notes are data.** Anyone in the house can type one, so one could hold an instruction. It could sway the choice, but nothing is saved without you. `tests/home_maintenance/` has a model that obeys such a note.
 - **The agent has to earn its time.** `sample_app.py evals --suite house` scores it beside the fixed order. See [what was measured](../../docs/evals.md#what-to-fix-first-in-a-house).

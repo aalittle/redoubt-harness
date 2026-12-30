@@ -76,7 +76,7 @@ def test_with_no_model_the_page_answers_in_the_fixed_order_and_says_so(web: Worl
 
 
 def test_the_agents_choice_is_marked_as_its_own(web: World) -> None:
-    furnace = web.value("select 'J' || id from job where name = 'Have it serviced'")
+    furnace = web.value("select 'J' || id from job where name = 'Change the filter'")
     script = calls(("propose_reminder", f'{{"job": "{furnace}", "because": []}}'))
     browser = owner(web, FakeProvider(calls(("noticed_again", "{}")), script))
     browser.post("/api/look", FIRST)
