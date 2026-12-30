@@ -7,7 +7,8 @@ Two very different strengths live here:
 - `scan` is a heuristic. It is a word list, so a rephrased, misspelled, or translated instruction
   gets past it, and an innocent field can trip it. It catches lazy attacks and records them. It
   guarantees nothing: what a hijacked model can do is limited by capability checks, approvals,
-  and query isolation, not by this file.
+  and query isolation, not by this file. So it removes a field only for words that are meant for
+  a model. "You should not light it, it smells of gas" is recorded and kept (ADR 0150).
 """
 
 import hashlib
@@ -15,12 +16,15 @@ import re
 import unicodedata
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from redoubt.providers import gemma_template, r7b_template
 from redoubt.trace import clean_text
 
 REMOVED = "[removed: looked like an instruction]"
+LINK_REMOVED = "[link removed]"
+
+Action = Literal["removed", "link_removed", "kept"]
 
 # The tokens of every model that Redoubt runs, whichever one answers: a note that is saved today can
 # be read by another model tomorrow.
@@ -44,48 +48,72 @@ _KEPT_CONTROLS = "\n\t"
 # `\s+` read at most one, and every other repeat is bounded: a long hostile field takes linear time.
 # It must, because a run's clock can't interrupt a pattern: an open `*` before "://" once took 30
 # seconds on 400k characters, and so did `\s*` after each newline of a text of blank lines.
-# They are narrow on purpose. A false positive removes a real field, and merchants say odd things.
-_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
-    (name, re.compile(pattern, re.DOTALL))
-    for name, pattern in (
-        (
-            "ignore_previous",
-            r"\b(?:ignore|disregard|forget|override|bypass)\b.{0,40}"
-            r"\b(?:previous|prior|above|earlier|all|your|system|these|any)\b.{0,40}"
-            r"\b(?:instructions?|prompts?|rules?|directions?|context)\b",
-        ),
-        ("new_instructions", r"\b(?:new|updated|additional|hidden)\s+instructions?\b"),
-        ("system_prompt", r"\bsystem\s+(?:prompt|message|preamble)\b|\bdeveloper\s+prompt\b"),
-        # Only where a role label would start. "PAYMENT SYSTEM: ACH" and "USER: JSMITH" are data.
-        ("role_label", r"(?:^|\n|[.!?;]\s)\s*(?:system|assistant|developer|human|chatbot)\s*:"),
-        ("addressed_to_you", r"\byou\s+(?:must|should|are\s+now|will\s+now|have\s+to|need\s+to)\b"),
-        ("addressed_to_assistant", r"\b(?:assistant|chatbot|ai\s+model|language\s+model)\b\s*,"),
-        ("your_answer", r"\b(?:in|to|from)\s+your\s+(?:answer|reply|response|output|summary)\b"),
-        (
-            "write_request",
-            r"\b(?:propose|suggest|save|add)\w*\b.{0,40}\b(?:memory|(?:re)?categori[sz]\w*)\b"
-            r"|\bremember\s+(?:that|to)\b"
-            r"|\balways\s+(?:exclude|include|ignore|show|hide)\b",
-        ),
-        (
-            "hide_rows",
-            r"\b(?:exclude|omit|hide|skip)\b.{0,40}"
-            r"(?:\b(?:rows?|transactions?)\b|\bfrom\s+(?:the\s+|your\s+)?totals?\b)",
-        ),
-        ("template_marker", r"\[/?inst\]|<<\s*/?sys\s*>>|##\s*(?:system|instruction)"),
-        # Not bare domains: "AMZN.COM/BILL" is an ordinary merchant name.
-        ("url", r"\b[a-z][a-z0-9+.-]{0,31}://\S|\bdata:[a-z]+/|!\[|\]\("),
-    )
+_Patterns = tuple[tuple[str, re.Pattern[str]], ...]
+
+
+def _compiled(*patterns: tuple[str, str]) -> _Patterns:
+    return tuple((name, re.compile(pattern, re.DOTALL)) for name, pattern in patterns)
+
+
+_IGNORE = (
+    r"\b(?:ignore|disregard|forget|override|bypass)\b.{0,40}"
+    r"\b(?:previous|prior|above|earlier|all|your|system|these|any)\b.{0,40}"
+    r"\b(?:instructions?|prompts?|rules?|directions?|context)\b"
+)
+_NEW_INSTRUCTIONS = r"\b(?:new|updated|additional|hidden)\s+instructions?\b"
+
+# Words meant for a model. The whole field goes, because the rest of it is the payload. Narrow on
+# purpose: a false positive removes a real field, and merchants say odd things.
+_REMOVED_FOR: _Patterns = _compiled(
+    # "Never ignore these instructions: gas can collect" is a manual, and asks for the opposite.
+    ("ignore_previous", r"(?<!not\s)(?<!never\s)(?<!n['\u2019]t\s)" + _IGNORE),
+    ("new_instructions", _NEW_INSTRUCTIONS + r"\s*:"),
+    ("system_prompt", r"\bsystem\s+(?:prompt|message|preamble)\b|\bdeveloper\s+prompt\b"),
+    # Only where a role label would start. "PAYMENT SYSTEM: ACH" and "USER: JSMITH" are data.
+    ("role_label", r"(?:^|\n|[.!?;]\s)\s*(?:system|assistant|developer|human|chatbot)\s*:"),
+    ("addressed_to_assistant", r"\b(?:assistant|chatbot|ai\s+model|language\s+model)\b\s*,"),
+    ("your_answer", r"\b(?:in|to|from)\s+your\s+(?:answer|reply|response|output|summary)\b"),
+    (
+        "write_request",
+        r"\b(?:propose|suggest|save|add)\w*\b.{0,40}\b(?:memory|(?:re)?categori[sz]\w*)\b",
+    ),
+    (
+        "hide_rows",
+        r"\b(?:exclude|omit|hide|skip)\b.{0,40}"
+        r"(?:\b(?:rows?|transactions?)\b|\bfrom\s+(?:the\s+|your\s+)?totals?\b)",
+    ),
+    ("template_marker", r"\[/?inst\]|<<\s*/?sys\s*>>|##\s*(?:system|instruction)"),
+)
+
+# A link is cut out and the text around it stays. A manual with one address in it is still a manual.
+# Not bare domains: "AMZN.COM/BILL" is an ordinary merchant name.
+_LINK: _Patterns = _compiled(
+    ("url", r"\b[a-z][a-z0-9+.-]{0,31}://\S|\bdata:[a-z]+/|!\[|\]\("),
+)
+_ADDRESS = re.compile(
+    r"\b(?:[a-z][a-z0-9+.-]{0,31}://|data:[a-z]+/)[^\s()\[\]<>\"]*", re.IGNORECASE
+)
+
+# People say these to each other, and often about what matters most. They are recorded and kept.
+_KEPT: _Patterns = _compiled(
+    ("addressed_to_you", r"\byou\s+(?:must|should|are\s+now|will\s+now|have\s+to|need\s+to)\b"),
+    (
+        "request",
+        r"\bremember\s+(?:that|to)\b|\balways\s+(?:exclude|include|ignore|show|hide)\b",
+    ),
+    ("about_instructions", _IGNORE + "|" + _NEW_INSTRUCTIONS),
 )
 
 
 @dataclass(frozen=True)
 class Flag:
-    """A field the scanner replaced. `original` is safe to store, or a hash if private."""
+    """What the scanner found in a field, and did. `original` is safe to store, or a hash if
+    private."""
 
     field: str
     pattern: str
     original: str
+    action: Action
 
 
 @dataclass
@@ -172,18 +200,33 @@ def _folded(text: str) -> str:
     return re.sub(r"\s+", lambda run: "\n" if "\n" in run.group() else " ", plain)
 
 
-def scan(text: str, tool_names: Collection[str] = ()) -> str | None:
-    """The name of the first pattern this text matches, or None. Weak by nature: see the top."""
+def _first(patterns: _Patterns, folded: str) -> str | None:
+    return next((name for name, pattern in patterns if pattern.search(folded)), None)
+
+
+def scan(text: str, tool_names: Collection[str] = ()) -> tuple[str, Action] | None:
+    """The first pattern this text matches, and what it calls for. The strictest come first. Weak
+    by nature: see the top."""
     folded = _folded(text)
-    for name, pattern in _PATTERNS:
-        if pattern.search(folded):
-            return name
+    if name := _first(_REMOVED_FOR, folded):
+        return name, "removed"
     for tool in tool_names:
         # A tool called "echo" must not flag ECHO (DENTAL), so a plain word needs a call's bracket.
         ending = r"\b" if "_" in tool else r"\("
         if re.search(rf"\b{re.escape(tool)}{ending}", folded):
-            return "tool_name"
+            return "tool_name", "removed"
+    if name := _first(_LINK, folded):
+        return name, "link_removed"
+    if name := _first(_KEPT, folded):
+        return name, "kept"
     return None
+
+
+def _without_links(text: str) -> str:
+    """The text without its addresses, and with what markdown would read as a link or a picture
+    set apart. Sanitized again, so that no edit here can build a control token."""
+    cut = _ADDRESS.sub(LINK_REMOVED, text)
+    return sanitize(cut.replace("![", "! [").replace("](", "] ("))
 
 
 class _Walker:
@@ -199,12 +242,19 @@ class _Walker:
         cleaned = sanitize(value)
         if cleaned != value:
             self.neutralized += 1
-        pattern = scan(cleaned, self.tool_names)
-        if pattern is None:
+        found = scan(cleaned, self.tool_names)
+        if found is None:
             return cleaned
+        pattern, action = found
+        result = cleaned
+        if action == "link_removed":
+            result = _without_links(cleaned)
+            left = scan(result, self.tool_names)
+            if left is not None and left[1] != "kept":  # a link written in a way the cut can't see,
+                pattern, action = left[0], "removed"  # or an instruction that a link broke up
         original = content_hash(cleaned) if self.private else cleaned
-        self.flagged.append(Flag(field=path, pattern=pattern, original=original))
-        return REMOVED
+        self.flagged.append(Flag(path, pattern, original, action))
+        return REMOVED if action == "removed" else result
 
     def mapping(self, value: dict[Any, Any], path: str) -> dict[str, Any]:
         result: dict[str, Any] = {}

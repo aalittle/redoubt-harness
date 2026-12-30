@@ -207,7 +207,9 @@ class RunResult:
     outcomes: list[ToolOutcome] = field(default_factory=lambda: [])
     steps: int = 0
     tool_calls: int = 0
-    notices: list[str] = field(default_factory=lambda: [])  # what the router has to say
+    notices: list[str] = field(
+        default_factory=lambda: []
+    )  # for the person: the router's, and the scanner's
     rules_only: bool = False  # no model may be used, so the caller may answer from rules
 
 
@@ -332,6 +334,7 @@ class _Run:
         self.result = RunResult(run_id=context.run_id, stop_reason="error")
         self.answered = False  # a tool that ends the run has worked
         self.malformed = 0
+        self.removed: set[str] = set()  # what the scanner kept from the model, each once
         self.too_long = False  # whether the last malformed reply ran to its limit
         self.tool_failures: Counter[str] = Counter()  # steps that a tool failed in
         self.failed_in_step: set[str] = set()
@@ -407,13 +410,22 @@ class _Run:
             fields_checked=checked.fields_checked,
             neutralized=checked.neutralized,
             flagged=[
-                {"field": flag.field, "pattern": flag.pattern, "original": flag.original}
+                {
+                    "field": flag.field,
+                    "pattern": flag.pattern,
+                    "action": flag.action,
+                    "original": flag.original,
+                }
                 for flag in checked.flagged
             ],
         )
         for flag in checked.flagged:
+            if flag.action == "kept":
+                continue
             detail = f"{call_id} {flag.field}: {flag.pattern}"
             self.trace.emit(Blocked, what="injection", detail=detail)
+            if flag.action == "removed":
+                self.removed.add(flag.original)
         return message
 
     def malformed_call(self, call: ToolCall, why: str, traced: str | None = None) -> ToolMessage:
@@ -921,8 +933,19 @@ def run_agent(
         raise
     finally:
         result.notices, result.rules_only = list(router.notices), router.rules_only
+        if run.removed:
+            result.notices.append(_not_shown(len(run.removed)))
         _finish(run)
     return result
+
+
+def _not_shown(count: int) -> str:
+    """The scanner can be wrong, so a person hears that the answer may rest on less."""
+    texts = "1 text" if count == 1 else f"{count} texts"
+    return (
+        f"The model was not shown {texts} that looked like an instruction to it."
+        " The trace says where."
+    )
 
 
 def _describe(exc: Exception) -> str:

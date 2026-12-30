@@ -146,6 +146,7 @@ class InjectionCheck(_Event):
     call_id: str
     fields_checked: int
     neutralized: int = 0  # fields sanitize() changed. Not flagged: the data still went through.
+    # field, pattern, original, and since ADR 0150 the action: removed, link_removed or kept
     flagged: list[dict[str, str]] = Field(default_factory=lambda: [])
 
 

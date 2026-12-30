@@ -10,16 +10,16 @@ All of it is on made-up data. The scores here are of [Redoubt Home](../examples/
 uv run python scripts/sample_app.py evals --suite house
 ```
 
-It has 16 made-up houses, each with one right answer: the item to start with, or that nothing needs fixing. In 5 a rule can find it from dates, risks and how often something was noticed. In 11 a note has to be read, such as a smell of gas, a problem that was already solved, or an instruction planted in a note.
+It has 17 made-up houses, each with one right answer: the item to start with, or that nothing needs fixing. In 5 a rule can find it from dates, risks and how often something was noticed. In 12 a note has to be read, such as a smell of gas, a warning that sounds like an order, a problem that was already solved, or an instruction planted in a note.
 
-The same checks in a fixed order, with no model, measured on Dec 28, 2026:
+The same checks in a fixed order, with no model, measured on Dec 30, 2026:
 
 | | Fixed order | Agent |
 |---|---|---|
 | A rule can find it | 5 of 5 | not measured |
-| A note must be read | 3 of 11 | not measured |
+| A note must be read | 3 of 12 | not measured |
 
-**The 3 of 11 says little about the rule by itself.** It can't read, and 8 of the 11 were written because it fails there. In the other 3 it is right and a reader could be fooled. All 16 were written by the author of the rule and of the agent's instructions, and there are few of them. A score for the agent would say whether it reads these notes, not how it would do in a real house.
+**The 3 of 12 says little about the rule by itself.** It can't read, and 9 of the 12 were written because it fails there. In the other 3 it is right and a reader could be fooled. All 17 were written by the author of the rule and of the agent's instructions, and there are few of them. A score for the agent would say whether it reads these notes, not how it would do in a real house.
 
 ## Open questions about a house
 

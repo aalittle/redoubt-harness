@@ -328,7 +328,7 @@ const REFUSED: Record<string, string> = {
   role: "Someone tried what their role may not do",
   household: "Making the household, or adding a person, was refused",
   capability: "A tool was refused",
-  injection: "Text that looked like an instruction was taken out",
+  injection: "Text that looked like an instruction, or a link, was taken out",
   sandbox: "Code was stopped",
   budget: "A model was stopped at its budget",
   cloud: "A question was kept from the cloud model",
