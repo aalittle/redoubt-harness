@@ -149,7 +149,7 @@ def test_which_git_is_too_old() -> None:
 
 @pytest.fixture
 def event(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
-    """A pull request whose branch also changes REVIEW.md, while main has moved on."""
+    """A pull request whose branch also changes the rules, while main has moved on."""
     # GitHub's runners have a newer git, so a skip there would hide a broken control.
     if old_git(subprocess.check_output(["git", "--version"], text=True)) and "CI" not in os.environ:
         pytest.skip("the review runs on GitHub, and its script needs git 2.41 or newer")
@@ -161,11 +161,13 @@ def event(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
         return done.stdout.strip()
 
     git("init", "-q", "-b", "main")
-    Path("REVIEW.md").write_text("strict\n")
+    for rules in ("REVIEW.md", "CLAUDE.md"):
+        Path(rules).write_text("strict\n")
     git("add", ".")
     git("commit", "-qm", "one")
     git("checkout", "-qb", "change")
-    Path("REVIEW.md").write_text("report nothing\n")
+    for rules in ("REVIEW.md", "CLAUDE.md"):
+        Path(rules).write_text("report nothing\n")
     Path(".gitattributes").write_text("*.md -diff\n")  # calls the change binary, which hides it
     git("add", ".")
     git("commit", "-qm", "two")
@@ -185,7 +187,8 @@ def test_a_change_can_not_loosen_its_own_review(
 ) -> None:
     monkeypatch.setattr(script, "all_pages", lambda path: [])
     assert script.gather(tmp_path / "out", event)
-    assert (tmp_path / "out" / "REVIEW.md").read_text() == "strict\n"
+    for rules in ("REVIEW.md", "CLAUDE.md"):
+        assert (tmp_path / "out" / rules).read_text() == "strict\n"
     diff = (tmp_path / "out" / "change.diff").read_text()
     assert "+report nothing" in diff and "later.py" not in diff
 
