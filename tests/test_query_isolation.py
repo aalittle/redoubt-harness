@@ -25,6 +25,7 @@ from psycopg import sql
 from redoubt.db.bootstrap import APP_ROLE
 from redoubt.db.settings import SUPERUSER
 from redoubt.query_isolation import (
+    MAX_MODEL_ROWS,
     MAX_RESULT_BYTES,
     MAX_ROWS,
     MAX_VALUE_CHARS,
@@ -38,7 +39,7 @@ from redoubt.query_isolation import (
     read_only,
     run_generated_sql,
 )
-from redoubt.tools import ToolError
+from redoubt.tools import ToolError, ToolResult
 
 
 @pytest.fixture
@@ -873,6 +874,20 @@ def test_read_only_gives_an_app_the_rows_and_says_when_some_are_left_out(login: 
     assert result.table.columns == ("one", "two") and result.table.rows == (("1", None),)
     assert not result.truncated
     assert read_only(login, f"select generate_series(1, {MAX_ROWS + 1})").truncated
+
+
+def test_read_only_gives_a_model_the_first_rows_and_a_person_all_of_them(login: ReadLogin) -> None:
+    def ask_for(rows: int) -> ToolResult:
+        return read_only(login, f"select generate_series(1, {rows}) as n")
+
+    whole = ask_for(MAX_MODEL_ROWS)
+    assert len(whole.data["rows"]) == MAX_MODEL_ROWS and "note" not in whole.data
+    for asked, held, said in ((120, 120, "120"), (1000, MAX_ROWS, "more than 500")):
+        result = ask_for(asked)
+        assert result.table is not None
+        assert len(result.table.rows) == held == result.row_count
+        assert result.data["rows"] == [[str(n + 1)] for n in range(MAX_MODEL_ROWS)]
+        assert f"first {MAX_MODEL_ROWS} of {said} rows" in result.data["note"]
 
 
 def test_read_only_runs_as_the_read_role_and_cannot_write(login: ReadLogin) -> None:

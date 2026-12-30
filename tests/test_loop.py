@@ -257,6 +257,30 @@ def test_the_same_tool_failing_twice_stops_the_run(harness: Harness) -> None:
     assert harness.ran.names == ["flaky", "flaky"]
 
 
+def test_a_result_that_is_too_long_is_refused_and_the_model_may_ask_for_less(
+    harness: Harness,
+) -> None:
+    def read(_: ToolContext, args: EchoArgs) -> ToolResult:
+        return ToolResult(data={"rows": ["é" * int(args.text)]})
+
+    harness.tools["echo"] = replace(harness.tools["echo"], handler=read)
+    fits = Limits().max_result_chars - len('{"rows": [""]}')
+    long, short = ("echo", f'{{"text": "{fits + 1}"}}'), ("echo", f'{{"text": "{fits}"}}')
+
+    result, provider = harness.run(calls(long), calls(short), answer())
+    assert result.stop_reason == "answered"
+    refused, taken = (provider.requests[n].messages[-1] for n in (1, 2))
+    assert isinstance(refused, ToolMessage) and isinstance(taken, ToolMessage)
+    assert "Ask for less" in refused.content[0].document.data["error"]
+    assert taken.content[0].document.data == {"rows": ["é" * fits]}
+    assert [event.what for event in harness.of_type(Blocked)] == ["limit"]
+    assert [event.ok for event in harness.of_type(ToolResultEvent)] == [False, True]
+
+    result, _ = harness.run(calls(long), calls(long))
+    assert result.stop_reason == "error"
+    assert result.error is not None and "failed twice" in result.error
+
+
 def test_different_tools_failing_once_each_do_not_stop_the_run(harness: Harness) -> None:
     result, _ = harness.run(calls(("flaky", "{}")), calls(("flaky_too", "{}")), answer())
     assert result.stop_reason == "answered"
