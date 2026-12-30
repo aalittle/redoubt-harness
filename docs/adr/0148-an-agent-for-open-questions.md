@@ -1,6 +1,6 @@
 # ADR 0148: An agent for open questions, which picks facts and writes no figure
 
-Status: proposed (#498). Adds to [ADR 0140](0140-a-sample-app-of-its-own.md) and [ADR 0089](0089-the-agent-on-the-page.md).
+Status: proposed (#498). Points 1, 2 and 6 are changed by [ADR 0152](0152-a-model-weighs-what-code-looked-up.md). Adds to [ADR 0140](0140-a-sample-app-of-its-own.md) and [ADR 0089](0089-the-agent-on-the-page.md).
 
 ## Context
 

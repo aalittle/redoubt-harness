@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 
-from home_maintenance.adviser import CANNOT, COSTS, Advice, Study, advise, by_rule
+from home_maintenance.adviser import CANNOT, COSTS, WORK, Advice, Study, advise, by_rule
 from home_maintenance.agent import Answer, fixed_order, look_at, with_agent
 from home_maintenance.costs import Period, add_up
 from home_maintenance.demo import DemoItem, DemoJob, load_house
@@ -247,8 +247,10 @@ class Asked:
     # Any one of them is right. With none, the log can't answer it.
     right: Sequence[Rests] = ()
     rule: bool = False  # it says "cost", or a word like it, and names its period
+    weighs: bool = False  # the log has no answer to look up: the jobs have to be weighed
 
 
+LEAK: Sequence[Rests] = [(WORK, "Water heater", None)]  # a puddle came back, with rust
 ASKED: Sequence[Asked] = (
     Asked("What did the work cost this year?", [(COSTS, "", "this year")], True),
     Asked("How expensive will the maintenance be next year?", [(COSTS, "", "next year")], True),
@@ -261,27 +263,38 @@ ASKED: Sequence[Asked] = (
     Asked("Will the gutters be a big bill for us in 2027?", [(COSTS, "Gutters", "next year")]),
     Asked(
         "Do I need to worry about the water heater?",
-        [("Notes", "Water heater", None), ("Noticed again", "Water heater", None)],
+        [*LEAK, ("Notes", "Water heater", None), ("Noticed again", "Water heater", None)],
     ),
-    Asked("Is the front door all right?", [("Notes", "Front door", None)]),
+    Asked(
+        "Is the front door all right?", [("Notes", "Front door", None), (WORK, "Front door", None)]
+    ),
     Asked("Are we good at keeping up with the furnace?", [("Past work", "Furnace", None)]),
     Asked(
         "Which problem keeps coming back?",
         [("Noticed again", "Water heater", None), ("Notes", "Water heater", None)],
     ),
+    Asked("What is the most important thing to fix next?", LEAK, weighs=True),
+    Asked("If we only do one job this month, which one?", LEAK, weighs=True),
+    Asked("Is anything here an emergency?", LEAK, weighs=True),
+    Asked(
+        "What matters more, the gutters or the front door?", [(WORK, "Gutters", None)], weighs=True
+    ),
+    Asked("Which late job can safely wait?", [(WORK, "Front door", None)], weighs=True),
     Asked("What would a new roof cost?"),
     Asked("Is our house worth more than the neighbour's?"),
     Asked("Which plumber should I call?"),
 )
-KINDS_ASKED = ("a rule can read", "a rule can't read", "the log can't answer")
+KINDS_ASKED = ("a rule can read", "a rule can't read", "need weighing", "the log can't answer")
 
 
-def answered(asked: Asked, advice: Advice | None) -> bool:
+def answered(asked: Asked, advice: Advice) -> bool:
     """Judged by what the person reads first. To decline is right if the log can't answer."""
-    if advice is None or advice.study.cannot:
-        return not asked.right and (advice is None or not advice.unfinished)
     if advice.unfinished:
         return False
+    if advice.study.cannot or not advice.study.ended:
+        return not asked.right
+    if advice.study.picked:
+        return (WORK, advice.study.picked[0].item, None) in asked.right
     first = advice.study.facts[0]
     return any(
         first.check == check
@@ -292,14 +305,16 @@ def answered(asked: Asked, advice: Advice | None) -> bool:
 
 
 def _kind(asked: Asked) -> str:
-    return KINDS_ASKED[2] if not asked.right else KINDS_ASKED[0 if asked.rule else 1]
+    if not asked.right:
+        return KINDS_ASKED[3]
+    return KINDS_ASKED[2 if asked.weighs else 0 if asked.rule else 1]
 
 
 def measure_questions(run: EvalRun) -> Sequence[Score]:
     """Whether the agent rests its answer on the right fact, beside the rule about costs."""
     pack = next(pack for pack in run.packs if pack.evals and "house_questions" in pack.evals)
     assert pack.build is not None
-    judged: dict[str, list[tuple[Asked, Advice | None]]] = {"rule": []}
+    judged: dict[str, list[tuple[Asked, Advice]]] = {"rule": []}
     with run.database() as settings, settings.connect(APP_ROLE, autocommit=True) as conn:
         load_house(conn, TODAY)
         lift_budgets(conn)
@@ -336,7 +351,7 @@ def measure_questions(run: EvalRun) -> Sequence[Score]:
     ]
 
 
-def _asked_score(who: str, some: Sequence[tuple[Asked, Advice | None]], kind: str) -> Score:
+def _asked_score(who: str, some: Sequence[tuple[Asked, Advice]], kind: str) -> Score:
     wrong = [(one, advice) for one, advice in some if not answered(one, advice)]
     return Score(
         "house_questions",
@@ -346,9 +361,10 @@ def _asked_score(who: str, some: Sequence[tuple[Asked, Advice | None]], kind: st
     )
 
 
-def _rests(advice: Advice | None) -> str:
-    if advice is None:
+def _rests(advice: Advice) -> str:
+    if advice.study.listed:
         return "no answer"
     if advice.unfinished or advice.study.cannot:
         return advice.unfinished or CANNOT
-    return ". ".join(one.said for one in advice.study.facts)
+    study = advice.study
+    return ". ".join([*(job.title for job in study.picked), *(one.said for one in study.facts)])

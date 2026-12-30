@@ -45,7 +45,7 @@ No outside firm has reviewed the security. To report a problem, see [SECURITY.md
 
 A harness does nothing by itself, so a small app comes with it. [Redoubt Home](examples/home_maintenance/README.md) is about looking after a house. It keeps a log of three things: what is in the house, what work was done and when, and what people noticed, such as "Small puddle on the floor beside it."
 
-Its main agent has one task: **decide what should be fixed first.** It reads the log, checks what is late and what people noticed, and picks one job. Then it proposes a reminder for it. It can't save that reminder. Only you can, by approving it. With a local model, a second agent answers open questions, such as "How expensive will the maintenance be this year?"
+Its main agent has one task: **decide what should be fixed first.** It reads the log, checks what is late and what people noticed, and picks one job. Then it proposes a reminder for it. It can't save that reminder. Only you can, by approving it. With a local model, a second agent answers open questions, such as "What is the most important thing to fix next?" Code looks up the facts, and the model weighs them.
 
 A house log is easy to follow. An agent that works on bank or health records would have the same limits.
 
@@ -76,7 +76,8 @@ On the page:
 1. **Ask the agent.** Press **Find out** under "What should be fixed first in this house?" Without a model, code runs the same checks in a fixed order, and the page says so. It picks the water heater.
 2. **See why.** Somebody noticed a puddle beside it, twice. Press **See the details** under a reason to read the notes and dates behind it.
 3. **Decide.** The reminder it proposed waits in **To do**. Approve it or reject it. Nothing is saved until you approve.
-4. **Add to the log.** Press **Add to the log** and type something you noticed. That waits for your approval too, and then the agent can read it.
+4. **Ask your own question.** "What is late?" is answered at once by a rule. "What is the most important thing to fix next?" takes a model to weigh it. Without one, the page says so and lists the facts.
+5. **Add to the log.** Press **Add to the log** and type something you noticed. That waits for your approval too, and then the agent can read it.
 
 Ctrl-C stops it. Running it again is safe: the made-up house is loaded once, and what you added stays. If port 8321 is taken, add `--port 8400`.
 
@@ -104,7 +105,7 @@ After that, nothing needs the network. Models are kept in `~/.redoubt/models/`. 
 
 [docs/evals.md](docs/evals.md) has every number. All of it is on made-up data:
 
-- **The agents of Redoubt Home are not scored yet.** Without a model, a fixed order of checks finds the right job in 8 of 17 made-up houses. A rule answers 4 of the 10 open questions that the log can answer, and says it can't answer the other 6.
+- **The agents of Redoubt Home have few scores.** With Gemma 4 E4B, the agent for open questions got 16 of 18 right, on questions that were also used to improve it. Without a model, a rule answers 4 of the 15 that the log can answer, and says it can't answer the others. The agent that decides what to fix first has no score yet. Without a model, a fixed order of checks finds the right job in 8 of 17 made-up houses.
 - **The sandbox, the database role and the approvals each have tests that attack them.**
 
 ## Status

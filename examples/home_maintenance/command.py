@@ -117,18 +117,21 @@ def _ask(conn: Connection, args: argparse.Namespace) -> int:
         else:
             advice = tried
     advice = advice or by_rule(args.question, study(), caller, root, instead_of=tried)
-    if advice is None:
-        print("error: without the agent, this only answers what the work costs", file=sys.stderr)
-        return 1
     for line in advised(advice):
         print(one_line(line))
-    return 0
+    return 0 if advice.study.ended else 2
 
 
 def advised(advice: Advice) -> list[str]:
     """What a person reads. Code wrote all of it, but for the sentence that says it is not."""
     study = advice.study
     said = [CANNOT] if study.cannot else []
+    if not study.ended:
+        said.append("No model weighed this, so there is no answer. The facts, the most late first:")
+        said += [f"  {job.title}. {study.about(job)}" for job in study.listed]
+        said += [f"  {note.item}, {day(note.on)}: {note.said}" for note in study.notes]
+    for job in study.picked:
+        said += [job.title, f"  {study.about(job)}"]
     for one in study.facts:
         said += [one.said, *(f"  {row}" for row in one.rows)]
     if study.why:

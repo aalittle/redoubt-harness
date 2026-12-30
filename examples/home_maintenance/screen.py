@@ -9,7 +9,7 @@ from pathlib import Path
 from home_maintenance.adviser import CANNOT, Advice, Study, advise, by_rule
 from home_maintenance.agent import QUESTION, Answer, fixed_order, look_at, nothing, with_agent
 from home_maintenance.asking import HouseReader
-from home_maintenance.house import JOBS, NOTICED, WORK, House, Look, day, dollars
+from home_maintenance.house import JOBS, NOTICED, WORK, House, Job, Look, day, dollars
 from home_maintenance.log import DONE, NOTE, NoteForm, WorkForm, note_fields, work_fields
 from home_maintenance.reminders import Connection
 from redoubt.app import (
@@ -25,6 +25,7 @@ from redoubt.app.screens import (
     Adding,
     Answers,
     Cause,
+    ColumnName,
     Fact,
     Found,
     Inquiry,
@@ -47,11 +48,21 @@ ADD = "add"
 NO_MODEL = "There is no model to ask on this computer, so the checks ran in a fixed order."
 OPEN = "ask:"  # before a question in the person's own words
 LONGEST_PICK = 300
+MATTERS = "What is the most important thing to fix next?"
 YEAR = "How expensive will the maintenance be next year?"
-WITHOUT_MODEL = (
-    "Without it you can ask what the work costs, what is late, what is due, when something was"
-    " last done, or what was noticed"
-)
+GET_MODEL = "Settings says how to get one"
+# What an answer's columns are called on the page.
+COLUMNS = {
+    "item": ColumnName("Item"),
+    "job": ColumnName("Work"),
+    "last_done": ColumnName("Last done"),
+    "how_often": ColumnName("How often"),
+    "when_due": ColumnName("When"),
+    "done_on": ColumnName("Done on"),
+    "cost": ColumnName("Cost", "$"),
+    "noticed_on": ColumnName("Noticed on"),
+    "said": ColumnName("Note"),
+}
 LATELY = 6  # the newest times that work was done
 Run = Callable[[str], ToolResult]
 
@@ -206,7 +217,7 @@ class HouseInquirer:
     title = "Home agent"
     about = (
         "Finds what to fix first in the house, and proposes a reminder that you approve or not."
-        " It also answers open questions, such as what the work will cost."
+        " It also answers open questions, such as what matters most or what the work will cost."
     )
     suite = "house"
     checks = (
@@ -291,10 +302,10 @@ class HouseInquirer:
                 one = Study(House.read(self._run, self._today()))
             except ToolError as error:
                 raise SurfaceError(str(error)) from None
-            one.tell = lambda: on.tell(_steps(one, chosen))
+            one.tell = lambda: on.tell(_steps(one, chosen, one.given))
             return one
 
-        tried, why = None, "There is no model to ask on this computer"
+        tried, why = None, f"There is no model to ask on this computer. {GET_MODEL}"
         if on.provider is not None:
             tried = advise(
                 question,
@@ -313,8 +324,8 @@ class HouseInquirer:
                 return None
             why = f"The agent did not finish: {tried.unfinished}"
         advice = by_rule(question, study(False), on.caller, on.root, instead_of=tried)
-        if advice is None:
-            raise SurfaceError(f"{why}. {WITHOUT_MODEL}")
+        if not advice.study.ended:
+            return _unweighed(advice, f"{why}.", tried)
         return _advised(advice, f"{why}. A rule read the question.", tried)
 
     def suggests(self, pick: str) -> Sequence[str]:
@@ -337,10 +348,13 @@ class HouseInquirer:
         raise SurfaceError("this sample app answers no follow-up questions. Try the Ask page")
 
 
-def _steps(look: Look, chosen: bool) -> list[LookedAt]:
+def _steps(look: Look, chosen: bool, given: int = 0) -> list[LookedAt]:
+    """`given`: how many of them code did before the agent chose any."""
     return [
-        LookedAt(f"{one.check}: {one.item}" if one.item else one.check, one.said, chosen)
-        for one in look.findings
+        LookedAt(
+            f"{one.check}: {one.item}" if one.item else one.check, one.said, chosen and at >= given
+        )
+        for at, one in enumerate(look.findings)
     ]
 
 
@@ -375,12 +389,63 @@ def _found(answer: Answer, note: str = "", tried: Answer | None = None) -> Found
     )
 
 
+def _line(study: Study, job: Job) -> Cause:
+    """One job as a line, with how late it is where an amount would be."""
+    return Cause(f"{job.title}. If it waits: {job.risk}.", Decimal(0), job.when(study.house.today))
+
+
+def _unweighed(advice: Advice, note: str, tried: Advice | None) -> Found:
+    """The facts, and no answer. The most late comes first, which is not what matters most."""
+    study, none = advice.study, Decimal(0)
+    headline = (
+        "This needs a model to weigh it, and none is on"
+        if tried is None
+        else "The model gave no answer, so nothing weighed this"
+    )
+    return Found(
+        advice.run_id,
+        headline,
+        [
+            *(_line(study, job) for job in study.listed),
+            *(Cause(f"{one.item}: {one.said}", none, day(one.on)) for one in study.notes),
+        ],
+        Cause("Not in this list: which of these matters most", none, ""),
+        [],
+        False,
+        "Code listed what the house log says, the most late first. It chose nothing.",
+        note,
+        tried=None if tried is None else tried.run_id,
+        summary="These are the facts that a model would weigh.",
+    )
+
+
+def _left(study: Study) -> Cause:
+    """What the answer does not cover. It is never an empty heading."""
+    house, rows = study.house, study.left_out()
+    said = "Not in this answer" if rows else "These facts left nothing out"
+    if study.picked:
+        late = [
+            f"{job.title}, {job.when(house.today)}"
+            for job in house.due()
+            if job not in study.picked and house.lateness(job) > 0
+        ]
+        if not rows:
+            said = "Late, and not chosen" if late else "No other job is late"
+        rows += late
+    return Cause(said, Decimal(0), "", rows=rows)
+
+
 def _advised(advice: Advice, note: str = "", tried: Advice | None = None) -> Found:
     """Every fact and amount is from code. The model's one sentence is marked as its own."""
     study, none = advice.study, Decimal(0)
     causes, sums = list[Cause](), list[tuple[str, str]]()
     headline = CANNOT
-    if not study.cannot:
+    if study.picked:
+        headline = study.picked[0].title
+        causes = [Cause(study.about(study.picked[0]), none, "")]
+        causes += [_line(study, job) for job in study.picked[1:]]
+        causes += [Cause(one.said, none, "", rows=one.rows) for one in study.facts]
+    elif not study.cannot:
         first = study.facts[0]
         headline = first.said
         causes = [Cause(what, amount, dollars(amount)) for what, amount in first.parts]
@@ -394,7 +459,7 @@ def _advised(advice: Advice, note: str = "", tried: Advice | None = None) -> Fou
         advice.run_id,
         headline,
         causes,
-        Cause("Not in this answer", none, "", rows=study.left_out()),
+        _left(study),
         sums,
         advice.by_agent,
         "Code looked up every fact and added up every amount, from the house log.",
@@ -412,11 +477,18 @@ def build_surface(run: Run, today: Callable[[], date], reader: HouseReader) -> P
         forms=[NoteForm(today), WorkForm(today)],
         inquirer=HouseInquirer(run, today, reader),
         follow_ups=False,
+        columns=COLUMNS,
         wording=Wording(
             example="What is late?",
             guarded="reminder",
             ask="Ask about the house",
             guess="In its own words. Code did not check it.",
-            examples=(QUESTION, YEAR, "When was the furnace last done?", "What was noticed?"),
+            examples=(
+                QUESTION,
+                MATTERS,
+                YEAR,
+                "When was the furnace last done?",
+                "What was noticed?",
+            ),
         ),
     )
