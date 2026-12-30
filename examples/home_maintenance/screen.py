@@ -484,7 +484,7 @@ def _unweighed(advice: Advice, note: str, tried: Advice | None) -> Found:
         Cause("Not in this list: which of these matters most", none, ""),
         [],
         False,
-        "Code listed what the house log says, the most late first. It chose nothing.",
+        "Code listed what the house log says, late jobs first. It chose nothing.",
         note,
         tried=None if tried is None else tried.run_id,
         summary="These are the facts that a model would weigh.",

@@ -127,7 +127,7 @@ def advised(advice: Advice) -> list[str]:
     study = advice.study
     said = [CANNOT] if study.cannot else []
     if not study.ended:
-        said.append("No model weighed this, so there is no answer. The facts, the most late first:")
+        said.append("No model weighed this, so there is no answer. The facts, late jobs first:")
         said += [f"  {one.title}. {one.about(study.house.today)}" for one in study.listed]
         said += [f"  {note.item}, {day(note.on)}: {note.said}" for note in study.notes]
     for job in study.picked:
