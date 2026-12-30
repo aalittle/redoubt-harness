@@ -89,7 +89,7 @@ class TodoScreen:
                 "Coming up",
                 [self._suggest(job, today) for job in soon],
                 state,
-                "No other work is due in the next month.",
+                "No other work without a reminder is due in the next month.",
             )
         )
         return ScreenView("Late work", "", blocks, behind=[_times(job) for job in waiting])

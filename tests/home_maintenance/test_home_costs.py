@@ -148,6 +148,19 @@ def test_to_do_lists_what_comes_up_and_does_not_count_it(web: World, owner: Brow
     assert "comes up" not in owner.http.get("/api/needs").text
 
 
+def test_an_empty_list_says_that_work_with_a_reminder_is_not_in_it(
+    web: World, owner: Browser, home: Home
+) -> None:
+    """The jobs are still due. A reminder for each is only why they are not listed."""
+    home.conn.execute(
+        "insert into reminder (id, job_id, remind_on, made_at)"
+        " select gen_random_uuid(), id, '2026-11-30', now() from job"
+    )
+    (coming,) = blocks(view(owner, "to_do"), "suggestions")
+    assert coming["items"] == []
+    assert coming["none"] == "No other work without a reminder is due in the next month."
+
+
 def test_a_question_about_another_job_is_refused(web: World, owner: Browser) -> None:
     for id in ("times-999", "times-1; select 1", "else"):
         assert owner.http.get(f"/api/screens/to_do/{id}").status_code == 404
