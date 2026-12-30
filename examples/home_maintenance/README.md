@@ -31,10 +31,12 @@ Each waits in **To do** until you approve it. After that, **Find out** counts it
 
 ## Ask an open question
 
-Ask "How expensive will the maintenance be this year?" on the page, under **Ask**.
+Ask "What is the most important thing to fix next?" or "How expensive will the maintenance be this year?" on the page, under **Ask**.
 
-- **With a model,** an agent chooses which facts to look up, such as the costs of a year or the notes about the furnace. It says in one sentence why they answer the question. That sentence is marked as its own. Code refuses it if it finds a figure in it.
-- **With no model,** a rule answers questions about what the work costs. For any other open question the page says what it can answer.
+- **With a model,** an agent gets every job and every note, and can look up more, such as the costs of a year. It weighs them, and answers with a job or with the facts. It says in one sentence why they answer the question. That sentence is marked as its own. Code refuses it if it finds a figure in it.
+- **With no model,** a rule answers questions about what the work costs. For any other open question the page lists the facts, and says that nothing weighed them.
+
+A plain question, such as "What is late?", is answered at once by a rule, with or without a model. A rule answers only if it knows every word of the question.
 
 Code adds up every amount. The answer lists each job behind it, and what is not in it, such as work with no cost in the log and repairs that nobody planned.
 
@@ -54,7 +56,7 @@ A house that you loaded before this was added has no costs in it. They come in a
 | `costs.py` | What the work cost, and what the work ahead will come to. |
 | `adviser.py` | The agent for open questions, and the rule that answers without a model. |
 | `asking.py` | Questions such as "What is late?", read by rules. |
-| `score.py` | 17 made-up houses and 13 questions with a known answer, to measure the agents. |
+| `score.py` | 17 made-up houses and 18 questions with a known answer, to measure the agents. |
 | `command.py` | `redoubt house load`, `house first` and `house ask`. |
 | `pack.py` | All of the above, handed to the harness. |
 | `pyproject.toml` | How Redoubt finds the app. |

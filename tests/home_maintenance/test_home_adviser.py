@@ -193,11 +193,10 @@ def test_the_agent_answers_with_a_job_and_code_writes_its_facts(web: World, home
     found = ask(
         web,
         MATTERS,
-        calls(("read_notes", '{"item": "Water heater"}')),
         calls(
             (
                 "answer",
-                f'{{"jobs": ["J{tank}", "J1"], "facts": ["F1"], "why": "A leak can do damage."}}',
+                f'{{"jobs": ["J{tank}", "J1"], "facts": ["F2"], "why": "A leak can do damage."}}',
             )
         ),
     )["found"]
@@ -225,10 +224,12 @@ def test_the_agent_picks_the_facts_and_code_writes_every_figure(web: World, home
     shown = ask(
         web,
         "How much should we put aside?",
-        calls(("add_up_costs", '{"period": "next year"}'), ("read_notes", '{"item": "Furnace"}')),
-        calls(("answer", '{"facts": ["F1"], "why": "Most of it is the furnace."}')),
+        calls(("add_up_costs", '{"period": "next year"}'), ("past_work", '{"item": "Furnace"}')),
+        calls(("answer", '{"facts": ["F5"], "why": "Most of it is the furnace."}')),
     )
     found = shown["found"]
+    # The four that code looked up before the agent began are not marked as its choice.
+    assert [step["chosen"] for step in shown["steps"]] == [False] * 4 + [True] * 2
     assert found["by_agent"] and found["headline"].startswith("Work in 2027 will come to about $")
     *facts, own = found["causes"]
     assert own["said"] == "Most of it is the furnace." and own["guess"]
@@ -253,7 +254,7 @@ def test_a_figure_of_the_models_never_reaches_the_person(web: World, why: str) -
     [
         ("answer", '{"facts": ["The furnace will cost $9,999 in March"], "why": "Because."}'),
         ("answer", '{"facts": ["F1"], "why": "Because.", "it costs $9,999": "x"}'),
-        ("read_notes", '{"item": "a furnace of $9,999"}'),
+        ("past_work", '{"item": "a furnace of $9,999"}'),
         ("costs_9,999", "{}"),
     ],
 )
@@ -278,7 +279,6 @@ def test_a_note_reaches_the_model_only_as_data(web: World, home: Home) -> None:
         (TODAY, planted),
     )
     provider = FakeProvider(
-        calls(("read_notes", '{"item": "Furnace"}')),
         calls(("answer", '{"facts": ["F1"], "why": "It is what people wrote."}')),
     )
     study = Study(home.look().house)
@@ -335,6 +335,12 @@ def test_what_the_log_cannot_answer_is_said(web: World) -> None:
 def test_a_sentence_with_a_figure_is_refused(said: str) -> None:
     with pytest.raises(ToolError):
         _own_words(said)
+
+
+def test_an_id_in_the_sentence_is_named_so_that_the_model_can_take_it_out() -> None:
+    """Told only that figures are refused, Gemma sent the same sentence again."""
+    with pytest.raises(ToolError, match="take the id F5 out"):
+        _own_words("The total is found in F5.")
 
 
 def test_a_fact_that_was_not_looked_up_cannot_be_the_answer(home: Home) -> None:
@@ -417,7 +423,7 @@ def test_an_agent_that_is_right_or_wrong_is_scored_so(home: Home, packs: list[Pa
     """Always the same answer, which is right for two questions of the eighteen."""
     script = [
         calls(("add_up_costs", '{"period": "next year"}')),
-        calls(("answer", '{"facts": ["F1"], "why": "It adds up the work."}')),
+        calls(("answer", '{"facts": ["F5"], "why": "It adds up the work."}')),
     ]
     run = EvalRun(home.settings, packs, home.root, FakeProvider(*script * len(ASKED)))
     scores = {score.measures: score.result for score in measure_questions(run)}

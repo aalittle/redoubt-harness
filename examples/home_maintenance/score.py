@@ -263,9 +263,11 @@ ASKED: Sequence[Asked] = (
     Asked("Will the gutters be a big bill for us in 2027?", [(COSTS, "Gutters", "next year")]),
     Asked(
         "Do I need to worry about the water heater?",
-        [("Notes", "Water heater", None), ("Noticed again", "Water heater", None)],
+        [*LEAK, ("Notes", "Water heater", None), ("Noticed again", "Water heater", None)],
     ),
-    Asked("Is the front door all right?", [("Notes", "Front door", None)]),
+    Asked(
+        "Is the front door all right?", [("Notes", "Front door", None), (WORK, "Front door", None)]
+    ),
     Asked("Are we good at keeping up with the furnace?", [("Past work", "Furnace", None)]),
     Asked(
         "Which problem keeps coming back?",
