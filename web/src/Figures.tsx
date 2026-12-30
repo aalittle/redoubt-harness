@@ -1073,7 +1073,15 @@ export function Looks({
   onReview: () => void;
 }) {
   const ask = useAsk();
-  const { busy, note, act } = useAction();
+  const { busy, note, act, clear } = useAction();
+  // Once one of them is decided, also right below, it is no longer true that nothing has changed.
+  const waits = block.items.filter(({ form, values }) => asked.has(pressed(form, values))).length;
+  const waited = useRef(waits);
+  useEffect(() => {
+    if (waits < waited.current) clear();
+    waited.current = waits;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waits]);
   const meant = useMeant(block.items.map(({ form, values }) => pressed(form, values)).join(" "));
   return (
     <section>

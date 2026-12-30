@@ -14,7 +14,7 @@ function Column({ step, top }: { step: Step; top: number }) {
     <>
       <span className="over">{step.over}</span>
       {step.above > 0 && <i className="above" style={{ height: height(step.above) }} />}
-      <i className={step.unfinished ? "so-far" : undefined} style={{ height: height(step.size) }} />
+      {step.size > 0 && <i className={step.unfinished ? "so-far" : undefined} style={{ height: height(step.size) }} />}
     </>
   );
 }
@@ -29,6 +29,7 @@ export function Past({ block, onGo }: { block: Of<"past">; onGo?: (to: Opens) =>
   const kept = block.steps.some((step) => step.above_value !== "");
   return (
     <section className="past">
+      <h3>{block.label}</h3>
       <ol aria-label={block.label}>
         {block.steps.map((step) => {
           const { opens } = step;

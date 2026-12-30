@@ -4,18 +4,20 @@ Status: proposed (#34). It replaces [ADR 0130](0130-both-plans-are-kept.md), and
 
 ## Context
 
-An app describes its screens with blocks, and the page draws them ([ADR 0028](0028-packs-describe-screens.md)). There were 34 kinds. The sample app and the guide use 4. Many of the others were made for one app about money, which is not in this repository. A reader has to go through all of them to learn what the harness is, and nothing here shows most of them working.
+An app describes its screens with blocks, and the page draws them ([ADR 0028](0028-packs-describe-screens.md)). There were 34 kinds. The sample app and the guide used 4. Many of the others were made for one app about money, which is not in this repository. A reader has to go through all of them to learn what the harness is, and nothing here shows most of them working.
 
 ## Decision
 
 1. **A kind of block stays if apps on different subjects could want it, and something in this repository shows it.** A kind made for one subject goes, with its class, its part of the page, its styles, its tests and its text in [page.md](../page.md).
 2. **`Planning` and `Balance` go first.** One was a yearly plan with goals. The other was two lists of what someone owns and owes, typed once a year. Each had its own sums and its own words about money in the page's code.
 3. **What only they used goes too:** keeping what was typed when someone else saves first, and `GET /api/proposals/{id}`, which said who that was.
-4. **`Flow`, `Swings`, `Findings`, `Invite` and `Prompts` go second.** They were the parts of a yearly review of money: an amount dividing into parts, what went up and down, what stood out, the way into the review, and questions to talk about at its end. `Steps` and `Columns` stay, because a screen gone through in order and columns on one scale say nothing about a subject.
+4. **`Flow`, `Swings`, `Findings`, `Invite` and `Prompts` go second.** They were the parts of a yearly review of money: an amount dividing into parts, what went up and down, what stood out, the way into the review, and questions to talk about at its end. `Steps` and `Columns` stayed then, because a screen gone through in order and columns on one scale say nothing about a subject. They found no use here (point 8).
 5. **`Buildup`, `Beside`, `StandsOut`, `NamedThings` and `Merging` go third, and `Suggestions` stays.** The first compared a month's spending so far with earlier months. The second set each part of one total beside another. The third listed amounts that stood out. The fourth held what someone gave a name to, such as a trip, with what it cost. The fifth put many categories into fewer. `Suggestions` lists what is worth doing next, which any app could want, and To do shows new files in a watched folder in the same list.
 6. **What only that group used goes too:** keeping what was typed while a person looks elsewhere (ADR 0107), because a list of merges was the last thing that needed it. So do `TakesBack` and `GET /api/forms/{name}/last`, which found the newest merge to undo. An Undo after a change that was just saved works as before.
-7. **Each group that goes raises the version of the interface for apps.** The first made it 5 and the harness 0.5. The second made them 6 and 0.6, and the third 7 and 0.7. An app made for an earlier version is refused when Redoubt starts, with a message that names both versions.
-8. **An app that uses a removed kind stays on the last version that had it.** For `Planning` and `Balance` that is 0.4, for the second group 0.5, and for the third 0.6. It can't bring its own part of the page.
+7. **Five of the 18 that nothing used get a use in Redoubt Home, and stay.** `Figure`, `Past` and `Filters` make its Costs page: what was paid, by month, for the house or for one thing in it. `Notices` and `Suggestions` are its part of To do: late work to settle, and work that comes up. An app about almost any subject has numbers, a course over time, a way to narrow them, and things to do.
+8. **The other 13 go last.** Some are a second way to do what a kept one does: `Series`, `Lines` and `Columns` beside `Past`, `Differences` beside `Listing`, `Choice` beside `Filters`, `Asking` beside `Notices`. The rest are a table to edit many rows in, and typing that fills in lists (`Sheet`, `Opened`, `Check`, `Typing`, `Sentence`), a screen in steps (`Steps`), and a link to a queue (`QueueLink`). They are large, and Redoubt Home has no work for them. An invented use would teach a reader nothing. Any of them can come back from the history, once an app here needs it.
+9. **Each group that goes raises the version of the interface for apps.** The first made it 5 and the harness 0.5. The second made them 6 and 0.6, and the third 7 and 0.7. An app made for an earlier version is refused when Redoubt starts, with a message that names both versions.
+10. **An app that uses a removed kind stays on the last version that had it.** For `Planning` and `Balance` that is 0.4, for the second group 0.5, and for the third 0.6. It can't bring its own part of the page.
 
 ## The kinds
 
@@ -27,23 +29,23 @@ An app describes its screens with blocks, and the page draws them ([ADR 0028](00
 | `Paragraph` | Sample app, tests | Stays: a sentence whose numbers name their question |
 | `Adding` | Sample app, guide | Stays: a form to add one thing |
 | `Inquiry` | Sample app | Stays: it offers what the app's agent can look into |
-| `Figure` | Tests | Stays: one number and the rows behind it. Needs a use |
-| `Series` | Tests | Stays: a chart over time. Needs a use |
-| `Lines` | Tests | Stays: a small chart for each thing. Needs a use |
-| `Past` | Nothing | Stays: one thing over time, where each step opens. Needs a use |
-| `Columns` | Nothing | Stays: columns on one scale. Needs a use |
-| `Differences` | Tests | Stays: what made two amounts differ. Needs a use |
-| `Sheet` | Tests | Stays: rows that can be changed. Needs a use |
-| `Opened` | Tests | Stays: one row beside its list. Needs a use |
-| `Filters` | Tests | Stays: it narrows what a screen shows. Needs a use |
-| `Choice` | Tests | Stays: a closer look at one thing from a list. Needs a use |
-| `Sentence` | Nothing | Stays: a question with words that can be changed. Needs a use |
-| `Typing` | Nothing | Stays: one field that finds and changes. Needs a use |
-| `Check` | Nothing | Stays: a change to look over before it is saved. Needs a use |
-| `Notices` | Tests | Stays: questions from fixed checks. Needs a use |
-| `Asking` | Nothing | Stays: a question only a person can answer. Needs a use |
-| `QueueLink` | Tests | Stays: the way to what waits in To do. Needs a use |
-| `Steps` | Nothing | Stays: a screen gone through in order. Needs a use |
+| `Figure` | Sample app, tests | Stays: one number and the rows behind it |
+| `Series` | Tests | Goes next |
+| `Lines` | Tests | Goes next |
+| `Past` | Sample app | Stays: one thing over time, a column for each step |
+| `Columns` | Nothing | Goes next |
+| `Differences` | Tests | Goes next |
+| `Sheet` | Tests | Goes next |
+| `Opened` | Tests | Goes next |
+| `Filters` | Sample app, tests | Stays: it narrows what a screen shows |
+| `Choice` | Tests | Goes next |
+| `Sentence` | Nothing | Goes next |
+| `Typing` | Nothing | Goes next |
+| `Check` | Nothing | Goes next |
+| `Notices` | Sample app, tests | Stays: questions from fixed checks |
+| `Asking` | Nothing | Goes next |
+| `QueueLink` | Tests | Goes next |
+| `Steps` | Nothing | Goes next |
 | `Invite` | Nothing | Removed in 0.6 |
 | `Prompts` | Nothing | Removed in 0.6 |
 | `Buildup` | Tests | Removed in 0.7 |
@@ -54,11 +56,11 @@ An app describes its screens with blocks, and the page draws them ([ADR 0028](00
 | `Findings` | Nothing | Removed in 0.6 |
 | `NamedThings` | Nothing | Removed in 0.7 |
 | `Merging` | Nothing | Removed in 0.7 |
-| `Suggestions` | Nothing | Stays: what is worth doing next. Needs a use |
+| `Suggestions` | Sample app | Stays: what is worth doing next |
 | `Planning` | Nothing | Removed in 0.5 |
 | `Balance` | Nothing | Removed in 0.5 |
 
-"Needs a use" is work that #34 still has to do: the sample app or the guide shows the kind, or it goes.
+"Goes next" is the last part of #34, in a pull request of its own.
 
 ## Rejected
 
