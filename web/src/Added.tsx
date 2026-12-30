@@ -93,12 +93,10 @@ export function Added({
   const out = useSaving(
     added.undo,
     wrong,
-    () => undefined, // To do counts it by itself
     () => {
       onChanged();
       onOut(rows === 1 ? "it is" : `${all} are`);
     },
-    () => undefined,
     onChanged,
     { kept: "Nothing was taken out.", saved: "" },
   );

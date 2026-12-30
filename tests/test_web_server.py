@@ -561,7 +561,6 @@ def test_reading_needs_a_chosen_member(world: World, owner: Browser) -> None:
         "/api/model",
         "/api/queue",
         "/api/proposals",
-        f"/api/proposals/{uuid4()}",
         "/api/runs",
         f"/api/runs/{uuid4()}",
     ):
@@ -583,24 +582,6 @@ def test_a_switch_an_import_and_a_rejection_are_traced(world: World, owner: Brow
     owner.become(str(world.owner()))
     assert owner.post("/api/queue/reject", {"ids": [str(uuid4())]}).json() == {"rejected": 0}
     assert f"{world.owner()} rejected 0 crops" in traces()
-
-
-def test_who_decided_a_change_is_told_to_those_who_may_see_it(world: World, owner: Browser) -> None:
-    """For a page that finds something newer than what a person typed on."""
-    proposal = add_crop(world, owner)
-    path = f"/api/proposals/{proposal}"
-    assert owner.http.get(path).status_code == 404  # nobody decided it yet
-    owner.post(f"{path}/approve")
-    found = owner.http.get(path).json()
-    name = world.value(
-        "select u.display_name from app_user u join membership m on m.user_id = u.id"
-        " join approval a on a.decided_by = m.id"
-    )
-    assert found["by"] == name and found["mine"] is True
-    assert datetime.fromisoformat(found["at"]).tzinfo is not None
-    owner.become(world.add_viewer())
-    assert owner.http.get(path).json() == {**found, "mine": False}
-    assert owner.http.get(f"/api/proposals/{uuid4()}").status_code == 404
 
 
 def test_a_busy_household_does_not_hide_a_members_runs(
@@ -948,7 +929,6 @@ def test_a_private_proposals_trace_is_hidden(world: World, owner: Browser) -> No
         )
     assert owner.post(f"/api/proposals/{proposal}/approve").json()["error"] == "no such proposal"
     assert owner.http.get("/api/proposals").json()["proposals"] == []
-    assert owner.http.get(f"/api/proposals/{proposal}").status_code == 404
     assert owner.http.get(f"/api/runs/{proposal}").status_code == 404
     # Even from a run of the owner's own that names it.
     run_id = uuid4()

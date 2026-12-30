@@ -28,7 +28,6 @@ from redoubt.surface.figures import (
     Series,
 )
 from redoubt.surface.plans import (
-    Balance,
     Beside,
     Columns,
     Findings,
@@ -36,7 +35,6 @@ from redoubt.surface.plans import (
     Inquiry,
     Invite,
     NamedThings,
-    Planning,
     Prompts,
     StandsOut,
     Steps,
@@ -82,8 +80,6 @@ Block = (
     | Prompts
     | Invite
     | NamedThings
-    | Planning
-    | Balance
     | Beside
 )
 
@@ -120,8 +116,6 @@ BLOCK_NAMES: dict[type[Any], str] = {
     Prompts: "prompts",
     Invite: "invite",
     NamedThings: "named_things",
-    Planning: "planning",
-    Balance: "balance",
     Beside: "beside",
 }
 
@@ -271,10 +265,8 @@ def screen_json(view: ScreenView, asked: Sequence[Question]) -> dict[str, Any]:
             named = {block.question, *(row.question for row in block.rows)}
         elif isinstance(block, Differences):
             named = {block.question, *(item.question for item in block.items)}
-        elif isinstance(block, Listing | Beside | Planning):
+        elif isinstance(block, Listing | Beside):
             named = {block.question, *(row.question for row in block.rows if row.question)}
-        elif isinstance(block, Balance):
-            named = {one for one in (block.question, block.past_question) if one}
         elif isinstance(block, Sheet):
             named = {block.question, *(entry.rows for entry in block.entries if entry.rows)}
         elif isinstance(block, NamedThings):

@@ -2,7 +2,7 @@
 
 An app says what is on its page, and the page draws it. The app sends no HTML and no script ([ADR 0028](adr/0028-packs-describe-screens.md)). The blocks are in `src/redoubt/surface/`, and an app imports them from `redoubt.app.screens`. [Build an app](build-an-app.md) uses the first few.
 
-Redoubt Home uses only some of these. The others were made for a larger app, which is not in this repository. The small **i** beside each part leads here.
+Redoubt Home uses only some of these. The others were made for a larger app, which is not in this repository. [ADR 0151](adr/0151-the-page-has-no-parts-for-one-subject.md) lists every kind of block, and which are still to be decided. The small **i** beside each part leads here.
 
 ## The total so far
 
@@ -15,18 +15,6 @@ The total so far, beside earlier ones at the same point. The dashed lines add th
 Each band is as thick as its amount. The list under it has every amount, and the rows behind it.
 
 A `Flow` block. The app gives each amount and the question it came from, so pressing a band opens its rows.
-
-## A plan that people set
-
-You set every amount, and the page only adds up. Nothing is saved until you confirm it.
-
-A `Planning` block. The form it names makes one proposal of every amount.
-
-## What was typed for a year
-
-You type every amount. Redoubt adds them up, looks nothing up, and can't tell whether one is right. Nothing is saved until you confirm it.
-
-A `Balance` block. The app compares two years, and the page only chooses which form of the difference to show.
 
 ## What stands out
 

@@ -1,9 +1,8 @@
-"""Blocks of a screen that compare, suggest and plan."""
+"""Blocks of a screen that compare and suggest."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Literal
 
 from redoubt.surface.figures import Fact, Option, Paragraph, Point, Row
 from redoubt.surface.forms import Act
@@ -226,132 +225,6 @@ class Prompts:
 
     label: str
     items: Sequence[str]
-
-
-@dataclass(frozen=True)
-class PlanRow:
-    """One thing that gets an amount."""
-
-    name: str
-    heading: str
-    before: Decimal | None  # the period before `now`, if there is one to look at
-    now: Decimal
-    starts: Sequence[Decimal]  # one for each of `Planning.starts`
-    chosen: Decimal | None = None  # what a person set, in the plan that is saved
-    question: str | None = None  # what `now` is made of
-
-
-@dataclass(frozen=True)
-class PlanGoal:
-    name: str
-    size: Decimal
-    by: int  # which of `Planning.months`, from 1
-
-
-@dataclass(frozen=True)
-class PlanStart:
-    """Where the amounts come from that nobody set."""
-
-    label: str
-    said: str  # a sentence about it, with no full stop: more can follow
-
-
-@dataclass(frozen=True)
-class PlanWords:
-    """The pack's words around the sums. The page adds the amounts, and says nothing about whether
-    a plan is a good one."""
-
-    title: str  # before what the plan comes to, such as "The plan for 2027 spends"
-    left: str  # after what is left, such as "of the money that comes in"
-    short: str  # after what is missing
-    none: str  # the title before there is a plan
-    ask: str  # under that one: what it can start from
-
-
-@dataclass(frozen=True)
-class Planning:
-    """Amounts for the next period beside those of this one. The person can change each, and the
-    page only adds up. Nothing is sent until they press Save. Then `form` gets all of it, and the
-    page approves its proposal when the person confirms. Two steps can show one plan: `goals` is
-    the one where single amounts are chosen, and the page keeps what was typed between the two."""
-
-    label: str
-    goals: bool
-    periods: tuple[str, str, str]  # what the one before, this one and the next are called
-    thing: str  # what a row is, such as "category"
-    rows: Sequence[PlanRow]
-    starts: Sequence[PlanStart]  # the first one is used, and the last one is nothing at all
-    into: str  # what comes in, against which all of it is held
-    into_next: Decimal
-    total: str  # what the sum of the rows is
-    months: Sequence[str]
-    unit: str  # stands before each amount
-    form: str
-    question: str
-    words: PlanWords
-    whole: str  # the `pick` of the step that has all of the plan, and saves it
-    goal: PlanGoal | None = None
-    was: str = ""  # names the saved plan, and is sent back
-    note: str = ""
-    each: Literal["month", "year"] = "year"  # how amounts are shown and typed. All here are a year
-    into_now: Decimal | None = None  # what came in this period, to draw what was left of it
-    aside: Point | None = None  # what is in this period and in no row
-
-    def __post_init__(self) -> None:
-        if any(len(row.starts) != len(self.starts) for row in self.rows) or not self.starts:
-            raise ValueError("a row of a plan needs an amount for each way to start")
-
-
-@dataclass(frozen=True)
-class Held:
-    """One thing in a `Side`. One with no `size` is only a line to fill in."""
-
-    name: str
-    size: Decimal | None
-    value: str  # its size, as the person reads it
-    before: Decimal | None  # a period ago
-    gap: str = ""  # how much it differs from then, as the person reads it
-    source: str = ""  # one of `Balance.sources`
-    gap_percent: str = ""  # the same as a percent of then, or words where there is none
-
-
-@dataclass(frozen=True)
-class Side:
-    key: str  # what the form gets for it
-    label: str
-    total: str
-    add: str  # the button that adds a line
-    rows: Sequence[Held]
-    before: str = ""  # its total a period ago
-    gap: str = ""
-    gap_percent: str = ""
-
-
-@dataclass(frozen=True)
-class Balance:
-    """Two lists of amounts for one day that people type, such as what they own and what they owe.
-    The page shows what is saved, and a form for all of it. Nothing is sent until they press Save.
-    Then `form` gets `values`, and in `rows` a line for each amount: the key of its side, its name,
-    the amount and its source, with tabs between. The page approves the proposal when the person
-    confirms. A line with no amount is not sent."""
-
-    label: str  # what the amounts are, and of which day
-    prompt: str
-    sides: tuple[Side, Side]
-    before: str  # what a period ago is called, or nothing if there are no amounts from then
-    now: str
-    sources: Sequence[str]  # where an amount can be from
-    unit: str  # stands before each amount
-    action: str  # opens the form
-    save: str
-    form: str
-    values: Mapping[str, str]
-    typed: bool  # there are amounts of that day. Without any, the form is open
-    question: str
-    past: Sequence[Point] = ()  # the first side less the second, each period, oldest first
-    past_label: str = ""
-    past_question: str = ""  # what `past` is made of
-    note: str = ""
 
 
 @dataclass(frozen=True)
