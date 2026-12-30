@@ -173,14 +173,13 @@ def test_the_proof_explains_each_promise_and_each_kind_of_refusal() -> None:
 
 # The figures and steps that an "i" stands beside. What explains a page is in its closed line.
 BESIDE = {
-    *("buildup", "inquiry", "line_year", "model_call", "route"),  # figures
+    *("inquiry", "line_year", "model_call", "route"),  # figures
     *(
         "check",
         "file_layout",
         "folder",
         "follow_up",
         "import",
-        "merging",
         "queue",
         "reading",
     ),  # steps
@@ -253,7 +252,7 @@ def test_the_page_uses_the_links_between_traces() -> None:
 
 def test_each_chart_of_a_letter_has_its_numbers_in_a_table() -> None:
     figures = (ROOT / "web/src/Figures.tsx").read_text()
-    for chart in ("Small", "Growing"):
+    for chart in ("Small",):
         body = figures.split(f"export function {chart}(")[1].split("\n}\n")[0]
         assert "<Numbers" in body, chart
     for file in ("Past", "Lined"):  # the last 12 months: the columns, and the lines in a table

@@ -68,15 +68,6 @@ def test_the_reason_beside_a_button_is_not_drawn_as_the_reasons_of_a_month() -> 
     assert "background" not in sets(".reason")
 
 
-def test_a_page_with_two_columns_is_wide_enough_for_both() -> None:
-    wide = re.search(r"\.paper:is\(\.wide, :has\(([^)]*)\)\)", CSS)
-    assert wide is not None
-    pairs = re.findall(r"\.blocks:has\(> ([^)]*)\) \{ grid-template-columns", CSS)
-    beside = {pair for pair in pairs if pair.startswith((".parted", ".beside", ".lined"))}
-    assert beside == {".beside + .why", ".lined + .stands"}
-    assert beside <= set(wide[1].split(", "))
-
-
 def test_the_figures_of_an_answer_take_the_whole_width() -> None:
     """With automatic margins they were as narrow as their words, and a month's bar 4 px wide."""
     assert "width: 100%" in sets(".answered > .figures")

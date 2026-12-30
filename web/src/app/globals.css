@@ -602,36 +602,12 @@ td.unbroken { white-space: nowrap; }
 .tip { position: absolute; top: calc(100% + 4px); z-index: 1; width: max-content; max-width: 100%; padding: 4px 12px; border: 2px solid var(--ink); border-radius: 8px; background: var(--ground); color: var(--ink); font-size: 15px; line-height: 1.45; font-variant-numeric: tabular-nums; }
 .tip strong { font-weight: 600; }
 .reach[tabindex="-1"]:focus { outline: none; } /* only a press gets here, never the Tab key */
-.drawing .tip p + p::before { content: ""; display: inline-block; width: 20px; margin-right: 8px; border-top: 3px solid var(--ink); vertical-align: middle; }
-.drawing .tip .so-far::before { height: 7px; border: 0; background: var(--act); }
 @media (pointer: coarse) { .plot .tip { top: auto; bottom: calc(100% + 4px); } } /* not under the finger */
-.drawing .tip { top: auto; bottom: calc(100% + 4px); } /* over the key, which it says again, and never over the sentence below */
 .ends { display: flex; justify-content: space-between; gap: 12px; color: var(--quiet); font-size: 13px; font-variant-numeric: tabular-nums; }
 .ends span:last-child { text-align: right; }
-/* One total growing beside earlier ones. Told apart by width and dashes, not by colour alone. */
-.growing > * + * { margin-top: 12px; }
 .key { display: flex; flex-wrap: wrap; gap: 4px 24px; list-style: none; font-size: 15px; }
-.figures .growing > .key { padding: 0; }
 .key li { display: flex; align-items: center; gap: 8px; }
 .key li::before { content: ""; width: 28px; border-top: 3px solid var(--ink); }
-.key .so-far::before { height: 7px; border: 0; background: var(--act); }
-.key .end::before { border-top: 3px dashed var(--act); }
-.key .spread::before { height: 16px; border: 0; background: var(--line); }
-.room { --left: 68px; --right: 72px; padding: 0 var(--right) 0 var(--left); }
-.drawing { position: relative; height: clamp(220px, 28vw, 320px); margin: 24px 0 16px; }
-.drawing svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.drawing polygon { fill: var(--line); opacity: 0.6; }
-.drawing polyline { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.drawing .so-far { stroke: var(--act); stroke-width: 7; }
-.drawing .end { stroke: var(--act); stroke-width: 4; stroke-dasharray: 9 7; }
-.mark { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); color: var(--quiet); font-size: 13px; line-height: 20px; }
-.mark span { position: absolute; right: 100%; margin-right: 8px; font-variant-numeric: tabular-nums; white-space: nowrap; transform: translateY(-50%); }
-.mark.zero { margin-top: -1px; border-top: 3px solid var(--ink); }
-.at { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 3px solid var(--ink); border-radius: 50%; background: var(--ground); }
-/* The high end sits above its line and the low end below, so the two never cover each other. */
-.drawing .ending { position: absolute; left: 100%; margin-left: 8px; font-weight: 600; line-height: 22px; font-variant-numeric: tabular-nums; white-space: nowrap; transform: translateY(-100%); }
-.drawing .ending.low { transform: none; }
-.room input { display: block; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; }
 .lines { padding: 0; list-style: none; }
 .lines > li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .lines button { flex-shrink: 0; }
@@ -726,8 +702,6 @@ h4, h5 { margin: 0; }
 .column > p, .pair > .quiet { font: 15px/1.47 var(--plain); }
 .lead > p { font: 22px/32px var(--words); }
 .aside { gap: 32px; }
-.aside > .chart { padding: 0; border: 0; }
-.aside .drawing { height: 220px; margin-top: 12px; }
 .words > .start { align-self: start; font-family: var(--plain); font-size: 15px; }
 .higher { display: grid; gap: 8px; justify-items: start; font: 15px/1.47 var(--plain); }
 .higher > .link { font-weight: 600; }
@@ -765,7 +739,7 @@ button.part .what { text-decoration: underline; text-decoration-color: var(--qui
 .opened .behind thead th { background: var(--tick); }
 .part .bar { display: flex; }
 .part .bar > .maybe { box-sizing: border-box; border: 2px dashed var(--act); border-left: 0; background: none; }
-/* Each part of a total beside another one. What opens in it has a table too, so these name only the
+/* What a file matched, with a total. What opens in it has a table too, so these name only the
    cells of its own rows. */
 .beside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; justify-items: start; font: 15px/1.47 var(--plain); }
 .beside > table { table-layout: fixed; }
@@ -773,20 +747,13 @@ button.part .what { text-decoration: underline; text-decoration-color: var(--qui
 .beside > table > thead > tr > th { width: 18%; height: 32px; }
 .beside > table > thead > tr > th:first-child { width: 31%; }
 .beside > table > :is(tbody, tfoot) > tr > th { color: var(--ink); font: 400 18px/1.45 var(--words); }
-.beside > table > * > tr > :is(.now, .usual, .gap) { text-align: right; }
-.beside > table > * > tr > .usual { color: var(--quiet); }
-@media (min-width: 701px) { :is(.beside, .lined) > table > tbody > tr > td:is(.now, .usual, .gap, .from, .to) { white-space: nowrap; } } /* an amount is never on two lines */
+.beside > table > * > tr > .now { text-align: right; }
+@media (min-width: 701px) { :is(.beside, .lined) > table > tbody > tr > td:is(.now, .from, .to) { white-space: nowrap; } } /* an amount is never on two lines */
 .beside .now > .link { min-height: 26px; font-variant-numeric: inherit; text-align: right; }
 .beside > .link { min-height: 44px; }
 .beside > table > tfoot > tr > :is(th, td) { border-top: 1px solid var(--ink); border-bottom: 0; color: var(--ink); font-weight: 600; }
 .beside > table > tfoot > tr > th { font-weight: 500; }
-.beside .named { display: none; }
 .beside > table > tbody > .under > td { height: auto; padding: 8px 0 16px; }
-/* From the middle: to the right and filled for more, to the left and open for less. */
-.lean { position: relative; }
-.lean::before { content: ""; position: absolute; top: calc(50% - 8px); left: calc(50% + 12px); height: 16px; border-left: 1px solid var(--quiet); }
-.lean > span { position: absolute; top: calc(50% - 5px); left: calc(50% + 12px); height: 10px; min-width: 1px; border: 1px solid var(--ink); background: var(--ink); }
-.lean > .less { right: calc(50% - 12px); left: auto; background: none; }
 @media (max-width: 700px) {
   .beside > table, .beside > table > :is(tbody, tfoot) { display: block; }
   .beside > table > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -794,17 +761,13 @@ button.part .what { text-decoration: underline; text-decoration-color: var(--qui
   .beside > table > tbody { border-top: 1px solid var(--line); }
   .beside > table > tfoot > tr:not(.under) { border: 0; }
   .beside > table > * > tr:not(.under) > :is(th, td) { padding: 0; border: 0; }
-  .beside > table > * > tr:not(.under) > :is(.usual, .gap) { color: var(--quiet); font-size: 13px; line-height: 18px; }
-  .beside > table > * > tr:not(.under) > .usual { text-align: left; }
-  .beside .named { display: inline; }
-  .beside > table > * > tr > .lean { display: none; }
   .beside > table > tbody > .under, .beside > table > tbody > .under > td { display: block; }
   .beside .now > .link { min-height: 44px; margin: -12px 0; }
 }
 /* The reasons behind a figure, looked for right under it or beside it. */
 .why { display: grid; gap: 16px; justify-items: start; min-width: 0; padding: 24px; border-radius: 4px; background: var(--tick); font: 15px/1.47 var(--plain); overflow-wrap: anywhere; }
 .why > * { min-width: 0; }
-.why > h2, .figures > .blocks > .beside > h2 { font: 500 22px/32px var(--words); letter-spacing: 0; }
+.why > h2 { font: 500 22px/32px var(--words); letter-spacing: 0; }
 .why > .note.empty { display: none; }
 .why :is(.told > p, .sums-up) { font: 18px/26px var(--words); }
 .why :is(.came, .causes, .progress, .steps-taken, .follow-ups, details) { width: 100%; margin: 0; }
@@ -819,24 +782,11 @@ button.part .what { text-decoration: underline; text-decoration-color: var(--qui
 .steps-taken { padding: 0; list-style: none; counter-reset: taken; }
 .steps-taken > li { counter-increment: taken; position: relative; padding: 8px 0 8px 24px; }
 .steps-taken > li::before { content: counter(taken); position: absolute; left: 0; color: var(--quiet); font-variant-numeric: tabular-nums; }
-@media (min-width: 1360px) { /* beside the table, where there is room for both */
-  .blocks:has(> .beside + .why) { grid-template-columns: minmax(0, 1fr) 400px; column-gap: 48px; align-items: start; }
-  .blocks:has(> .beside + .why) > :not(.beside, .why) { grid-column: 1 / -1; }
-}
 @media (max-width: 700px) { .why { padding: 20px; } }
-/* A `Beside` that draws how much of the whole each part is. */
-.parted > table > thead > tr > th:first-child { width: 28%; }
-.parted > table > thead > tr > .part-of { width: 22%; padding-left: 24px; }
-.parted > table > tbody > tr > .part-of { padding-left: 24px; vertical-align: middle; }
-.part-of > span { display: block; height: 10px; background: var(--act); }
-@media (max-width: 700px) {
-  .parted > table > tbody > tr > .part-of { display: none; }
-}
 /* A chart between sentences. */
 .chart { overflow-wrap: break-word; padding: 24px 0; border: solid var(--line); border-width: 1px 0; font: 15px/1.47 var(--plain); }
 .chart h2, .chart h3 { margin-bottom: 12px; font-size: 22px; letter-spacing: 0; }
 .chart .small-lines, .opened .small-lines { grid-template-columns: minmax(0, 1fr); }
-.chart .key { padding: 0; }
 .chart .opened { margin-top: 16px; }
 /* Sentences among a screen's blocks, set close under its headline. */
 .told > p { max-width: 760px; font: 22px/32px var(--words); }
@@ -878,15 +828,6 @@ button.part .what { text-decoration: underline; text-decoration-color: var(--qui
 .lined > table > tbody > .under > td { height: auto; padding: 8px 0 16px; }
 .lined .more { display: grid; gap: 8px; }
 .lined .more > .ways { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-/* What stands out, and the rule that found it. */
-.figures section.stands > ul { padding: 0; border-top: 1px solid var(--line); list-style: none; }
-.stands li { padding: 12px 0; border-bottom: 1px solid var(--line); }
-.stands .what { font: 18px/26px var(--words); }
-.stands .quiet { font-size: 13px; line-height: 18px; }
-@media (min-width: 1360px) { /* beside the table, where there is room for both */
-  .blocks:has(> .lined + .stands) { grid-template-columns: minmax(0, 1fr) 336px; column-gap: 48px; align-items: start; }
-  .blocks:has(> .lined + .stands) > :not(.lined, .stands) { grid-column: 1 / -1; }
-}
 @media (max-width: 700px) {
   .past .step { padding: 0 4px; }
   .past .over, .past .when > span { display: none; }
@@ -919,8 +860,7 @@ button.part .what { text-decoration: underline; text-decoration-color: var(--qui
 .paper .band .card { max-width: none; }
 .paper .lines > li:has(.both) { flex-wrap: wrap; }
 @media (min-width: 900px) {
-  .paper:is(.wide, :has(.walk, .parted, .drawn, .beside + .why, .lined + .stands)) { --wide: min(1180px, calc(100vw - var(--beside) - 64px)); margin-inline: calc((100% - var(--wide)) / 2); }
-  .figures:has(> .blocks > :is(.parted, .beside + .why, .lined + .stands)) { max-width: none; } /* two columns, and the first has amounts in it */
+  .paper:is(.wide, :has(.walk, .drawn)) { --wide: min(1180px, calc(100vw - var(--beside) - 64px)); margin-inline: calc((100% - var(--wide)) / 2); }
 }
 .letter > .note:not(.empty) { margin-inline: var(--sides); }
 
@@ -1195,26 +1135,6 @@ th[aria-sort] button.sort { color: var(--ink); font-weight: 600; }
   .stacks.summed tbody tr.under { display: block; }
   .stacks.summed td.number > .link { min-height: 44px; }
 }
-/* What a person gave a name to, with the place to name another one beside it. */
-.named-things { display: grid; gap: 32px; align-items: start; min-width: 0; }
-.named-things > ul { display: grid; gap: 24px; margin: 0; padding: 0; list-style: none; }
-.named-things > ul > li { display: grid; gap: 12px; min-width: 0; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
-.named-things :is(h3, .much) { font: 500 22px/32px var(--words); letter-spacing: 0; }
-.named-things .much { font-weight: 400; font-variant-numeric: tabular-nums; }
-.named-things .bar { height: 12px; border-radius: 0; background: none; box-shadow: inset 0 -1px var(--line); }
-.named-things .bar > span { border-radius: 0; background: var(--act); }
-.named-things .quiet { margin: 0; font-size: 13px; line-height: 18px; }
-.named-things .line-head { align-items: baseline; }
-.named-things .line-head > .link { flex: none; }
-.named-things form { display: grid; gap: 16px; margin: 0; }
-.named-things form .field { width: 100%; margin: 0; }
-.named-things form input { width: 100%; }
-.named-things form > .note.empty { display: none; }
-.named-things > .naming { justify-items: start; padding: 24px; border-radius: 4px; background: var(--tick); }
-.renaming .row { margin: 0; }
-@media (min-width: 1280px) { .named-things:has(> ul) { grid-template-columns: minmax(0, 1fr) 344px; column-gap: 64px; } }
-@media (min-width: 701px) { .named-things > .naming { max-width: 344px; } }
-@media (max-width: 700px) { .named-things > .naming { padding: 20px; } }
 /* The field that finds a row or takes a change, and checking a change. */
 .typing form { flex-wrap: nowrap; align-items: end; gap: 8px; }
 .typing .field { flex: 1 1 auto; min-width: 0; margin: 0; }
@@ -1317,21 +1237,6 @@ th[aria-sort] button.sort { color: var(--ink); font-weight: 600; }
   .act .field > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .act button.small { padding: 0 12px; }
 }
-/* Merging many into fewer. */
-.merging .paste { margin: 16px 0; }
-.merging .paste summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 600; }
-.merging textarea { width: 100%; padding: 12px; border: 1px solid var(--quiet); border-radius: 4px; background: var(--field); color: inherit; font: inherit; }
-.merging .sheet-rows tbody th { color: inherit; font-size: inherit; font-weight: 600; text-align: left; vertical-align: middle; }
-.merging .sheet-rows td { vertical-align: middle; }
-.merging .sheet-rows input { width: 220px; min-height: 40px; padding: 0 12px; border: 1px solid var(--quiet); border-radius: 8px; background: var(--ground); }
-.merging .becomes { margin: 24px 0; }
-.merging .comes { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
-.merging .sheet-rows tr.on th { background: var(--tick); }
-@media (max-width: 700px) {
-  .merging .becomes li { flex-wrap: wrap; }
-  .merging .becomes li > div { flex: 1 1 100%; text-align: left; }
-}
-.merging .last .link { min-height: 32px; margin-left: 8px; }
 .confirm { max-width: none; margin-top: 12px; border-color: var(--quiet); }
 .confirm dl { max-height: 50vh; overflow-y: auto; }
 @media (max-width: 700px) { /* the large sentence on a phone */

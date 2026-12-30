@@ -4,8 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
-from redoubt.surface.figures import Fact, Option, Paragraph, Point
-from redoubt.surface.forms import Act
+from redoubt.surface.figures import Option, Paragraph, Point
 
 
 @dataclass(frozen=True)
@@ -58,25 +57,6 @@ class Columns:
 
 
 @dataclass(frozen=True)
-class Seen:
-    """One thing that stands out, and the rule that found it."""
-
-    said: Sequence[str | Fact]
-    detail: str
-    rule: str
-
-
-@dataclass(frozen=True)
-class StandsOut:
-    """What fixed rules found, the largest first, or `none` when they found nothing."""
-
-    label: str
-    items: Sequence[Seen]
-    none: str
-    note: str = ""
-
-
-@dataclass(frozen=True)
 class Inquiry:
     """Something that the pack's agent can look into (`Inquirer`), offered beside the figure that
     raises it. The page starts nothing before the person presses the button."""
@@ -113,63 +93,3 @@ class Suggestions:
     items: Sequence[Suggested]
     state: Paragraph  # where things stand, also when there is nothing to do
     none: str  # what to say when there is nothing. Empty when that can't be told
-
-
-@dataclass(frozen=True)
-class NamedThing:
-    """Something that a person gave a name to, and what it comes to."""
-
-    label: str
-    value: str
-    size: Decimal  # how long its bar is, against the others
-    question: str | None  # pressing the amount opens its rows
-    detail: str
-    rename: Act  # opens its fields under it
-    remove: Act
-
-
-@dataclass(frozen=True)
-class NamedThings:
-    """Each of them, with a place to name another. Only an owner sees what changes one."""
-
-    label: str
-    items: Sequence[NamedThing]
-    question: str
-    add: Act
-
-
-@dataclass(frozen=True)
-class Pair:
-    """A row of a `Beside`: an amount, the one it is set beside, and the difference."""
-
-    label: str
-    now: str
-    usual: str
-    gap: str  # with its sign, or a word when there is none
-    size: Decimal  # the difference as a number, below zero for less
-    question: str | None = None  # whose rows come to `now`
-    part: Decimal = Decimal(0)  # how much of the whole it is, for a `Beside` that draws that
-
-
-@dataclass(frozen=True)
-class Beside:
-    """Each part of a total beside the same part of another one, in one table. The rows add up to
-    `whole`, so a part that is left out is refused here, and not found by a person."""
-
-    label: str
-    names: tuple[str, str, str, str]  # what each column holds
-    rows: Sequence[Pair]  # the largest amount first
-    whole: Pair
-    question: str
-    every: str  # the button that shows the rest, when there are more rows than fit
-    note: str = ""
-    # What stands before each amount of the third column on a phone, where that has no heading.
-    # Empty: its name.
-    before: str = ""
-    # The heading of a column that draws each row's `part`. Then no column draws the difference, and
-    # `whole` has no row: the headline says it. With no third and fourth name, nothing is beside it.
-    part: str = ""
-
-    def __post_init__(self) -> None:
-        if sum((row.size for row in self.rows), Decimal(0)) != self.whole.size:
-            raise ValueError("the differences don't add up to the one under them")

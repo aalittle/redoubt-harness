@@ -10,7 +10,6 @@ from redoubt.providers.base import ModelProvider
 from redoubt.surface.base import Connection, SurfaceError
 from redoubt.surface.figures import (
     Asking,
-    Buildup,
     Choice,
     Differences,
     Fact,
@@ -28,15 +27,12 @@ from redoubt.surface.figures import (
     Series,
 )
 from redoubt.surface.plans import (
-    Beside,
     Columns,
     Inquiry,
-    NamedThings,
-    StandsOut,
     Steps,
     Suggestions,
 )
-from redoubt.surface.sheets import Adding, Check, Merging, Opened, Sheet, Typing
+from redoubt.surface.sheets import Adding, Check, Opened, Sheet, Typing
 from redoubt.tools import ToolResult
 
 if TYPE_CHECKING:  # agents.py imports this package
@@ -47,10 +43,8 @@ Block = (
     Figure
     | Series
     | Past
-    | StandsOut
     | Listing
     | Lines
-    | Buildup
     | Notices
     | Asking
     | Differences
@@ -64,13 +58,10 @@ Block = (
     | Adding
     | Typing
     | Check
-    | Merging
     | Steps
     | Columns
     | Inquiry
     | Suggestions
-    | NamedThings
-    | Beside
 )
 
 
@@ -78,10 +69,8 @@ BLOCK_NAMES: dict[type[Any], str] = {
     Figure: "figure",
     Series: "series",
     Past: "past",
-    StandsOut: "stands_out",
     Listing: "listing",
     Lines: "lines",
-    Buildup: "buildup",
     Notices: "notices",
     Asking: "asking",
     Differences: "differences",
@@ -95,13 +84,10 @@ BLOCK_NAMES: dict[type[Any], str] = {
     Adding: "adding",
     Typing: "typing",
     Check: "check",
-    Merging: "merging",
     Steps: "steps",
     Columns: "columns",
     Inquiry: "inquiry",
     Suggestions: "suggestions",
-    NamedThings: "named_things",
-    Beside: "beside",
 }
 
 
@@ -242,18 +228,14 @@ def screen_json(view: ScreenView, asked: Sequence[Question]) -> dict[str, Any]:
         if isinstance(block, Lines):
             ends = {end for line in block.lines for end in (line.first, line.last) if end}
             named = ends.union(line.question for line in block.lines)
-        elif isinstance(block, StandsOut):
-            named = set[str]().union(*(_named(Paragraph(item.said)) for item in block.items))
         elif isinstance(block, Notices):
             named = {item.question for item in block.items}
         elif isinstance(block, Differences):
             named = {block.question, *(item.question for item in block.items)}
-        elif isinstance(block, Listing | Beside):
+        elif isinstance(block, Listing):
             named = {block.question, *(row.question for row in block.rows if row.question)}
         elif isinstance(block, Sheet):
             named = {block.question, *(entry.rows for entry in block.entries if entry.rows)}
-        elif isinstance(block, NamedThings):
-            named = {block.question, *(one.question for one in block.items if one.question)}
         elif isinstance(block, Paragraph):
             named = _named(block)
         elif isinstance(block, Inquiry):

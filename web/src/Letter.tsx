@@ -14,12 +14,10 @@ import {
   type Since,
   type Way,
 } from "./api";
-import { Together } from "./Beside";
 import { AtOnce, pressed, useAsk } from "./AtOnce";
-import { address, Changed, explains, Figures, Growing, NoFigures, OLD, OneQuestion, share, Small, Unfolding, type Left } from "./Figures";
+import { address, Changed, explains, Figures, NoFigures, OLD, OneQuestion, share, Small, Unfolding, type Left } from "./Figures";
 import { thisMonth } from "./dates";
 import { Unfolds, useUnfold } from "./SeeRows";
-import { decided, none, unsaved } from "./drafts";
 import { Looking, Offer } from "./Inquiry";
 import { Needed, Theirs, type Waits } from "./Needs";
 import { AddingUp, Failure, Message, useStandIn } from "./messages";
@@ -183,17 +181,6 @@ export function Letter({
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const onHide = (id: string | null) => setHidden((before) => (id === null ? new Set() : new Set(before).add(id)));
 
-  // What was typed on a screen and not saved. It is kept here, because a screen is gone while another
-  // view is open. A switch of profile starts this page again, so nobody finds what another one typed.
-  const [drafts, setDrafts] = useState(none);
-  const loose = owner && unsaved(drafts); // nobody else can save it, so there is nothing to lose
-  useEffect(() => {
-    if (!loose) return;
-    const ask = (event: BeforeUnloadEvent) => event.preventDefault(); // the browser asks, in its own words
-    window.addEventListener("beforeunload", ask);
-    return () => window.removeEventListener("beforeunload", ask);
-  }, [loose]);
-
   const count = waiting === null ? null : waiting.size;
   useEffect(() => {
     if (count !== null) onWaiting();
@@ -222,11 +209,11 @@ export function Letter({
     return () => window.removeEventListener("scroll", scrolled);
   }, [home]);
   const view = shown?.view ?? null;
-  // It opens with the sentences, and what needs the person beside them. What a chart shows, and what
-  // can be looked into, stand beside the rest.
+  // It opens with the sentences, and what needs the person beside them. What can be looked into
+  // stands beside the rest.
   const all = (view?.blocks ?? []).map((block, index) => ({ block, index }));
   const ends = all.find(({ block }) => block.type !== "paragraph")?.index ?? all.length;
-  const isSide = ({ block }: { block: Block }) => block.type === "buildup" || block.type === "inquiry";
+  const isSide = ({ block }: { block: Block }) => block.type === "inquiry";
   const rest = all.slice(ends);
   const side = rest.filter(isSide);
   const broken = shown?.questions.filter(({ error }) => error !== null) ?? [];
@@ -319,7 +306,6 @@ export function Letter({
               onSteps={onSteps}
               onTeach={() => onOpen(TAUGHT)}
               onItems={items ? { title: items.title, open: () => onOpen(items.name) } : null}
-              onDecided={(id, approved) => setDrafts((all) => decided(all, id, approved))}
               mended={mended}
               asked={asks}
               hidden={hidden}
@@ -364,8 +350,6 @@ export function Letter({
               changes={changes}
               asked={asks}
               onAsked={onAsked}
-              drafts={drafts}
-              onDrafts={setDrafts}
               onChanged={onChanged}
               onReview={onReview}
               onSteps={onSteps}
@@ -466,10 +450,13 @@ function Part({ block, shown, around }: { block: Block; shown: ScreenShown; arou
       </Offer>
     );
   }
-  if (block.type === "buildup" || block.type === "lines") {
-    return <div className="chart">{block.type === "buildup" ? <Growing block={block} /> : <Small block={block} />}</div>;
+  if (block.type === "lines") {
+    return (
+      <div className="chart">
+        <Small block={block} />
+      </div>
+    );
   }
-  if (block.type === "beside") return <Together block={block} />;
   if (block.type === "listing") {
     return (
       <div className="opened">

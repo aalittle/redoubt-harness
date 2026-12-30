@@ -144,7 +144,6 @@ export type ListedRow = {
   pick: string | null;
 };
 /** An amount, the one it is set beside, and the difference. `size` is the difference as a number. */
-export type Pair = { label: string; now: string; usual: string; gap: string; size: number; question: string | null; part: number };
 /** Words in a sentence that were worked out. Pressing them opens a closer look, or the rows. */
 export type Said = { said: (string | Fact)[]; start: string; title: boolean; ways: Way[] };
 export type Suggested = { id: string; label: string; about: Said; action: string; opens: string; owner: boolean };
@@ -162,18 +161,6 @@ export type Block =
       note: string;
     }
   | { type: "listing"; label: string; rows: ListedRow[]; question: string; note: string }
-  | {
-      type: "beside";
-      label: string;
-      names: [string, string, string, string];
-      rows: Pair[]; // the largest amount first. They add up to `whole`
-      whole: Pair;
-      question: string;
-      every: string;
-      note: string;
-      before: string; // what stands before the third column on a phone. Empty: its name
-      part: string; // the heading of a column that draws each row's part. Empty: the difference is drawn
-    }
   | {
       type: "lines";
       label: string;
@@ -205,25 +192,6 @@ export type Block =
         opens: Opens | null; // the page of it
       }[];
       above: string; // what that is
-      question: string;
-      note: string;
-    }
-  | {
-      type: "stands_out";
-      label: string;
-      items: { said: Said["said"]; detail: string; rule: string }[];
-      none: string;
-      note: string;
-    }
-  | {
-      type: "buildup";
-      label: string;
-      so_far: Point[];
-      usual: Point[];
-      spread: { low: number; high: number }[];
-      ends: Point[];
-      marks: Point[];
-      names: { so_far: string; usual: string; spread: string; ends: string };
       question: string;
       note: string;
     }
@@ -333,39 +301,7 @@ export type Block =
       goes: Goes | null; // to what is in it
     }
   | { type: "adding"; label: string; form: string; fields: Field[]; does: string; note: string }
-  | {
-      type: "merging";
-      label: string;
-      things: Counted; // what these are
-      holds: Counted; // what `count` counts
-      columns: { label: string; number: boolean }[];
-      entries: { name: string; cells: string[]; size: number; count: number; fixed: boolean; counts: boolean }[];
-      size: string;
-      out: string;
-      starts: string;
-      stops: string;
-      unit: string;
-      example: string;
-      form: string;
-      undo: string;
-      question: string;
-    }
   | { type: "queue_link"; label: string }
-  | {
-      type: "named_things";
-      label: string;
-      items: {
-        label: string;
-        value: string;
-        size: number;
-        question: string | null;
-        detail: string;
-        rename: Act;
-        remove: Act;
-      }[];
-      question: string;
-      add: Act;
-    }
   | { type: "steps"; label: string; options: Option[]; chosen: string; alone: boolean }
   | {
       type: "columns";
