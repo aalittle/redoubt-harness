@@ -61,14 +61,16 @@ class Used:
 def usage(conn: Connection, membership_id: object, session_id: object, route: str) -> list[Used]:
     """What this member has used on this route, in this session and this calendar month (UTC)."""
     row = conn.execute(
-        "select coalesce(sum(tokens_in::bigint + tokens_out)"
-        "   filter (where session_id = %(session)s), 0)::bigint,"
-        " coalesce(sum(tokens_in::bigint + tokens_out) filter (where"
-        "   at >= date_trunc('month', now() at time zone 'utc') at time zone 'utc'), 0)::bigint"
-        " from budget_ledger where membership_id = %(member)s and route = %(route)s",
+        # Two sums, each with an index: it runs before every model call, and the ledger only grows.
+        "select (select coalesce(sum(tokens_in::bigint + tokens_out), 0)::bigint"
+        "  from budget_ledger where session_id = %(session)s"
+        "  and membership_id = %(member)s and route = %(route)s),"
+        " (select coalesce(sum(tokens_in::bigint + tokens_out), 0)::bigint"
+        "  from budget_ledger where membership_id = %(member)s and route = %(route)s"
+        "  and at >= date_trunc('month', now() at time zone 'utc') at time zone 'utc')",
         {"session": session_id, "member": membership_id, "route": route},
     ).fetchone()
-    assert row is not None  # an aggregate always gives a row
+    assert row is not None  # with no table outside its parentheses, it always gives a row
     default = DEFAULT_CAPS["api" if route == "api" else "local"]
     caps = conn.execute(
         "select session_tokens, month_tokens from budget_cap"

@@ -826,6 +826,32 @@ def test_changing_client_encoding_is_rejected_and_does_not_persist(
     assert scalar(login, "select 'é'") == "é"
 
 
+@pytest.mark.parametrize("text", ["é", "Ã©"])  # sent as LATIN1: not UTF-8, and other UTF-8
+def test_changing_client_encoding_and_changing_it_back_is_rejected(
+    login: ReadLogin, text: str
+) -> None:
+    """Rows come in groups, and after a group the connection only knows the last encoding."""
+    turns = "case when n % 2 = 1 then 'LATIN1' else 'UTF8' end"
+    error = rejected(
+        login,
+        f"select '{text}' as t, set_config('client_encoding', {turns}, false)"
+        " from generate_series(1, 4) as n",
+    )
+    assert error.blocked == "query"
+
+
+def trips(login: ReadLogin, more: str) -> int:
+    """How many times the rows were asked for: the server's clock for a statement says so."""
+    result = ask(login, f"select statement_timestamp(){more} from generate_series(1, 1000)")
+    assert len(result.rows) == MAX_ROWS
+    return len({row[0] for row in result.rows})
+
+
+def test_rows_come_in_groups_as_large_as_the_widest_row_allows(login: ReadLogin) -> None:
+    assert trips(login, "") <= 4
+    assert trips(login, ", null" * 100) >= MAX_ROWS / 3  # 101 values could be 400 KB a row
+
+
 def test_values_are_text_whatever_their_type(login: ReadLogin) -> None:
     result = ask(
         login,

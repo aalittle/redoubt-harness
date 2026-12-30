@@ -6,8 +6,10 @@ sees runs that name nobody: terminal imports, and terminal questions from before
 terminal said who asked.
 """
 
+import os
 from collections import Counter
 from collections.abc import Sequence
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, cast
@@ -18,7 +20,14 @@ from redoubt.ask import NO_MEMBER, find_decision_traces, find_trace
 from redoubt.injection import strip_controls_value
 from redoubt.members import Member
 from redoubt.screens import SENTENCE
-from redoubt.trace import ProposalEvent, ReadingEvent, RunStart, TraceEvent, read_trace
+from redoubt.trace import (
+    ProposalEvent,
+    ReadingEvent,
+    RunStart,
+    TraceEvent,
+    read_start,
+    read_trace,
+)
 
 LISTED = 50  # questions, and as many jobs: a day of imports must not push the questions out
 SCANNED = 20_000  # newest files looked at, so an old, full trace folder can't slow every request
@@ -37,14 +46,17 @@ def _read(path: Path) -> list[TraceEvent]:
         return []
 
 
-def _starts_a_run(path: Path, member: Member) -> bool:
-    """A cheap look at the first line. Most trace files are not runs, or not this member's."""
-    try:
-        with path.open(encoding="utf-8", errors="replace") as file:
-            first = file.readline()
-    except OSError:
-        return False
-    return '"run_start"' in first and (str(member.id) in first or str(NO_MEMBER) in first)
+def _newest(root: Path) -> list[Path]:
+    """The trace files that can be runs, newest first."""
+    found: list[tuple[str, int, str]] = []
+    for day in root.glob("*/"):
+        with suppress(OSError), os.scandir(day) as entries:
+            for entry in entries:
+                if entry.name.endswith(".jsonl") and not entry.name.startswith("approval-"):
+                    with suppress(OSError):  # it was deleted since. The rest are still there
+                        found.append((day.name, entry.stat().st_mtime_ns, entry.path))
+    found.sort(reverse=True)
+    return [Path(path) for _, _, path in found[:SCANNED]]
 
 
 def _summary(events: Sequence[TraceEvent]) -> dict[str, Any]:
@@ -87,20 +99,15 @@ def one_run(root: Path, member: Member, run_id: UUID) -> dict[str, Any] | None:
 
 
 def list_runs(root: Path, member: Member) -> list[dict[str, Any]]:
-    paths = [p for p in root.glob("*/*.jsonl") if not p.name.startswith("approval-")]
-    paths.sort(key=lambda p: (p.parent.name, p.stat().st_mtime_ns), reverse=True)
     found: list[tuple[datetime, dict[str, Any]]] = []
     counts: Counter[str] = Counter()
-    for path in paths[:SCANNED]:
-        if not _starts_a_run(path, member):
+    for path in _newest(root):
+        # The first line says whether the rest is worth reading. Mostly it is not: a screen is
+        # opened many times a day, and shown by the screen itself.
+        start = read_start(path)
+        if start is None or start.kind == "screen" or counts[start.kind] == LISTED:
             continue
-        events = _read(path)
-        if not events or not isinstance(events[0], RunStart) or not may_see(events[0], member):
-            continue
-        start = events[0]
-        if start.kind == "screen":  # opened many times a day, and shown by the screen itself
-            continue
-        if counts[start.kind] == LISTED:
+        if not may_see(start, member) or not (events := _read(path)):
             continue
         counts[start.kind] += 1
         found.append((start.ts, _summary(events)))
