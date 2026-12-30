@@ -1,6 +1,6 @@
 # ADR 0151: The page has no parts made for one subject
 
-Status: proposed (#34). It replaces [ADR 0130](0130-both-plans-are-kept.md), and the parts of [ADR 0107](0107-typed-work-outlives-a-look-elsewhere.md) that are about a plan. It follows the rule for versions in [ADR 0145](0145-the-harness-and-each-app-are-packages.md).
+Status: proposed (#34). It replaces [ADR 0130](0130-both-plans-are-kept.md), and [ADR 0107](0107-typed-work-outlives-a-look-elsewhere.md). It follows the rule for versions in [ADR 0145](0145-the-harness-and-each-app-are-packages.md).
 
 ## Context
 
@@ -10,10 +10,12 @@ An app describes its screens with blocks, and the page draws them ([ADR 0028](00
 
 1. **A kind of block stays if apps on different subjects could want it, and something in this repository shows it.** A kind made for one subject goes, with its class, its part of the page, its styles, its tests and its text in [page.md](../page.md).
 2. **`Planning` and `Balance` go first.** One was a yearly plan with goals. The other was two lists of what someone owns and owes, typed once a year. Each had its own sums and its own words about money in the page's code.
-3. **What only they used goes too:** keeping what was typed when someone else saves first, and `GET /api/proposals/{id}`, which said who that was. What was typed into a list of merges is still kept while a person looks elsewhere.
+3. **What only they used goes too:** keeping what was typed when someone else saves first, and `GET /api/proposals/{id}`, which said who that was.
 4. **`Flow`, `Swings`, `Findings`, `Invite` and `Prompts` go second.** They were the parts of a yearly review of money: an amount dividing into parts, what went up and down, what stood out, the way into the review, and questions to talk about at its end. `Steps` and `Columns` stay, because a screen gone through in order and columns on one scale say nothing about a subject.
-5. **Each group that goes raises the version of the interface for apps.** The first made it 5 and the harness 0.5. The second made them 6 and 0.6. An app made for an earlier version is refused when Redoubt starts, with a message that names both versions.
-6. **An app that uses a removed kind stays on the last version that had it.** For `Planning` and `Balance` that is 0.4, and for the second group 0.5. It can't bring its own part of the page.
+5. **`Buildup`, `Beside`, `StandsOut`, `NamedThings` and `Merging` go third, and `Suggestions` stays.** The first compared a month's spending so far with earlier months. The second set each part of one total beside another. The third listed amounts that stood out. The fourth held what someone gave a name to, such as a trip, with what it cost. The fifth put many categories into fewer. `Suggestions` lists what is worth doing next, which any app could want, and To do shows new files in a watched folder in the same list.
+6. **What only that group used goes too:** keeping what was typed while a person looks elsewhere (ADR 0107), because a list of merges was the last thing that needed it. So do `TakesBack` and `GET /api/forms/{name}/last`, which found the newest merge to undo. An Undo after a change that was just saved works as before.
+7. **Each group that goes raises the version of the interface for apps.** The first made it 5 and the harness 0.5. The second made them 6 and 0.6, and the third 7 and 0.7. An app made for an earlier version is refused when Redoubt starts, with a message that names both versions.
+8. **An app that uses a removed kind stays on the last version that had it.** For `Planning` and `Balance` that is 0.4, for the second group 0.5, and for the third 0.6. It can't bring its own part of the page.
 
 ## The kinds
 
@@ -44,15 +46,15 @@ An app describes its screens with blocks, and the page draws them ([ADR 0028](00
 | `Steps` | Nothing | Stays: a screen gone through in order. Needs a use |
 | `Invite` | Nothing | Removed in 0.6 |
 | `Prompts` | Nothing | Removed in 0.6 |
-| `Buildup` | Tests | To decide |
-| `Beside` | Tests | To decide |
+| `Buildup` | Tests | Removed in 0.7 |
+| `Beside` | Tests | Removed in 0.7 |
 | `Flow` | Nothing | Removed in 0.6 |
 | `Swings` | Nothing | Removed in 0.6 |
-| `StandsOut` | Nothing | To decide |
+| `StandsOut` | Nothing | Removed in 0.7 |
 | `Findings` | Nothing | Removed in 0.6 |
-| `NamedThings` | Nothing | To decide |
-| `Merging` | Nothing | To decide |
-| `Suggestions` | Nothing | To decide |
+| `NamedThings` | Nothing | Removed in 0.7 |
+| `Merging` | Nothing | Removed in 0.7 |
+| `Suggestions` | Nothing | Stays: what is worth doing next. Needs a use |
 | `Planning` | Nothing | Removed in 0.5 |
 | `Balance` | Nothing | Removed in 0.5 |
 
@@ -69,5 +71,5 @@ An app describes its screens with blocks, and the page draws them ([ADR 0028](00
 
 - An app on 0.4 gets no fixes from 0.5 by itself. Each one that it needs, security fixes included, has to be carried to a branch for 0.4 by hand. That lasts until the app does without the removed kinds, or until an app can bring its own.
 - Each later pull request that removes a kind changes the interface again, so it raises the version again.
-- A list no longer moves beside the next part on a wide page, and a table that draws each part has the whole width. Both were the layout of the yearly review.
-- The page no longer compares what was typed with what someone else saved meanwhile. A list of merges is now the only thing typed that it keeps while a person looks elsewhere, and it did not compare that before either.
+- No screen has two columns of blocks any more, but for `Steps` and an open row. The removed kinds were the only ones laid out beside another block.
+- The page keeps nothing that was typed on a screen while a person looks at another one, and no longer warns before a reload. No other kind of block used that. A new one that takes long to fill in would need it back.

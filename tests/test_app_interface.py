@@ -130,7 +130,7 @@ def test_an_app_can_not_take_a_command_that_is_there(
 
 
 def test_the_version_carries_the_number_of_the_interface() -> None:
-    """An app's package asks for `redoubt-harness>=0.6,<0.7`, so the two have to agree."""
+    """An app's package asks for `redoubt-harness>=0.7,<0.8`, so the two have to agree."""
     assert redoubt.__version__.split(".")[:2] == ["0", str(INTERFACE)]
 
 

@@ -233,18 +233,6 @@ def test_one_signature_can_be_looked_up_and_taken_back(world: World, ready: Brow
     assert ready.post("/api/queue/take-back", back).status_code == 409
 
 
-def test_a_form_that_takes_back_says_what_it_would_undo(world: World, ready: Browser) -> None:
-    last = ready.http.get("/api/forms/remove_crops/last").json()["last"]
-    assert last["changes"] == 2
-    for name in ("crop", "nope"):  # one that undoes nothing, and none at all
-        assert ready.http.get(f"/api/forms/{name}/last").status_code == 404
-    asked = ready.post("/api/forms/remove_crops", {"values": {"change": last["id"]}}).json()
-    assert world.value("select count(*) from crop") == 2  # only asked for
-    assert ready.post(f"/api/proposals/{asked['proposal']}/approve").status_code == 200
-    assert world.value("select count(*) from crop") == 0
-    assert ready.http.get("/api/forms/remove_crops/last").json() == {"last": None}
-
-
 # --- typed words ---
 
 

@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Failed,
   get,
@@ -22,8 +22,6 @@ import { counted } from "./effects";
 import { Choices, Switch } from "./Choices";
 import { lands } from "./handback";
 import { Lined } from "./Lined";
-import { Merging } from "./Merging";
-import { NamedThings } from "./NamedThings";
 import { Opened } from "./Opened";
 import { Add } from "./Taught";
 import { Past } from "./Past";
@@ -32,10 +30,8 @@ import { Readout } from "./Readout";
 import { headed, written } from "./cells";
 import { Amount, Named, SeeRows, Unfolds, useUnfold } from "./SeeRows";
 import { Sheet } from "./Sheet";
-import { Together } from "./Beside";
 import type { Target } from "./Ask";
-import { Stands, Told, useTold } from "./Told";
-import { none, put, send, typedIn, type Drafts } from "./drafts";
+import { Told, useTold } from "./Told";
 import { Button, List, picks as offered } from "./parts";
 import { Typed, type Given } from "./Typed";
 import { Why } from "./Why";
@@ -55,8 +51,6 @@ export const address = (screen: string, pick: string | null = null, question: st
 
 /** What everything that draws a screen's figures needs to know. */
 type Around = {
-  drafts?: Drafts; // what was typed and not saved
-  onDrafts?: (change: (drafts: Drafts) => Drafts) => void;
   name: string; // the screen
   pack: Pack;
   owner: boolean;
@@ -84,8 +78,6 @@ export function Figures({
   changes,
   asked,
   onAsked,
-  drafts,
-  onDrafts,
   onChanged,
   onReview,
   onSteps,
@@ -108,8 +100,6 @@ export function Figures({
   changes: number;
   asked: ReadonlySet<string>;
   onAsked: (key: string, proposal: string) => void;
-  drafts: Drafts; // kept above the views, so that looking at another one loses nothing
-  onDrafts: (change: (drafts: Drafts) => Drafts) => void;
   onChanged: () => void;
   onReview: () => void;
   onSteps: (open: Target) => void;
@@ -238,8 +228,6 @@ export function Figures({
   const walk = view?.blocks.find((block): block is Of<"steps"> => block.type === "steps");
   const steps = walk?.alone ? undefined : walk; // one alone needs no way to the others
   const around = {
-    drafts,
-    onDrafts,
     name, pack, owner, asked, onAsked, onChanged, onAnswered, onReview, onSteps, onLook,
     onGo: (to: Opens, question: string) => {
       const now = filters?.words.map((word) => word.chosen).join(".") ?? null;
@@ -565,7 +553,6 @@ export function Blocks({
   around: Around;
 }) {
   const { owner, asked, onAsked, onChanged, onAnswered, onReview } = around;
-  const { drafts = none, onDrafts } = around;
   const Title = top ? "h3" : "h5";
   const besides = view.blocks.find((block): block is Of<"opened"> => block.type === "opened")?.close.pick ?? null;
   return (
@@ -585,10 +572,6 @@ export function Blocks({
           <Told key={`${shown.run_id} ${index}`} said={block.said} onPick={onCloser} onGo={around.onGo} />
         ) : block.type === "past" ? (
           <Past key={index} block={block} onGo={around.onGo && ((to) => around.onGo?.(to, block.question))} />
-        ) : block.type === "beside" ? (
-          <Together key={shown.run_id} block={block} />
-        ) : block.type === "stands_out" ? (
-          <Stands key={index} block={block} />
         ) : block.type === "inquiry" && around.onLook && block.here ? (
           <Why
             key={block.pick}
@@ -607,14 +590,10 @@ export function Blocks({
           <Lined key={index} block={block} heads={block.heads} model={around.pack.no_model === null} onLook={around.onLook} />
         ) : block.type === "columns" ? (
           <Standing key={index} block={block} title={view.title ? "h2" : "h3"} />
-        ) : block.type === "named_things" ? (
-          <NamedThings key={index} block={block} owner={owner} />
         ) : block.type === "listing" ? (
           <Parts key={index} block={block} />
         ) : block.type === "lines" ? (
           <Small key={index} block={block} model={around.pack.no_model === null} onLook={around.onLook} />
-        ) : block.type === "buildup" ? (
-          <Growing key={index} block={block} />
         ) : block.type === "notices" ? (
           <Looks
             key={index}
@@ -665,18 +644,6 @@ export function Blocks({
           />
         ) : block.type === "adding" ? (
           owner && <Adding key={index} block={block} />
-        ) : block.type === "merging" ? (
-          <Merging
-            key={index}
-            block={block}
-            kept={typedIn(drafts, block.form)}
-            owner={owner}
-            stale={stale}
-            onKeep={(merges) => onDrafts?.((all) => put(all, block.form, merges))}
-            onSent={(proposal) => onDrafts?.((all) => send(all, block.form, proposal))}
-            onAsked={onAsked}
-            onChanged={onChanged}
-          />
         ) : null,
       )}
       <Ending limits={view.limits} about={explains(view.blocks, top)} />
@@ -1089,128 +1056,6 @@ export function Small({
           );
         })}
       </ul>
-    </section>
-  );
-}
-
-const TALL = 1000; // of the drawing, which is then stretched to fit
-
-/** One total step by step, beside how earlier ones grew. The slider only looks back: it changes the
- * sentence and the marker, and asks nothing. */
-export function Growing({ block }: { block: Of<"buildup"> }) {
-  const last = block.so_far.length - 1;
-  const [back, setBack] = useState(0); // steps before the last one, so new figures don't move it
-  const at = Math.max(0, last - back);
-  const steps = block.usual.length;
-  const top = block.marks[block.marks.length - 1]?.size ?? 1;
-  const least = block.marks[0]?.size ?? 0;
-  const inside = useId();
-  const x = (step: number) => (steps > 1 ? (step / (steps - 1)) * TALL : TALL);
-  const y = (size: number) => TALL - ((size - least) / (top - least)) * TALL;
-  const path = (sizes: number[]) => sizes.map((size, step) => `${x(step)},${y(size)}`).join(" ");
-  const percent = (of: number) => `${of / 10}%`;
-  const band = [
-    ...block.spread.map((span, step) => `${x(step)},${y(span.high)}`),
-    ...block.spread.map((span, step) => `${x(step)},${y(span.low)}`).reverse(),
-  ].join(" ");
-  const now = block.so_far[at];
-  const then = block.usual[at];
-  const newest = block.so_far[last];
-  if (!now || !then || !newest) return null;
-  const said = `${now.label}: ${now.value}. By then, ${block.names.usual} had ${then.value}.`;
-  return (
-    <section className="growing">
-      <Heading about="buildup">{block.label}</Heading>
-      <ul className="key">
-        <li className="so-far">{block.names.so_far}</li>
-        {block.ends.length > 0 && <li className="end">{block.names.ends}</li>}
-        <li className="usual">{block.names.usual}</li>
-        <li className="spread">{block.names.spread}</li>
-      </ul>
-      <div className="room">
-        <div
-          className="drawing"
-          role="img"
-          aria-label={[
-            `${newest.label}: ${newest.value}`,
-            ...block.ends.map((end) => `${block.names.ends}, ${end.label}: ${end.value}`),
-          ].join(". ")}
-        >
-          {block.marks.map((mark) => (
-            <span key={mark.label} className={mark.size === 0 ? "mark zero" : "mark"} style={{ top: percent(y(mark.size)) }}>
-              <span>{mark.value}</span>
-            </span>
-          ))}
-          <svg viewBox={`0 0 ${TALL} ${TALL}`} preserveAspectRatio="none" aria-hidden="true">
-            {/* An earlier one can go off the scale. The lines never do. */}
-            <clipPath id={inside}>
-              <rect width={TALL} height={TALL} />
-            </clipPath>
-            <polygon points={band} clipPath={`url(#${inside})`} />
-            <polyline className="usual" points={path(block.usual.map((point) => point.size))} />
-            {block.ends.map((end) => (
-              <polyline
-                key={end.label}
-                className="end"
-                points={`${x(last)},${y(newest.size)} ${TALL},${y(end.size)}`}
-              />
-            ))}
-            <polyline className="so-far" points={path(block.so_far.map((point) => point.size))} />
-          </svg>
-          <span className="at" style={{ left: percent(x(at)), top: percent(y(now.size)) }} />
-          {block.ends.map((end, index) => (
-            <span key={end.label} className={index === 0 ? "ending low" : "ending"} style={{ top: percent(y(end.size)) }}>
-              {end.value}
-            </span>
-          ))}
-          {/* The slider below does this for the keyboard, and the table has the steps still to come. */}
-          <Readout
-            count={steps}
-            left={(step) => x(step) / 10}
-            tops={(step) => [block.so_far[step], block.usual[step]].flatMap((point) => (point ? [y(point.size) / 10] : []))}
-          >
-            {(step) => (
-              <>
-                <p>{block.usual[step]?.label}</p>
-                {block.so_far[step] && (
-                  <p className="so-far">
-                    <strong>{block.so_far[step].value}</strong> {block.names.so_far}
-                  </p>
-                )}
-                <p className="usual">
-                  <strong>{block.usual[step]?.value}</strong> {block.names.usual}
-                </p>
-              </>
-            )}
-          </Readout>
-        </div>
-        <div className="ends">
-          <span>{block.usual[0]?.label}</span>
-          <span>{block.usual[steps - 1]?.label}</span>
-        </div>
-        {last > 0 && (
-          <input
-            type="range"
-            aria-label="Look back"
-            aria-valuetext={said}
-            min={0}
-            max={last}
-            value={at}
-            onChange={(event) => setBack(last - Number(event.target.value))}
-          />
-        )}
-      </div>
-      <p>{said}</p>
-      {block.note && <p className="quiet">{block.note}</p>}
-      <Numbers
-        of={block.label}
-        heads={["Day", block.names.so_far, block.names.usual]}
-        rows={[
-          ...block.usual.map((usual, step) => [usual.label, block.so_far[step]?.value ?? "none yet", usual.value]),
-          ...block.ends.map((end) => [`${block.names.ends}, ${end.label}`, end.value, ""]),
-        ]}
-      />
-      <SeeRows question={block.question} wide />
     </section>
   );
 }

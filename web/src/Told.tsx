@@ -1,5 +1,5 @@
 import { useContext, useRef, useState, type ReactNode } from "react";
-import type { Block, Opens, Said } from "./api";
+import type { Opens, Said } from "./api";
 import { Pressable } from "./parts";
 import { Unfolds } from "./SeeRows";
 
@@ -83,38 +83,5 @@ export function Told({
       <p>{words}</p>
       {rows}
     </div>
-  );
-}
-
-type Of<Name extends Block["type"]> = Extract<Block, { type: Name }>;
-
-function Noted({ item }: { item: Of<"stands_out">["items"][number] }) {
-  const { words, rows } = useTold(item.said);
-  return (
-    <li>
-      <p className="what">{words}</p>
-      <p className="quiet">{item.detail}</p>
-      <p className="quiet">{item.rule}</p>
-      {rows}
-    </li>
-  );
-}
-
-/** What fixed rules found, each with the rule that found it. */
-export function Stands({ block }: { block: Of<"stands_out"> }) {
-  return (
-    <section className="stands">
-      <h3>{block.label}</h3>
-      {block.items.length > 0 ? (
-        <ul>
-          {block.items.map((item, index) => (
-            <Noted key={index} item={item} />
-          ))}
-        </ul>
-      ) : (
-        <p>{block.none}</p>
-      )}
-      <p className="quiet">{block.note}</p>
-    </section>
   );
 }

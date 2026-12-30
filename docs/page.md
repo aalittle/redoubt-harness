@@ -2,13 +2,7 @@
 
 An app says what is on its page, and the page draws it. The app sends no HTML and no script ([ADR 0028](adr/0028-packs-describe-screens.md)). The blocks are in `src/redoubt/surface/`, and an app imports them from `redoubt.app.screens`. [Build an app](build-an-app.md) uses the first few.
 
-Redoubt Home uses only some of these. The others were made for a larger app, which is not in this repository. [ADR 0151](adr/0151-the-page-has-no-parts-for-one-subject.md) lists every kind of block, and which are still to be decided. The small **i** beside each part leads here.
-
-## The total so far
-
-The total so far, beside earlier ones at the same point. The dashed lines add the least and the most that an earlier one still added from there. Drag to look back.
-
-`Buildup` in `surface/figures.py`. The app gives this period's running total and the earlier ones, and code adds them up. No model runs.
+Redoubt Home uses only some of these. The others were made for a larger app, which is not in this repository. [ADR 0151](adr/0151-the-page-has-no-parts-for-one-subject.md) lists every kind of block, and which ones still need an example. The small **i** beside each part leads here.
 
 ## Questions from fixed checks
 
@@ -27,12 +21,6 @@ An `Asking` block. It lists every answer it can have. The press proposes that an
 Where an answer can be pressed, choosing another one saves it at once, and Undo takes it back. A dashed line marks a guess, which is saved nowhere until you choose it. To change many rows, tick them and choose what to do with them. You then see each row that would change and what it does to the total. Nothing of that is saved until you confirm, and then all of it is saved or none.
 
 A `Sheet` block. A change to one row is approved on the press, if its form names a way back. A change to many rows is shown first.
-
-## A list to fill in
-
-A list to fill in. Nothing changes while you do. Checking it shows what each merge would do. When you confirm, a backup is saved to a file first, and then all of the list is saved or none. The newest merge can be undone.
-
-A `Merging` block. One proposal holds the whole list.
 
 ## One field that finds and changes
 

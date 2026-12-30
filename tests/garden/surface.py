@@ -9,7 +9,7 @@ from hashlib import sha256
 from pathlib import Path
 from uuid import UUID
 
-from garden.kinds import CROPS_TAKEN_BACK, SIGNED_TAKEN_BACK, Connection
+from garden.kinds import SIGNED_TAKEN_BACK, Connection
 from garden.screens import GardenLetter, GardenScreen, PickingScreen
 from garden.work import ask_for, ask_model, do_now, job
 from redoubt.app import (
@@ -361,9 +361,6 @@ class RemoveCropsForm:
 
     def draft(self, conn: Connection, values: Mapping[str, str]) -> Draft:
         return Draft("remove_crops", {"change": values.get("change", "")})
-
-    def last(self, conn: Connection) -> LastSigned | None:
-        return _last(last_applied(conn, "add_crops", CROPS_TAKEN_BACK))
 
 
 class FirstCrops:

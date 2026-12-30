@@ -50,7 +50,6 @@ export function Review({
   onSteps,
   onTeach,
   onItems,
-  onDecided,
   mended,
   asked,
   hidden,
@@ -66,7 +65,6 @@ export function Review({
   onSteps: (open: Target) => void;
   onTeach: () => void; // to the forms, which are in a view of their own
   onItems: { title: string; open: () => void } | null; // where the pack lists all of them
-  onDecided: (id: string, approved: boolean) => void; // a view may still have what was typed for it
   mended: number; // times everything was read again after trouble
   asked: ReadonlySet<string>; // changes asked for on this page that now wait here
   hidden: ReadonlySet<string>; // reminders that the person put away
@@ -312,7 +310,6 @@ export function Review({
                   onClick={() =>
                     meant() && change(async () => {
                       const outcome = await post<Outcome>(`/api/proposals/${proposal.id}/${action}`);
-                      if (outcome.status !== "already") onDecided(proposal.id, action === "approve");
                       return action === "approve" || outcome.status === "already" ? done(outcome) : "Rejected. Nothing was changed.";
                     })
                   }

@@ -9,7 +9,7 @@ from uuid import UUID
 from redoubt.members import Member
 from redoubt.providers.base import ModelProvider
 from redoubt.surface.base import Connection
-from redoubt.surface.queue import LastSigned, Section
+from redoubt.surface.queue import Section
 
 if TYPE_CHECKING:  # agents.py imports this package
     from redoubt.agents import PackSpec
@@ -60,16 +60,6 @@ class Form(Protocol):
         ...
 
     def draft(self, conn: Connection, values: Mapping[str, str]) -> Draft: ...
-
-
-@runtime_checkable
-class TakesBack(Form, Protocol):
-    """A form that undoes a change made earlier, also long after. It gets that change's id in
-    `change`."""
-
-    def last(self, conn: Connection) -> LastSigned | None:
-        """The change that it would undo now, or None. Reads only."""
-        ...
 
 
 @dataclass(frozen=True)

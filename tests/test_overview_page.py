@@ -53,10 +53,6 @@ def test_each_state_of_the_board_has_its_words() -> None:
     assert "It is from ${clock(from)}." in (WEB / "Banner.tsx").read_text()
 
 
-def test_the_box_on_the_chart_never_covers_the_sentence_under_it() -> None:
-    assert ".drawing .tip { top: auto; bottom: calc(100% + 4px); }" in CSS
-
-
 def test_what_the_agent_answers_is_not_all_about_money() -> None:
     """The shared page has no word of one app, and draws no bar for parts that have no size."""
     inquiry = (WEB / "Inquiry.tsx").read_text()

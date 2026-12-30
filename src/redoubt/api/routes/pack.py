@@ -10,13 +10,12 @@ from starlette.exceptions import HTTPException
 
 from redoubt.api.agent import agent_json
 from redoubt.api.bodies import FormBody
-from redoubt.api.replies import last_json
 from redoubt.api.server import Here
 from redoubt.approvals import create_proposal, take_place_of
 from redoubt.db.errors import database_errors_traced
 from redoubt.injection import strip_controls_value
 from redoubt.members import list_members
-from redoubt.surface import Gathers, Record, TakesBack
+from redoubt.surface import Gathers, Record
 from redoubt.trace import TraceWriter, trace_path
 
 routes = APIRouter()
@@ -139,15 +138,3 @@ def together(here: Here, name: str, body: FormBody, request: Request) -> dict[st
             conn.execute("set transaction read only")
             found = form.together(conn, body.values)
     return strip_controls_value(asdict(found))
-
-
-@routes.get("/api/forms/{name}/last")
-def last_change(here: Here, name: str, request: Request) -> dict[str, Any]:
-    """The change that this form would undo now."""
-    form = next((f for f in here.surface.forms if f.name == name), None)
-    if not isinstance(form, TakesBack):
-        raise HTTPException(404, "no such form")
-    with here.database() as conn:
-        here.member_of(conn, request)
-        last = form.last(conn)
-    return last_json(last)

@@ -152,39 +152,6 @@ class Lines:
 
 
 @dataclass(frozen=True)
-class Span:
-    low: Decimal
-    high: Decimal
-
-
-@dataclass(frozen=True)
-class BuildupNames:
-    """What the pack calls each part of the drawing. They finish a sentence, so no capitals but a
-    name's own."""
-
-    so_far: str
-    usual: str
-    spread: str
-    ends: str
-
-
-@dataclass(frozen=True)
-class Buildup:
-    """One total growing step by step, beside how earlier ones grew, and where it could end. All of
-    it is on one scale, so the shapes can be compared."""
-
-    label: str
-    so_far: Sequence[Point]  # one for each step there has been
-    usual: Sequence[Point]  # one for each step there will be
-    spread: Sequence[Span]  # the lowest and highest of the earlier ones, at each of those steps
-    ends: Sequence[Point]  # where it could end: the low end and the high end, or nothing
-    marks: Sequence[Point]  # the lines of the scale, lowest first, from end to end
-    names: BuildupNames
-    question: str
-    note: str = ""
-
-
-@dataclass(frozen=True)
 class QueueLink:
     """Where a letter settles what waits in the review queue, and where it is signed. A pack with no
     queue gets a link to Review with this label."""
