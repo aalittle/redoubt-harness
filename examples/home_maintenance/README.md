@@ -54,7 +54,7 @@ A house that you loaded before this was added has no costs in it. They come in a
 | `costs.py` | What the work cost, and what the work ahead will come to. |
 | `adviser.py` | The agent for open questions, and the rule that answers without a model. |
 | `asking.py` | Questions such as "What is late?", read by rules. |
-| `score.py` | 16 made-up houses and 13 questions with a known answer, to measure the agents. |
+| `score.py` | 17 made-up houses and 13 questions with a known answer, to measure the agents. |
 | `command.py` | `redoubt house load`, `house first` and `house ask`. |
 | `pack.py` | All of the above, handed to the harness. |
 | `pyproject.toml` | How Redoubt finds the app. |

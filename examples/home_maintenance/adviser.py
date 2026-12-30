@@ -255,6 +255,7 @@ class Advice:
     run_id: UUID
     by_agent: bool
     unfinished: str = ""  # why the agent has no answer
+    notices: Sequence[str] = ()  # what the harness has to say, such as a note it kept back
 
 
 def advise(
@@ -289,7 +290,7 @@ def advise(
     why = "" if study.ended else why_unfinished(result)
     if study.cannot and cost_asked(question, study.items(), study.house.today) is not None:
         why = "it found no answer to a question about costs"  # and a rule can answer it
-    return Advice(study, result.run_id, True, why)
+    return Advice(study, result.run_id, True, why, result.notices)
 
 
 def _names(item: str, asked: str) -> bool:
