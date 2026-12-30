@@ -96,7 +96,7 @@ After that, nothing needs the network. Models are kept in `~/.redoubt/models/`. 
 
 [docs/evals.md](docs/evals.md) has every number. All of it is on made-up data:
 
-- **The agents of Redoubt Home are not scored yet.** Without a model, a fixed order of checks finds the right job in 8 of 16 made-up houses. A rule answers 4 of the 10 open questions that the log can answer, and says it can't answer the other 6.
+- **The agents of Redoubt Home are not scored yet.** Without a model, a fixed order of checks finds the right job in 8 of 17 made-up houses. A rule answers 4 of the 10 open questions that the log can answer, and says it can't answer the other 6.
 - **The sandbox, the database role and the approvals each have tests that attack them.**
 
 ## Status

@@ -277,7 +277,7 @@ class HouseInquirer:
             look(True), conn, caller, trace_root, pack, provider, master_key, stopped=stopped
         )
         if not tried.unfinished:
-            return _found(tried)
+            return _found(tried, " ".join(tried.notices))
         if stopped():
             return None
         why = f"The agent did not finish: {tried.unfinished}. The checks then ran in a fixed order."
@@ -308,7 +308,7 @@ class HouseInquirer:
                 stopped=on.stopped,
             )
             if not tried.unfinished:
-                return _advised(tried)
+                return _advised(tried, " ".join(tried.notices))
             if on.stopped():
                 return None
             why = f"The agent did not finish: {tried.unfinished}"
