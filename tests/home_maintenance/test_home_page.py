@@ -86,7 +86,7 @@ def test_the_agents_choice_is_marked_as_its_own(web: World) -> None:
 
 
 def test_an_agent_that_does_not_finish_is_replaced_by_the_fixed_order(web: World) -> None:
-    browser = owner(web, FakeProvider(answer("Hm.")))
+    browser = owner(web, FakeProvider(answer("Hm."), answer("Hm.")))
     browser.post("/api/look", FIRST)
     found = looked(browser)["found"]
     assert not found["by_agent"] and found["tried"] and "did not finish" in found["note"]

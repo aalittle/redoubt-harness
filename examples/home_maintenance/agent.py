@@ -184,6 +184,7 @@ def home_agent() -> AgentSpec:
         tools=frozenset(tool.name for tool in tools_for(None)),
         mode="batch",  # it needs the house, so `redoubt ask` can't start it
         temperature=0.0,
+        finishes_with_tool=True,
     )
 
 

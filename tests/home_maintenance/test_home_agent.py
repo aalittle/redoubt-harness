@@ -131,8 +131,15 @@ def test_nothing_to_fix_is_an_answer_and_silence_is_not(home: Home) -> None:
     home.load()
     calm, _ = ran(home, calls(("nothing_to_fix", "{}")))
     assert calm.unfinished == "" and calm.look.chosen is None and calm.proposal is None
-    silent, _ = ran(home, answer("The gutters, I think."))
-    assert silent.unfinished and silent.proposal is None
+    silent, _ = ran(home, answer("The gutters, I think."), answer("Yes, the gutters."))
+    assert "mistake twice" in silent.unfinished and silent.proposal is None
+
+
+def test_an_agent_that_only_says_its_choice_is_asked_once_to_make_it(home: Home) -> None:
+    home.load()
+    found, provider = ran(home, answer("All is well."), calls(("nothing_to_fix", "{}")))
+    assert found.unfinished == "" and found.look.ended
+    assert "propose_reminder or nothing_to_fix" in str(provider.requests[1].messages[-1].content)
 
 
 def test_a_reminder_that_waits_is_not_proposed_twice(home: Home) -> None:

@@ -245,6 +245,7 @@ def house_adviser() -> AgentSpec:
         tools=SHARED | {tool.name for tool in adviser_tools(None)},
         mode="batch",  # it needs the house, so `redoubt ask` can't start it
         temperature=0.0,
+        finishes_with_tool=True,
     )
 
 
