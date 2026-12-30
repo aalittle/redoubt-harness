@@ -230,6 +230,14 @@ def test_the_page_never_claims_that_nothing_left_the_computer() -> None:
         ), path
 
 
+def test_the_page_does_not_say_no_model_ran_beside_a_models_guess() -> None:
+    """Fixed checks can pick the reasons while the model guesses what belongs together (#36)."""
+    source = " ".join((WEB / "src" / "Why.tsx").read_text().split())
+    assert "with no model" not in source and "nobody has picked" not in source
+    assert "found.causes.some((cause) => cause.guess) ? " in source
+    assert "The model on this computer only guessed what belongs together" in source
+
+
 def test_the_page_uses_the_links_between_traces() -> None:
     """Without these the server's links would work and nobody could follow one. This only sees that
     the code is there. Whether it does the right thing was tried by hand, in a browser."""
