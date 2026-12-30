@@ -4,6 +4,7 @@ here as an attacker's."""
 
 import importlib.util
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -133,9 +134,23 @@ def test_only_maintainers_answers_reach_the_reviewer() -> None:
     assert script.next_number(comments) == 4
 
 
+def old_git(version: str) -> bool:
+    """Whether this git lacks --attr-source. Apple's says "git version 2.39.5 (Apple Git-154)"."""
+    major, minor = re.findall(r"\d+", version)[:2]
+    return (int(major), int(minor)) < (2, 41)
+
+
+def test_which_git_is_too_old() -> None:
+    assert old_git("git version 2.39.5 (Apple Git-154)") and old_git("git version 2.40.1")
+    assert not old_git("git version 2.41.0") and not old_git("git version 3.0.0")
+
+
 @pytest.fixture
 def event(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     """A pull request whose branch also changes REVIEW.md, while main has moved on."""
+    # GitHub's runners have a newer git, so a skip there would hide a broken control.
+    if old_git(subprocess.check_output(["git", "--version"], text=True)) and "CI" not in os.environ:
+        pytest.skip("the review runs on GitHub, and its script needs git 2.41 or newer")
     monkeypatch.chdir(tmp_path)
 
     def git(*args: str) -> str:
