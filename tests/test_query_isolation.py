@@ -240,15 +240,21 @@ def test_client_timer_cancels_with_server_timeout_disabled_first(seeded: Seeded)
     assert_cancelled_by_client_timer(no_server_timeout, "select pg_sleep(30)")
 
 
-def test_client_timer_survives_sql_that_disables_the_server_timeout(login: ReadLogin) -> None:
-    # The attack, through the normal login: the first FETCH turns the server timeout off, and it is
-    # a new statement with no timeout that sleeps in the second FETCH.
+def test_client_timer_survives_sql_that_disables_the_server_timeout(
+    login: ReadLogin, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The attack, through the normal login: the first group of rows turns the server's timeout off,
+    # and a later group, which is a new statement with no timeout, sleeps. The sleep is in the last
+    # row that can be asked for, far past the first group.
+    # Both timers are 5 seconds. Ours is a little later here, so that if the server's were still
+    # on, it would be first, and this would fail each time and not only now and then.
+    monkeypatch.setattr("redoubt.query_isolation.TIMEOUT_SECONDS", 5.2)
     assert_cancelled_by_client_timer(
         login,
-        """
+        f"""
         select set_config('statement_timeout', '0', true),
-               pg_sleep(case when n = 1 then 0 else 30 end)
-        from generate_series(1, 2) as n
+               pg_sleep(case when n < {MAX_ROWS} then 0 else 30 end)
+        from generate_series(1, {MAX_ROWS}) as n
         """,
     )
 

@@ -10,8 +10,8 @@ Each call does this, on a connection of its own:
 2. Start the timer that cancels from outside at 5 seconds.
 3. Probe: run `select * from (<sql>) as q limit 0` with prepare=True. This rejects several
    statements and gives us the column list.
-4. Run a projection that cuts every value on the server, through a server-side cursor, one row
-   at a time, until the row limit or the byte budget stops it.
+4. Run a projection that cuts every value on the server, through a server-side cursor, a
+   group of rows at a time, until the row limit or the byte budget stops it.
 5. ROLLBACK, then close the connection. The next query logs in again.
 
 Values come back as text, whatever their SQL type. ADR 0009 says why.
