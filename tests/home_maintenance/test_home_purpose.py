@@ -81,3 +81,19 @@ def test_the_real_start_gives_the_page_the_purpose(
     with pytest.raises(KeyboardInterrupt):
         main(["web", "--port", "0"])
     assert given[0].app == "home_maintenance" and given[0].purpose is not None
+
+
+def test_the_command_for_open_questions_meets_the_limits_too(
+    home: Home, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    home.load()
+    monkeypatch.setenv("REDOUBT_DATABASE", home.settings.database)
+    monkeypatch.setenv("REDOUBT_TRACE_DIR", str(home.root))
+
+    def no_model(_: object) -> NoReturn:
+        raise AssertionError("a model was chosen")
+
+    monkeypatch.setattr("home_maintenance.command.chosen_model", no_model)
+    assert main(["house", "ask", "What is my house worth?"]) == 2
+    assert "nothing about its value" in capsys.readouterr().out
+    assert main(["house", "ask", "What can you do?"]) == 0
