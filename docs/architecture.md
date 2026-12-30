@@ -89,12 +89,12 @@ redoubt/
 │   │   ├── r7b_template.py        # Chat v2 <-> R7B template and output (no MLX import)
 │   │   ├── gemma_template.py      # the same for Gemma 4
 │   │   ├── conversation.py        # what must be true of a conversation for either template
-│   │   ├── built_in.py            # the models that Redoubt runs itself (ADR 0144)
+│   │   ├── built_in.py            # the models that Redoubt runs itself (ADR 0153)
 │   │   ├── mlx_local.py           # those models via mlx-lm
 │   │   ├── one_thread.py          # the model of the web server, and changing it while it runs
 │   │   ├── cohere_api.py          # Command A via httpx
 │   │   ├── local_server.py        # a model that another program on this computer runs
-│   │   └── choice.py              # which local model is used (ADR 0108, ADR 0144)
+│   │   └── choice.py              # which local model is used (ADR 0108, ADR 0153)
 │   ├── routing.py                 # policy table, and what is left of a member's budget
 │   ├── members.py                 # who is acting, and their role
 │   ├── sessions.py                # open, join and end a session

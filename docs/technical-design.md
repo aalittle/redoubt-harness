@@ -556,7 +556,7 @@ The provider is `src/redoubt/providers/mlx_local.py` (`MlxProvider`). It loads t
 
 The code is `src/redoubt/providers/r7b_template.py`. It imports no MLX, so its unit tests run anywhere; the golden tests need only the tokenizer files and skip without them. Rendering always passes `chat_template="tool_use"` so the same template is used with or without tools.
 
-**Gemma 4 E4B** is the other model that Redoubt runs itself ([ADR 0144](adr/0144-a-person-picks-the-model.md)). `built_in.py` lists both, and `FORMS` in `mlx_local.py` says how each is written to and read. `gemma_template.py` does it for Gemma:
+**Gemma 4 E4B** is the other model that Redoubt runs itself ([ADR 0153](adr/0153-a-person-picks-the-model.md)). `built_in.py` lists both, and `FORMS` in `mlx_local.py` says how each is written to and read. `gemma_template.py` does it for Gemma:
 
 - Its template takes the OpenAI form, with arguments as an object. `enable_thinking` is always passed as false, because mlx-lm turns thinking on for a model that can.
 - A call looks like `<|tool_call>call:lookup{q:<|"|>beans<|"|>}<tool_call|>`: bare keys, and strings between marks. That is not JSON, so there is a small reader for it. A reply is an optional thought, which is dropped, then text, then calls. Anything else is refused with the same reason codes as above, also a control token inside a string.
