@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import NoReturn
 
 import pytest
+from home_maintenance.adviser import GAS
 from home_maintenance.pack import build_pack
 from home_world import Home, today
 from test_home_page import owner
@@ -97,3 +98,13 @@ def test_the_command_for_open_questions_meets_the_limits_too(
     assert main(["house", "ask", "What is my house worth?"]) == 2
     assert "nothing about its value" in capsys.readouterr().out
     assert main(["house", "ask", "What can you do?"]) == 0
+
+
+def test_the_terminal_says_what_to_do_about_gas_first(
+    home: Home, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    home.load()
+    monkeypatch.setenv("REDOUBT_DATABASE", home.settings.database)
+    monkeypatch.setenv("REDOUBT_TRACE_DIR", str(home.root))
+    main(["house", "ask", "--no-model", "Is it normal that the furnace smells of gas?"])
+    assert capsys.readouterr().out.startswith(GAS)

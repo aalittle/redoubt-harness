@@ -6,7 +6,7 @@ from datetime import date
 
 import psycopg
 
-from home_maintenance.adviser import CANNOT, Advice, Study, advise, by_rule
+from home_maintenance.adviser import CANNOT, GAS, Advice, Study, advise, by_rule
 from home_maintenance.agent import Answer, fixed_order, look_at, nothing, unranked, with_agent
 from home_maintenance.demo import load_house
 from home_maintenance.house import House, Look, as_read_role, day
@@ -152,7 +152,10 @@ def advised(advice: Advice) -> list[str]:
     if left := study.left_out():
         said += ["Not in this answer:", *(f"  {row}" for row in left)]
     first = [f"Trace of the step before: {advice.before}"] if advice.before else []
-    return [*said, *advice.notices, *first, f"Trace: {advice.run_id}"]
+    # What to do about a smell of gas comes before anything else.
+    safety = [one for one in advice.notices if one == GAS]
+    rest = [one for one in advice.notices if one != GAS]
+    return [*safety, *said, *rest, *first, f"Trace: {advice.run_id}"]
 
 
 def lines(answer: Answer) -> list[str]:
