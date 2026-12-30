@@ -483,7 +483,7 @@ function Whole({
             )}
           </p>
         )}
-        {table && <p className="quiet">Added up by code. No model was used.</p>}
+        {table && <p className="quiet">{only !== null ? "Added up" : "Looked up"} by code. No model was used.</p>}
       </div>
       {error && <Failure title="There is no answer" why={error} />}
       {table && only === null && <Table answer={answer} table={table} />}

@@ -162,10 +162,62 @@ def test_with_no_model_a_question_about_cost_is_answered_by_a_rule(web: World) -
     assert UNPLANNED in found["left"]["rows"]
 
 
-def test_with_no_model_another_question_says_what_can_be_asked(web: World) -> None:
-    shown = ask(web, "Should we move to a bigger house?")
-    assert shown["found"] is None
-    assert "no model" in shown["problem"] and "what is late" in shown["problem"]
+MATTERS = "What is the most important thing to fix next?"
+
+
+def test_with_no_model_the_facts_are_listed_and_nothing_is_chosen(web: World, home: Home) -> None:
+    """A list sorted by date is no answer to what matters most, so it must not look like one."""
+    found = ask(web, MATTERS)["found"]
+    assert found["headline"] == "This needs a model to weigh it, and none is on"
+    assert not found["by_agent"] and "It chose nothing" in found["basis"]
+    assert "Settings" in found["note"]
+    values = {cause["said"]: cause["value"] for cause in found["causes"]}
+    assert values["Front door: Oil the hinges. If it waits: comfort."] == "105 days late"
+    assert values["Water heater: Check and flush the tank. If it waits: damage."] == (
+        "due in 15 days"
+    )
+    assert sum(value.endswith((" late", " days")) for value in values.values()) == len(
+        home.rows("job")
+    )
+    assert any("rust on the valve" in said for said in values)
+
+
+def test_the_facts_are_only_about_what_the_question_names(web: World) -> None:
+    found = ask(web, "Should I worry about the furnace?")["found"]
+    assert [cause["said"].split(":")[0] for cause in found["causes"]] == ["Furnace", "Furnace"]
+
+
+def test_the_agent_answers_with_a_job_and_code_writes_its_facts(web: World, home: Home) -> None:
+    before = home.log()
+    [tank] = [row[0] for row in home.rows("job") if "tank" in str(row)] or [None]
+    found = ask(
+        web,
+        MATTERS,
+        calls(("read_notes", '{"item": "Water heater"}')),
+        calls(
+            (
+                "answer",
+                f'{{"jobs": ["J{tank}", "J1"], "facts": ["F1"], "why": "A leak can do damage."}}',
+            )
+        ),
+    )["found"]
+    assert found["by_agent"] and found["headline"] == "Water heater: Check and flush the tank"
+    first, second, notes, own = found["causes"]
+    assert first["said"] == "It is due in 15 days. If it waits: damage."
+    assert second["said"].startswith("Smoke alarms") and second["value"] == "due in 30 days"
+    assert notes["said"] == "2 notes about the water heater" and "rust" in notes["rows"][1]
+    assert own["said"] == "A leak can do damage." and own["guess"]
+    assert home.log() == before
+
+
+def test_a_job_that_is_not_there_cannot_be_the_answer(home: Home) -> None:
+    home.load()
+    study = Study(home.look().house)
+    with pytest.raises(ToolError, match="J99"):
+        study.settle([], "Because.", ["J99"])
+    with pytest.raises(ToolError, match="name the jobs"):
+        study.settle([], "Because.")
+    assert not study.ended and not study.picked
 
 
 def test_the_agent_picks_the_facts_and_code_writes_every_figure(web: World, home: Home) -> None:
@@ -192,7 +244,8 @@ def test_a_figure_of_the_models_never_reaches_the_person(web: World, why: str) -
     shown = ask(web, "How much should we put aside for the house?", looks, *[lies] * 7)
     assert why not in str(shown) and "9,999" not in str(shown)
     # It never answered, so a rule can't take its place either: the question names no cost.
-    assert shown["found"] is None and "did not finish" in shown["problem"]
+    assert "gave no answer" in shown["found"]["headline"] and shown["found"]["tried"]
+    assert "did not finish" in shown["found"]["note"]
 
 
 @pytest.mark.parametrize(
@@ -206,7 +259,7 @@ def test_a_figure_of_the_models_never_reaches_the_person(web: World, why: str) -
 )
 def test_an_error_does_not_repeat_what_the_model_wrote(web: World, call: tuple[str, str]) -> None:
     shown = ask(web, "How much should we put aside for the house?", *[calls(call)] * 8)
-    assert "did not finish" in shown["problem"] and "9,999" not in str(shown)
+    assert "did not finish" in shown["found"]["note"] and "9,999" not in str(shown)
 
 
 def test_a_rule_answers_a_cost_that_the_agent_gave_up_on(web: World) -> None:
@@ -240,10 +293,12 @@ def test_a_note_reaches_the_model_only_as_data(web: World, home: Home) -> None:
 
 def test_a_question_that_is_declined_is_in_the_trace(home: Home) -> None:
     home.load()
-    assert by_rule("Should we move?", Study(home.look().house), home.caller(), home.root) is None
+    advice = by_rule("Should we move?", Study(home.look().house), home.caller(), home.root)
+    assert advice.study.listed and not advice.study.ended
     [trace] = home.root.rglob("*.jsonl")
     written = trace.read_text()
     assert "Should we move?" in written and "no rule fits the question" in written
+    assert "list_facts" in written
 
 
 def test_when_the_agent_fails_the_rule_answers_and_says_so(web: World) -> None:
@@ -291,8 +346,53 @@ def test_a_fact_that_was_not_looked_up_cannot_be_the_answer(home: Home) -> None:
     assert not study.ended
 
 
+@pytest.mark.parametrize(
+    "question",
+    [
+        MATTERS,
+        "what is the post important thing to fix next?",
+        "What should I do next?",
+        "Which late job matters most?",
+        "Which jobs are not late?",
+        "What is due in March?",
+        "Is the furnace or the dryer late?",
+        "Why is the front door late?",
+    ],
+)
+def test_a_word_that_no_rule_knows_is_never_passed_over(web: World, question: str) -> None:
+    """Each has a word such as "due" or "late" in it, and is not answered by that list."""
+    reply = owner(web).post("/api/ask", {"question": question}).json()
+    assert reply["inquiry"] is not None
+
+
+def test_a_person_can_say_that_a_list_is_what_they_mean(web: World) -> None:
+    fixed = {"question": "Which late jobs matter?", "corrections": {"about": "late work"}}
+    reply = owner(web).post("/api/ask", fixed).json()
+    assert reply["inquiry"] is None and len(reply["table"]["rows"]) == 3
+
+
+def test_the_columns_are_words(web: World) -> None:
+    reply = owner(web).post("/api/ask", {"question": "What is due next?"}).json()
+    assert reply["table"]["columns"] == ["item", "job", "last_done", "how_often", "when_due"]
+    said = {row[0]: row[3:] for row in reply["table"]["rows"] if row[1] != "Have it serviced"}
+    assert said["Front door"] == ["every 365 days", "105 days late"]
+    assert said["Water heater"] == ["every 365 days", "due in 15 days"]
+    named = owner(web).http.get("/api/pack").json()["columns"]
+    assert named["when_due"]["label"] == "When"
+
+
 def test_a_question_that_is_a_list_stays_with_the_rules(web: World) -> None:
-    for question in ("What is late?", "When was the furnace last done?", "What was noticed?"):
+    for question in (
+        "What is late?",
+        "what's overdue",
+        "Which jobs are most late?",
+        "Is the front door late?",
+        "What is due for the gutters?",
+        "When was the furnace last done?",
+        "When was the furnace filter last changed?",
+        "What was noticed?",
+        "What did you notice about the dryer?",
+    ):
         assert owner(web).post("/api/ask", {"question": question}).json()["inquiry"] is None
     both = "When was the furnace last serviced and what did it cost?"
     assert owner(web).post("/api/ask", {"question": both}).json()["inquiry"] is None
@@ -308,11 +408,13 @@ def test_a_question_that_is_a_list_stays_with_the_rules(web: World) -> None:
 
 def test_the_rule_scores_what_the_docs_say(home: Home, packs: list[PackDb]) -> None:
     run = EvalRun(home.settings, packs, home.root, None)
-    assert [score.result for score in measure_questions(run)] == ["4 of 4", "0 of 6", "3 of 3"]
+    assert [score.result for score in measure_questions(run)] == [
+        *("4 of 4", "0 of 6", "0 of 5", "3 of 3")
+    ]
 
 
 def test_an_agent_that_is_right_or_wrong_is_scored_so(home: Home, packs: list[PackDb]) -> None:
-    """Always the same answer, which is right for two questions of the thirteen."""
+    """Always the same answer, which is right for two questions of the eighteen."""
     script = [
         calls(("add_up_costs", '{"period": "next year"}')),
         calls(("answer", '{"facts": ["F1"], "why": "It adds up the work."}')),
@@ -321,8 +423,12 @@ def test_an_agent_that_is_right_or_wrong_is_scored_so(home: Home, packs: list[Pa
     scores = {score.measures: score.result for score in measure_questions(run)}
     assert scores["agent: right answers to questions that a rule can read"] == "1 of 4"
     assert scores["agent: right answers to questions that a rule can't read"] == "1 of 6"
+    assert scores["agent: right answers to questions that need weighing"] == "0 of 5"
     assert scores["agent: right answers to questions that the log can't answer"] == "0 of 3"
-    assert not answered(ASKED[0], None)
+    home.load()
+    assert not answered(
+        ASKED[0], by_rule("Why?", Study(home.look().house), home.caller(), home.root)
+    )
 
 
 def test_the_adviser_has_no_tool_that_writes(home: Home) -> None:

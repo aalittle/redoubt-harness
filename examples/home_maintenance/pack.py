@@ -23,11 +23,11 @@ def build_pack(
     def run(sql: str) -> ToolResult:
         return as_read_role(where, sql)
 
-    def items() -> list[str]:
-        table = run("SELECT DISTINCT item FROM ask.jobs ORDER BY item").table
-        return [] if table is None else [row[0] or "" for row in table.rows]
+    def jobs() -> list[tuple[str, str]]:
+        table = run("SELECT item, job FROM ask.jobs ORDER BY item, id").table
+        return [] if table is None else [(row[0] or "", row[1] or "") for row in table.rows]
 
-    reader = HouseReader(items, run, today)
+    reader = HouseReader(jobs, run, today)
     house_reader = AgentSpec(
         name="house_reader",
         pack=PACK,
