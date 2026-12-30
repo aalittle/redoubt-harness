@@ -31,7 +31,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from itertools import pairwise
 from types import TracebackType
-from typing import Literal, Self
+from typing import Any, Literal, Self
 
 import psycopg
 from psycopg import errors
@@ -44,6 +44,8 @@ from redoubt.tools import BlockedBy, Table, ToolError, ToolResult
 MAX_ROWS = 501
 MAX_VALUE_CHARS = 1_000
 MAX_RESULT_BYTES = 1_000_000
+# Of those rows, how many `read_only` gives a model. A person gets them all.
+MAX_MODEL_ROWS = 50
 MAX_ERROR_CHARS = 1_000
 TIMEOUT_SECONDS = 5.0
 
@@ -528,7 +530,10 @@ def _end_session(conn: psycopg.Connection[TupleRow]) -> None:
 
 def read_only(login: ReadLogin, sql: str) -> ToolResult:
     """Run one query as a pack's read role, for a reader, a screen or a tool. Raises ToolError with
-    words for a person."""
+    words for a person.
+
+    A model sees the first rows only, and is told how many there were: it can't add up hundreds of
+    rows, and a small one can't hold them. The person sees every row in `table`."""
     try:
         result = run_generated_sql(login, login.read_role, sql)
     except QueryTimedOut:
@@ -537,8 +542,18 @@ def read_only(login: ReadLogin, sql: str) -> ToolResult:
         outage = isinstance(error, QueryUnavailable)
         raise ToolError(str(error), blocked=error.blocked, outage=outage) from None
     columns = tuple(column.name for column in result.columns)
+    data: dict[str, Any] = {
+        "columns": list(columns),
+        "rows": [list(row) for row in result.rows[:MAX_MODEL_ROWS]],
+    }
+    if len(result.rows) > MAX_MODEL_ROWS:
+        found = f"more than {MAX_ROWS - 1}" if result.row_limit_reached else len(result.rows)
+        data["note"] = (
+            f"These are the first {MAX_MODEL_ROWS} of {found} rows."
+            " For a total or a count, ask the database for it."
+        )
     return ToolResult(
-        data={"columns": list(columns), "rows": [list(row) for row in result.rows]},
+        data=data,
         summary=sql,
         row_count=len(result.rows),
         truncated=result.truncated,

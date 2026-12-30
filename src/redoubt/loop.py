@@ -91,6 +91,9 @@ class Limits:
     # A model that repeats itself goes on to the end of this. An agent whose replies are short
     # should not wait for that.
     max_reply_tokens: int = 1024
+    # Of one tool's result, as JSON. A small model can't hold much more, and reading it takes
+    # minutes. An app's tool should return less by itself, as `read_only` does.
+    max_result_chars: int = 20_000
 
 
 @dataclass(frozen=True)
@@ -501,9 +504,16 @@ class _Run:
         # Check first: data the prompt can't carry must not trace as ok. Dates and decimals, which
         # databases return, must be converted by the tool.
         try:
-            json.dumps(outcome.data)
+            size = len(json.dumps(outcome.data, ensure_ascii=False))
         except (TypeError, ValueError) as exc:
             raise ToolContractError(f"tool {tool.name} returned data that isn't JSON") from exc
+        if size > self.limits.max_result_chars:
+            why = (
+                f"the result is too long to read: {size} characters, and"
+                f" {self.limits.max_result_chars} is the most. Ask for less."
+            )
+            self.trace.emit(Blocked, what="limit", detail=f"{tool.name}: {why}")
+            return self.tool_failed(call, tool, why, why)
         if tool.sensitive:
             self.trace.private.add(outcome.data)
         message = self.document(call.id, outcome.data, private=tool.sensitive)

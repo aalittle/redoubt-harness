@@ -1,6 +1,7 @@
 """scripts/demo.py and scripts/sample_app.py: the passwords, the names, and what trouble says."""
 
 import importlib
+import os
 import re
 import shutil
 import subprocess
@@ -70,24 +71,67 @@ def test_two_copies_in_folders_of_one_name_get_a_database_each(demo: Any, tmp_pa
 def test_a_database_with_other_passwords_leaves_the_persons_file(
     demo: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mine: bool
 ) -> None:
-    """Only a file that the demo made a moment ago is taken away again."""
+    """A new file stays too. It has the only passwords of the database that it names."""
     (tmp_path / ".env.example").write_text("POSTGRES_PASSWORD=change-me\n")
     if mine:
         (tmp_path / ".env").write_text("POSTGRES_PASSWORD=mine\n")
 
     def do(command: list[str], *_: Any) -> None:
         if "setup" in command:
-            raise demo.Stop(f"FATAL: {demo.REFUSED} for user")
+            raise demo.Stop(f"first\nport 5432 failed: {demo.REFUSED} for user\nlast")
 
     monkeypatch.setattr(demo, "ROOT", tmp_path)
     monkeypatch.setattr(demo, "do", do)
     monkeypatch.setattr(demo, "require_docker", lambda: None)
     monkeypatch.setattr(demo, "page_is_old", lambda: False)
     monkeypatch.setenv("HOME", str(tmp_path))
-    with pytest.raises(demo.Stop, match="other passwords") as stopped:
+    monkeypatch.setattr(os, "environ", dict(os.environ))  # the demo takes settings out of it
+    with pytest.raises(demo.Stop, match=r"^port 5432 failed") as stopped:
         demo.main([])
-    assert "--volumes" not in str(stopped.value)  # it could be somebody's real data
-    assert (tmp_path / ".env").exists() is mine
+    said = str(stopped.value)
+    assert ("other passwords" in said, "another Postgres" in said) == (mine, not mine)
+    assert "--volumes" not in said  # it could be somebody's real data
+    made = (tmp_path / ".env").read_text()
+    assert made == "POSTGRES_PASSWORD=mine\n" if mine else "COMPOSE_PROJECT_NAME=" in made
+
+
+def test_settings_of_another_copy_reach_neither_docker_nor_redoubt(
+    demo: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """With another copy's REDOUBT_ENV_FILE, Docker made the database with the new passwords and
+    Redoubt tried the old ones."""
+    others = {
+        "REDOUBT_ENV_FILE": "/other/.env",
+        "REDOUBT_DB_HOST": "192.0.2.1",
+        "REDOUBT_OWNER_PASSWORD": "secret-1",
+        "POSTGRES_PASSWORD": "secret-2",
+        "COMPOSE_PROJECT_NAME": "other",
+        "COMPOSE_FILE": "/other/compose.yaml",
+        "PGHOSTADDR": "192.0.2.1",
+    }
+    kept = {"REDOUBT_DB_PORT": "5439", "HOME": str(tmp_path)}
+    (tmp_path / ".env.example").write_text("POSTGRES_PASSWORD=change-me\n")
+    seen: list[dict[str, str]] = []
+
+    def do(command: list[str], _: str, env: dict[str, str] | None = None) -> None:
+        seen.append(dict(os.environ if env is None else env))
+        if "setup" in command:
+            raise demo.Stop("enough")
+
+    monkeypatch.setattr(demo, "ROOT", tmp_path)
+    monkeypatch.setattr(demo, "do", do)
+    monkeypatch.setattr(demo, "require_docker", lambda: None)
+    monkeypatch.setattr(demo, "page_is_old", lambda: False)
+    monkeypatch.setattr(os, "environ", {**os.environ, **others, **kept})
+    with pytest.raises(demo.Stop, match="enough"):
+        demo.main([])
+    assert len(seen) == 2  # Docker, then Redoubt
+    for env in seen:
+        assert not others.keys() & env.keys()
+        assert env["REDOUBT_DB_PORT"] == "5439"
+    said = capsys.readouterr().out
+    assert "REDOUBT_ENV_FILE" in said
+    assert "secret" not in said
 
 
 def test_what_failed_is_shown_with_what_to_do(demo: Any) -> None:
@@ -173,6 +217,7 @@ def test_a_password_from_the_example_never_reaches_postgres(
     monkeypatch.setattr(demo, "ROOT", tmp_path)
     monkeypatch.setattr(demo, "require_docker", lambda: None)
     monkeypatch.setattr(demo, "do", lambda *args: ran.append(args))
+    monkeypatch.setattr(os, "environ", dict(os.environ))
     with pytest.raises(demo.Stop, match=r"for: POSTGRES_PASSWORD$"):
         demo.main([])
     assert not ran

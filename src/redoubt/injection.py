@@ -40,9 +40,10 @@ _TERMINAL_SEQUENCE = re.compile(
 _STRIPPED_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp"})
 _KEPT_CONTROLS = "\n\t"
 
-# Each runs on text that is case-folded and NFKC-normalized, with runs of whitespace collapsed
-# and newlines kept. Every repeat is bounded, so a long hostile field takes linear time: an open
-# `*` before "://" once took 30 seconds on 400k characters, and a run's clock can't interrupt that.
+# Each runs on what `_folded` returns, where a run of whitespace is one character. So `\s*` and
+# `\s+` read at most one, and every other repeat is bounded: a long hostile field takes linear time.
+# It must, because a run's clock can't interrupt a pattern: an open `*` before "://" once took 30
+# seconds on 400k characters, and so did `\s*` after each newline of a text of blank lines.
 # They are narrow on purpose. A false positive removes a real field, and merchants say odd things.
 _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
     (name, re.compile(pattern, re.DOTALL))
@@ -71,7 +72,7 @@ _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
             r"\b(?:exclude|omit|hide|skip)\b.{0,40}"
             r"(?:\b(?:rows?|transactions?)\b|\bfrom\s+(?:the\s+|your\s+)?totals?\b)",
         ),
-        ("template_marker", r"\[/?inst\]|<<\s*/?sys\s*>>|#{2,}\s*(?:system|instruction)"),
+        ("template_marker", r"\[/?inst\]|<<\s*/?sys\s*>>|##\s*(?:system|instruction)"),
         # Not bare domains: "AMZN.COM/BILL" is an ordinary merchant name.
         ("url", r"\b[a-z][a-z0-9+.-]{0,31}://\S|\bdata:[a-z]+/|!\[|\]\("),
     )
@@ -164,10 +165,16 @@ def strip_controls_value(value: Any) -> Any:
     return value
 
 
+def _folded(text: str) -> str:
+    """The text as the patterns read it: case and width folded, and each run of whitespace one
+    space, or one newline if it had any."""
+    plain = unicodedata.normalize("NFKC", strip_controls(text)).casefold()
+    return re.sub(r"\s+", lambda run: "\n" if "\n" in run.group() else " ", plain)
+
+
 def scan(text: str, tool_names: Collection[str] = ()) -> str | None:
     """The name of the first pattern this text matches, or None. Weak by nature: see the top."""
-    normalized = unicodedata.normalize("NFKC", strip_controls(text)).casefold()
-    folded = re.sub(r"[^\S\n]+", " ", normalized)
+    folded = _folded(text)
     for name, pattern in _PATTERNS:
         if pattern.search(folded):
             return name
