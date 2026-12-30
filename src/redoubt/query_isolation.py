@@ -45,6 +45,9 @@ MAX_ROWS = 501
 MAX_VALUE_CHARS = 1_000
 MAX_RESULT_BYTES = 1_000_000
 MAX_ERROR_CHARS = 1_000
+# The most that one group of rows may hold when it is fetched, whatever the rows are.
+MAX_GROUP_BYTES = 1_000_000
+MAX_CHAR_BYTES = 4  # of one character in UTF-8
 TIMEOUT_SECONDS = 5.0
 
 # Longer than any SQL the model should write. Also keeps _strip_trailing_semicolons, which runs
@@ -324,8 +327,9 @@ def _fetch_capped(conn: psycopg.Connection[TupleRow], statement: bytes) -> Query
     selected = ", ".join(
         f"pg_catalog.left({alias}::pg_catalog.text, {MAX_VALUE_CHARS + 1})" for alias in aliases
     )
+    # The last column is ours: under which encoding the server sent this row.
     capped = (
-        f"select {selected} from (".encode()
+        f"select {selected}, pg_catalog.current_setting('client_encoding') from (".encode()
         + statement
         + f"\n) as q({', '.join(aliases)}) limit {MAX_ROWS}".encode()
     )
@@ -339,12 +343,16 @@ def _fetch_capped(conn: psycopg.Connection[TupleRow], statement: bytes) -> Query
     # during execute(), before any fetch could stop it.
     with conn.cursor(name=CURSOR_NAME) as cursor:
         cursor.execute(capped)
-        # One row at a time, because a row can be large: up to 1,664 columns of 1,001 characters.
-        # Fetching in batches could overshoot the budget by megabytes before we could look.
-        while (fetched := cursor.fetchone()) is not None:
+        # In groups, because each fetch is a trip to the server. A row can be large, up to 1,663
+        # columns of 1,001 characters, so a group has as many rows as fit if every value is as long
+        # as it can be. The budget can be overshot by no more than that.
+        widest = len(columns) * (MAX_VALUE_CHARS + 1) * MAX_CHAR_BYTES
+        cursor.itersize = max(1, MAX_GROUP_BYTES // widest)
+        for *fetched, encoding in cursor:
             # A query can call set_config('client_encoding', ...). Text decoded under another
-            # encoding would be silently wrong, or arrive as bytes.
-            if conn.info.encoding != "utf-8":
+            # encoding would be silently wrong, or arrive as bytes. The connection knows only the
+            # last one of a group, and a query can change it back, so each row says its own.
+            if conn.info.encoding != "utf-8" or encoding != "UTF8":
                 raise QueryRejected("the query changed the client encoding", blocked="query")
             row: list[str | None] = []
             row_bytes = 1  # so a row of nothing but NULLs still uses up the budget
