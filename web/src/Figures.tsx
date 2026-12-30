@@ -40,7 +40,7 @@ import { Button, List, picks as offered } from "./parts";
 import { Typed, type Given } from "./Typed";
 import { Why } from "./Why";
 import { within } from "./views";
-import { Flowing, Found, Invited, Standing, StepBar, StepName, StepOn, Swinging, Talking } from "./Walk";
+import { Standing, StepBar, StepName, StepOn } from "./Walk";
 
 export const OLD = 60_000; // ms. Coming back to the window sooner than this shows what is already here.
 
@@ -487,7 +487,6 @@ export function Figures({
                 void load(next);
               }}
               marked={marked}
-              onStep={step}
               onCloser={(to) => {
                 stepped.current = true;
                 void load(to);
@@ -525,7 +524,7 @@ export const NoFigures = ({ error, onAgain }: { error: string; onAgain?: () => v
   <Failure title="This couldn’t be added up" why={error} onAgain={onAgain} />
 );
 
-const OF: Partial<Record<Block["type"], string>> = { notices: "notices", asking: "asking", findings: "findings", choice: "choice" };
+const OF: Partial<Record<Block["type"], string>> = { notices: "notices", asking: "asking", choice: "choice" };
 /** What explains a screen, or a closer look inside one: the kind of page, then its parts. */
 export const explains = (blocks: Block[], page: string | boolean) => {
   const kind = page === false ? [] : [typeof page === "string" ? page : "figures", "rows"];
@@ -547,7 +546,6 @@ export function Blocks({
   onSort,
   onOpen,
   onGather,
-  onStep,
   onCloser,
   around,
 }: {
@@ -563,16 +561,12 @@ export function Blocks({
   onSort?: (pick: string) => void;
   onOpen?: (one: string | null, pick: string) => void; // opens one row beside its list, or none
   onGather?: (are: boolean) => void;
-  onStep?: (pick: string) => void; // opens another step of the screen
   onCloser?: (pick: string) => void; // opens a closer look, in place of all this
   around: Around;
 }) {
   const { owner, asked, onAsked, onChanged, onAnswered, onReview } = around;
   const { drafts = none, onDrafts } = around;
   const Title = top ? "h3" : "h5";
-  // On a page with a way into its steps, the list before that stands with it.
-  const before = view.blocks[view.blocks.findIndex(({ type }) => type === "invite") - 1];
-  const listed = before?.type === "listing" ? before : undefined;
   const besides = view.blocks.find((block): block is Of<"opened"> => block.type === "opened")?.close.pick ?? null;
   return (
     <Unfolding pick={pick} shown={shown} around={around}>
@@ -613,22 +607,9 @@ export function Blocks({
           <Lined key={index} block={block} heads={block.heads} model={around.pack.no_model === null} onLook={around.onLook} />
         ) : block.type === "columns" ? (
           <Standing key={index} block={block} title={view.title ? "h2" : "h3"} />
-        ) : block.type === "flow" ? (
-          <Flowing key={index} block={block} title={view.title ? "h2" : "h3"} />
-        ) : block.type === "swings" ? (
-          <Swinging key={index} block={block} />
-        ) : block.type === "findings" && onStep ? (
-          <Found key={index} block={block} onOpen={onStep} />
-        ) : block.type === "prompts" ? (
-          <Talking key={index} block={block} />
         ) : block.type === "named_things" ? (
           <NamedThings key={index} block={block} owner={owner} />
-        ) : block.type === "invite" ? (
-          <div key={index} className="beside-it">
-            {listed && <Parts block={listed} />}
-            <Invited block={block} onOpen={onStep} />
-          </div>
-        ) : block === listed ? null : block.type === "listing" ? (
+        ) : block.type === "listing" ? (
           <Parts key={index} block={block} />
         ) : block.type === "lines" ? (
           <Small key={index} block={block} model={around.pack.no_model === null} onLook={around.onLook} />

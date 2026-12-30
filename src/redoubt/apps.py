@@ -16,7 +16,7 @@ from typing import Any
 
 # The version of what `redoubt.app` offers. One more each time a change there could break an app:
 # a name taken away, or one that now means or needs something else. Adding a name is no reason.
-INTERFACE = 5
+INTERFACE = 6
 STATED = "REDOUBT_INTERFACE"  # the number in an app's own package that says which one it needs
 
 

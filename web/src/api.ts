@@ -367,7 +367,6 @@ export type Block =
       add: Act;
     }
   | { type: "steps"; label: string; options: Option[]; chosen: string; alone: boolean }
-  | { type: "invite"; label: string; about: string; said: string; pick: string; action: string }
   | {
       type: "columns";
       label: string;
@@ -380,33 +379,7 @@ export type Block =
       note: string;
       sides: boolean; // over and under zero are two kinds of thing, each with a colour
     }
-  | {
-      type: "flow";
-      label: string;
-      whole: Point;
-      branches: { label: string; size: number; value: string; parts: ListedRow[]; rest: boolean }[];
-      question: string;
-      note: string;
-    }
-  | {
-      type: "swings";
-      label: string;
-      less: string;
-      more: string;
-      rows: { label: string; size: number; value: string; detail: string; question: string }[];
-      question: string;
-      note: string;
-      turned: boolean;
-    }
-  | {
-      type: "findings";
-      label: string;
-      items: { said: string; question: string; pick: string }[];
-      action: string;
-      note: string;
-    }
   | { type: "suggestions"; label: string; items: Suggested[]; state: Said; none: string }
-  | { type: "prompts"; label: string; items: string[] }
   | { type: "inquiry"; label: string; about: Said; pick: string; action: string; here: boolean }
   | {
       type: "typing";

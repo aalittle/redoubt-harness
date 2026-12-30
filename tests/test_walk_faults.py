@@ -73,7 +73,7 @@ def test_a_page_with_two_columns_is_wide_enough_for_both() -> None:
     assert wide is not None
     pairs = re.findall(r"\.blocks:has\(> ([^)]*)\) \{ grid-template-columns", CSS)
     beside = {pair for pair in pairs if pair.startswith((".parted", ".beside", ".lined"))}
-    assert beside == {".parted", ".beside + .why", ".lined + .stands"}
+    assert beside == {".beside + .why", ".lined + .stands"}
     assert beside <= set(wide[1].split(", "))
 
 

@@ -1,12 +1,10 @@
 import type { Block, Option } from "./api";
-import { ACROSS, drawing, POST, type Colour } from "./bands";
 import { Button } from "./parts";
 import { Readout } from "./Readout";
 import { SeeRows } from "./SeeRows";
-import { Info } from "./shared";
 
-/** The steps of a screen, and the charts to look at together, in the steps or on a page. The page knows
- * how to draw them, and not what any of them is about. */
+/** The steps of a screen, and columns on one scale. The page knows how to draw them, and not what
+ * they are about. */
 type Of<Name extends Block["type"]> = Extract<Block, { type: Name }>;
 
 /** The steps, by number and name. On a narrow page the name is only heard, and the line above the
@@ -143,147 +141,6 @@ export function Standing({ block, title: Title }: { block: Of<"columns">; title:
         </ul>
       </details>
       <SeeRows question={block.question} of={block.label} wide />
-    </section>
-  );
-}
-
-const paint = (colour: Colour | "whole") =>
-  colour === "whole" ? "var(--ink)" : colour === "rest" ? "var(--rest)" : `var(--hue-${colour % 8})`;
-
-/** One amount dividing into parts. Every exact amount is also in the list that the pack puts under
- * it. Two drawings, and the styles show the one that fits. */
-export function Flowing({ block, title: Title }: { block: Of<"flow">; title: Level }) {
-  const name = [
-    `${block.whole.label}: ${block.whole.value}`,
-    ...block.branches.map((branch) => `${branch.label}: ${branch.value}`),
-  ].join(", ");
-  return (
-    <section className="drawn">
-      <div className="heading">
-        <Title>{block.label}</Title>
-        <Info about="flow" />
-      </div>
-      <p>
-        {block.whole.label}: <strong>{block.whole.value}</strong>
-      </p>
-      {[true, false].map((deep) => {
-        const drawn = drawing(block.branches, block.whole.size, deep);
-        return (
-          <div
-            key={`${deep}`}
-            className={deep ? "flow deep" : "flow"}
-            style={{ height: drawn.height }}
-            role="img"
-            aria-label={name}
-          >
-            <svg viewBox={`0 0 ${ACROSS} ${drawn.height}`} preserveAspectRatio="none" aria-hidden="true">
-              {drawn.bands.map((band, at) => (
-                <path key={at} d={band.d} fill={paint(band.colour)} />
-              ))}
-              {drawn.posts.map((post, at) => (
-                <rect
-                  key={at}
-                  x={post.left}
-                  y={post.top}
-                  width={POST}
-                  height={Math.max(1.5, post.height)}
-                  fill={paint(post.colour)}
-                />
-              ))}
-            </svg>
-            {drawn.tags.map((tag) => (
-              <span key={tag.label} className="tag" style={{ top: tag.top }}>
-                <strong>{tag.label}</strong>
-                <span>{tag.value}</span>
-              </span>
-            ))}
-            {drawn.ends.map((tag, at) => (
-              <span key={at} className="end-tag" style={{ top: tag.top }}>
-                <span>{tag.label}</span>
-                <strong>{tag.value}</strong>
-              </span>
-            ))}
-          </div>
-        );
-      })}
-      {block.note && <p className="quiet">{block.note}</p>}
-    </section>
-  );
-}
-
-export function Swinging({ block }: { block: Of<"swings"> }) {
-  const most = Math.max(1, ...block.rows.map((row) => Math.abs(row.size)));
-  return (
-    <section className={block.turned ? "drawn turned" : "drawn"}>
-      <h3>{block.label}</h3>
-      <ul className="key">
-        <li className="box">{block.less}</li>
-        <li className="box second">{block.more}</li>
-      </ul>
-      <ul className="swings">
-        {block.rows.map((row) => (
-          <li key={row.question}>
-            <span className="what">
-              <strong>{row.label}</strong>
-              <small>{row.detail}</small>
-            </span>
-            <span className="swing" aria-hidden="true">
-              <i
-                className={row.size > 0 ? "second" : ""}
-                style={{ width: `${(Math.abs(row.size) / most) * 50}%`, [row.size > 0 ? "left" : "right"]: "50%" }}
-              />
-            </span>
-            <strong className="amount">{row.value}</strong>
-            <SeeRows question={row.question} of={row.label} />
-          </li>
-        ))}
-      </ul>
-      {block.note && <p className="quiet">{block.note}</p>}
-    </section>
-  );
-}
-
-export function Found({ block, onOpen }: { block: Of<"findings">; onOpen: (pick: string) => void }) {
-  return (
-    <section>
-      <h3>{block.label}</h3>
-      <ul className="lines">
-        {block.items.map((item) => (
-          <li key={item.said}>
-            <p>{item.said}</p>
-            <Button className="link" onClick={() => onOpen(item.pick)}>
-              {block.action}
-              <span className="heard">: {item.said}</span>
-            </Button>
-          </li>
-        ))}
-      </ul>
-      {block.note && <p className="quiet">{block.note}</p>}
-    </section>
-  );
-}
-
-/** The way into the steps, from a page that has all of it at once. */
-export function Invited({ block, onOpen }: { block: Of<"invite">; onOpen?: (pick: string) => void }) {
-  return (
-    <section className="invite">
-      <h2>{block.label}</h2>
-      <p>{block.about}</p>
-      <p className="asks-this">“{block.said}”</p>
-      <Button className="main" onClick={() => onOpen?.(block.pick)}>
-        {block.action}
-      </Button>
-    </section>
-  );
-}
-
-export function Talking({ block }: { block: Of<"prompts"> }) {
-  return (
-    <section className="prompts">
-      <h3>{block.label}</h3>
-      {block.items.map((item) => (
-        <p key={item}>{item}</p>
-      ))}
     </section>
   );
 }

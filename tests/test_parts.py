@@ -87,7 +87,6 @@ def test_a_page_has_one_main_button() -> None:
     apart = {
         "Import.tsx": "if (question) {",  # which file it is, or a question about it
         "Inquiry.tsx": 'className={found ? undefined : "main"}',  # or the next question
-        "Walk.tsx": "The way into the steps, from a page",  # which shows none of them yet
         "Starting.tsx": "if (saved",  # what stands there once it is saved
     }
     assert {name for name, count in main.items() if count > 1} == set(apart)

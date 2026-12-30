@@ -10,18 +10,6 @@ The total so far, beside earlier ones at the same point. The dashed lines add th
 
 `Buildup` in `surface/figures.py`. The app gives this period's running total and the earlier ones, and code adds them up. No model runs.
 
-## Where it went
-
-Each band is as thick as its amount. The list under it has every amount, and the rows behind it.
-
-A `Flow` block. The app gives each amount and the question it came from, so pressing a band opens its rows.
-
-## What stands out
-
-Found by fixed rules in code, and not by a model. Each says what was, and never what to do. Show me opens the step that has it.
-
-A `Findings` block. The app states the rule beside each one.
-
 ## Questions from fixed checks
 
 Found by fixed checks in code, and not by a model. Each is a question for you and may be nothing. Marking one as expected waits for approval, and then it stays quiet.

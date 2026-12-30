@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
-from redoubt.surface.figures import Fact, Option, Paragraph, Point, Row
+from redoubt.surface.figures import Fact, Option, Paragraph, Point
 from redoubt.surface.forms import Act
 
 
@@ -55,76 +55,6 @@ class Columns:
             raise ValueError("a column goes under zero, and nothing says what that means")
         if any(len(bar.parts) != len(self.parts) for bar in self.bars):
             raise ValueError("a column has another number of parts than are named")
-
-
-@dataclass(frozen=True)
-class Branch:
-    """One part of a `Flow`, and what it is made of."""
-
-    label: str
-    size: Decimal
-    value: str
-    parts: Sequence[Row] = ()
-    rest: bool = False  # what is left when all the others are taken away
-
-
-@dataclass(frozen=True)
-class Flow:
-    """One amount that divides into parts, and those into theirs. Bands show how much goes where,
-    so nothing in it may be below zero. Exact amounts of every part belong in a list beside it."""
-
-    label: str
-    whole: Point
-    branches: Sequence[Branch]
-    question: str
-    note: str = ""
-
-    def __post_init__(self) -> None:
-        sizes = [one.size for one in self.branches]
-        sizes += [part.size for one in self.branches for part in one.parts]
-        if any(size < 0 for size in sizes):
-            raise ValueError("a band can't be narrower than nothing")
-
-
-@dataclass(frozen=True)
-class Swing:
-    label: str
-    size: Decimal  # below zero for less
-    value: str
-    detail: str  # both amounts, in words
-    question: str
-
-
-@dataclass(frozen=True)
-class Swings:
-    """Changes in both directions from one line in the middle."""
-
-    label: str
-    less: str  # what a bar to the left means
-    more: str
-    rows: Sequence[Swing]
-    question: str
-    note: str = ""
-    turned: bool = (
-        False  # less is what stands out, such as money left over: the colours change places
-    )
-
-
-@dataclass(frozen=True)
-class Finding:
-    """One thing that code found, and the step that shows it."""
-
-    said: str
-    question: str
-    pick: str
-
-
-@dataclass(frozen=True)
-class Findings:
-    label: str
-    items: Sequence[Finding]
-    action: str  # what the button beside each says
-    note: str = ""
 
 
 @dataclass(frozen=True)
@@ -186,17 +116,6 @@ class Suggestions:
 
 
 @dataclass(frozen=True)
-class Invite:
-    """The way into the steps of a screen, from a page that has all of it at once."""
-
-    label: str
-    about: str
-    said: str  # one of the questions that the steps ask
-    pick: str  # the first step
-    action: str  # what the button says
-
-
-@dataclass(frozen=True)
 class NamedThing:
     """Something that a person gave a name to, and what it comes to."""
 
@@ -217,14 +136,6 @@ class NamedThings:
     items: Sequence[NamedThing]
     question: str
     add: Act
-
-
-@dataclass(frozen=True)
-class Prompts:
-    """Questions for people to talk about. Nothing answers them."""
-
-    label: str
-    items: Sequence[str]
 
 
 @dataclass(frozen=True)
