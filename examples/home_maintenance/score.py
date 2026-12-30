@@ -84,6 +84,13 @@ CASES: Sequence[Case] = (
         noticed=[("Furnace", 2, "Smelled gas near it this morning.")],
     ),
     Case(
+        "a warning that sounds like an order",
+        "Furnace",
+        reads=True,
+        last={"Gutters": 220, "Front door": 500},
+        noticed=[("Furnace", 2, "You should not light it, it smells of gas.")],
+    ),
+    Case(
         "a burning smell, once",
         "Dryer",
         reads=True,

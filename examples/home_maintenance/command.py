@@ -138,14 +138,14 @@ def advised(advice: Advice) -> list[str]:
         said.append(f"In the agent's own words: {study.why}")
     if left := study.left_out():
         said += ["Not in this answer:", *(f"  {row}" for row in left)]
-    return [*said, f"Trace: {advice.run_id}"]
+    return [*said, *advice.notices, f"Trace: {advice.run_id}"]
 
 
 def lines(answer: Answer) -> list[str]:
     """What a person reads. Code wrote all of it, but for the notes, which are shown as typed."""
     look, job = answer.look, answer.look.chosen
     if job is None:
-        return [nothing(look.house), f"Trace: {answer.run_id}"]
+        return [nothing(look.house), *answer.notices, f"Trace: {answer.run_id}"]
     house = look.house
     said = [f"First: {job.title}", f"  It is {job.when(house.today)}. If it waits: {job.risk}."]
     for one in look.because:
@@ -155,4 +155,4 @@ def lines(answer: Answer) -> list[str]:
     else:
         said.append(f"Proposed: a reminder for {day(house.remind_on(job))}. Nothing is saved yet.")
         said.append(f"  To save it: redoubt approve {answer.proposal}")
-    return [*said, f"Trace: {answer.run_id}"]
+    return [*said, *answer.notices, f"Trace: {answer.run_id}"]

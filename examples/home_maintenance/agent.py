@@ -8,7 +8,7 @@ approves it, or doesn't.
 and what the agent is measured against.
 """
 
-from collections.abc import Callable, Generator
+from collections.abc import Callable, Generator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
@@ -195,6 +195,7 @@ class Answer:
     by_agent: bool  # False: the checks ran in their fixed order
     proposal: UUID | None = None
     unfinished: str = ""  # why the agent has no answer
+    notices: Sequence[str] = ()  # what the harness has to say, such as a note it kept back
 
 
 def with_agent(
@@ -229,7 +230,7 @@ def with_agent(
     if proposal is None and not (look.ended and look.chosen is None):
         look.chosen, look.ended = None, False  # it chose, but the harness refused the proposal
         return Answer(look, result.run_id, True, unfinished=why_unfinished(result))
-    return Answer(look, result.run_id, True, proposal)
+    return Answer(look, result.run_id, True, proposal, notices=result.notices)
 
 
 def why_unfinished(result: RunResult) -> str:
