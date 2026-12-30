@@ -12,10 +12,10 @@ import secrets
 import subprocess
 import sys
 import time
-from collections.abc import MutableMapping, Sequence
+from collections.abc import Sequence
 from pathlib import Path
 
-from sample_app import SAMPLE, redoubt_with
+from sample_app import SAMPLE, drop_settings, redoubt_with
 from test_harness import ROOT
 
 PAGE = ROOT / "src" / "redoubt" / "api" / "page" / "index.html"
@@ -53,33 +53,25 @@ def do(command: Sequence[str], otherwise: str, env: dict[str, str] | None = None
         raise Stop(f"{done.stdout.strip()}\n\n{otherwise}")
 
 
-def drop_settings(environment: MutableMapping[str, str]) -> list[str]:
-    """Take out what this Terminal says about a database, such as `REDOUBT_ENV_FILE` of another copy
-    of Redoubt. Both Docker and Redoubt would put it before `.env`, and not in the same way: Docker
-    made the database with one copy's passwords, and Redoubt tried the other's. The port stays,
-    because both read it alike. Returns the names, and never a value: it could be a password."""
-    about = re.compile(r"(REDOUBT|COMPOSE|POSTGRES|PG)[A-Z_]*")
-    names = sorted(n for n in environment if about.fullmatch(n) and n != "REDOUBT_DB_PORT")
-    for name in names:
-        del environment[name]
-    return names
-
-
 def refusal(said: str) -> str:
     """The line that names the port and the role. Postgres never puts a password in it."""
     return next(line.strip() for line in said.splitlines() if REFUSED in line)
 
 
 def require_docker() -> None:
+    ask = ["docker", "ps", "--quiet"]  # `docker info` ends well in some versions with no server
     try:
-        up = subprocess.run(["docker", "info"], capture_output=True, check=False).returncode == 0
+        asked = subprocess.run(ask, capture_output=True, text=True, check=False)
     except FileNotFoundError:
         raise Stop(
             "Docker is not installed. The database runs in it. Docker Desktop is one way to get"
             " it: https://docs.docker.com/desktop/"
         ) from None
-    if not up:
-        raise Stop("Docker is not running. Start it, then run this again.")
+    if asked.returncode != 0:
+        raise Stop(
+            f"{asked.stderr.strip()}\n\nThis Terminal can't reach Docker. Start it, or quit and"
+            " open it again if it says it is running. `docker ps` works once it can be reached."
+        )
 
 
 def make_passwords(env_file: Path, example: str) -> bool:
@@ -121,10 +113,7 @@ def page_is_old() -> bool:
 def main(args: Sequence[str]) -> int:
     """`args` go to `redoubt web`, such as `--port 8400`."""
     started = time.monotonic()
-    if dropped := drop_settings(os.environ):
-        step(
-            f"Left out settings of this Terminal, because .env has the demo's: {', '.join(dropped)}"
-        )
+    drop_settings(os.environ)
     require_docker()
     new = make_passwords(ROOT / ".env", (ROOT / ".env.example").read_text())
     if not new and (unset := unset_passwords((ROOT / ".env").read_text())):

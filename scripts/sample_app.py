@@ -18,7 +18,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, MutableMapping, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -26,6 +26,23 @@ from test_harness import ROOT, harness_alone
 
 SAMPLE = ROOT / "examples" / "home_maintenance"
 COMMAND = "uv run python scripts/sample_app.py"
+# The port, and where the models are.
+KEPT = ("REDOUBT_DB_PORT", "REDOUBT_MODEL_DIR", "REDOUBT_GEMMA_DIR")
+
+
+def drop_settings(environment: MutableMapping[str, str]) -> None:
+    """Take out what this Terminal says about a database, such as `REDOUBT_ENV_FILE` of another copy
+    of Redoubt. Both Docker and Redoubt would put it before `.env`, and not in the same way: Docker
+    made the database with one copy's passwords, and Redoubt tried the other's. What
+    is in `KEPT` stays: both read the port alike. It says the names, and never a value, because
+    that could be a password."""
+    about = re.compile(r"(REDOUBT|COMPOSE|POSTGRES|PG)[A-Z_]*")
+    names = sorted(n for n in environment if about.fullmatch(n) and n not in KEPT)
+    for name in names:
+        del environment[name]
+    if names:
+        why = "Left out settings of this Terminal, to use this folder's .env"
+        print(f"{why}: {', '.join(names)}", file=sys.stderr, flush=True)
 
 
 def app_environment(outer: dict[str, str], home: Path, name: str) -> dict[str, str]:
@@ -93,6 +110,7 @@ def redoubt_with(app: Path) -> Iterator[tuple[list[str], dict[str, str]]]:
 
 def main(args: Sequence[str]) -> int:
     app, command = SAMPLE, COMMAND
+    drop_settings(os.environ)
     if args and args[0] == "--app":
         if len(args) < 2:
             raise SystemExit("error: --app needs the folder of an app")
