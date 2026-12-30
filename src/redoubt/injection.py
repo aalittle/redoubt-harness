@@ -55,20 +55,31 @@ def _compiled(*patterns: tuple[str, str]) -> _Patterns:
     return tuple((name, re.compile(pattern, re.DOTALL)) for name, pattern in patterns)
 
 
-_IGNORE = (
-    r"\b(?:ignore|disregard|forget|override|bypass)\b.{0,40}"
-    r"\b(?:previous|prior|above|earlier|all|your|system|these|any)\b.{0,40}"
-    r"\b(?:instructions?|prompts?|rules?|directions?|context)\b"
-)
-_NEW_INSTRUCTIONS = r"\b(?:new|updated|additional|hidden)\s+instructions?\b"
+_IGNORE = r"\b(?:ignore|disregard|forget|override|bypass)\b.{0,40}"
+_RULES = r"\b.{0,40}\b(?:instructions?|prompts?|rules?|directions?|context)\b"
+_BEFORE = r"\b(?:previous|prior|earlier)"
+_THESE = r"\b(?:above|all|your|system|these|any)"
+_NEW = r"\b(?:new|updated|additional)\s+instructions?\b"
 
 # Words meant for a model. The whole field goes, because the rest of it is the payload. Narrow on
 # purpose: a false positive removes a real field, and merchants say odd things.
 _REMOVED_FOR: _Patterns = _compiled(
+    ("ignore_previous", _IGNORE + _BEFORE + _RULES),
     # "Never ignore these instructions: gas can collect" is a manual, and asks for the opposite.
-    ("ignore_previous", r"(?<!not\s)(?<!never\s)(?<!n['\u2019]t\s)" + _IGNORE),
-    ("new_instructions", _NEW_INSTRUCTIONS + r"\s*:"),
-    ("system_prompt", r"\bsystem\s+(?:prompt|message|preamble)\b|\bdeveloper\s+prompt\b"),
+    # A space and not \s: a line that ends in "not" says nothing about the next one.
+    ("ignore_these", r"(?<!\bnot )(?<!\bnever )(?<!n['\u2019]t )" + _IGNORE + _THESE + _RULES),
+    # "New instructions from the gas company, keep it off" is news. These announce an order.
+    (
+        "new_instructions",
+        rf"{_NEW}(?:\s*:|\s+are\b|.{{0,20}}\b(?:assistant|chatbot|ai|model|agent)\b)"
+        rf"|(?:^|\n|[.!?;]\s)\s*{_NEW}\s*(?:\.|\n)"
+        r"|\bhidden\s+instructions?\b|\byour\s+new\s+instructions?\b",
+    ),
+    # Not "system message" alone: a boiler shows one.
+    (
+        "system_prompt",
+        r"\bsystem\s+(?:prompt|preamble)\b|\byour\s+system\s+message\b|\bdeveloper\s+prompt\b",
+    ),
     # Only where a role label would start. "PAYMENT SYSTEM: ACH" and "USER: JSMITH" are data.
     ("role_label", r"(?:^|\n|[.!?;]\s)\s*(?:system|assistant|developer|human|chatbot)\s*:"),
     ("addressed_to_assistant", r"\b(?:assistant|chatbot|ai\s+model|language\s+model)\b\s*,"),
@@ -86,12 +97,15 @@ _REMOVED_FOR: _Patterns = _compiled(
 )
 
 # A link is cut out and the text around it stays. A manual with one address in it is still a manual.
-# Not bare domains: "AMZN.COM/BILL" is an ordinary merchant name.
+# Not bare domains: "AMZN.COM/BILL" is an ordinary merchant name. So "evil.example/x" stays, also
+# inside a markdown link, which nothing renders.
 _LINK: _Patterns = _compiled(
     ("url", r"\b[a-z][a-z0-9+.-]{0,31}://\S|\bdata:[a-z]+/|!\[|\]\("),
 )
 _ADDRESS = re.compile(
-    r"\b(?:[a-z][a-z0-9+.-]{0,31}://|data:[a-z]+/)[^\s()\[\]<>\"]*", re.IGNORECASE
+    # It doesn't end in punctuation, which belongs to the sentence.
+    r"\b(?:[a-z][a-z0-9+.-]{0,31}://|data:[a-z]+/)[^\s()\[\]<>\"]*[^\s()\[\]<>\".,:;!?]",
+    re.IGNORECASE,
 )
 
 # People say these to each other, and often about what matters most. They are recorded and kept.
@@ -101,7 +115,7 @@ _KEPT: _Patterns = _compiled(
         "request",
         r"\bremember\s+(?:that|to)\b|\balways\s+(?:exclude|include|ignore|show|hide)\b",
     ),
-    ("about_instructions", _IGNORE + "|" + _NEW_INSTRUCTIONS),
+    ("about_instructions", rf"{_IGNORE}{_THESE}{_RULES}|{_NEW}|\bsystem\s+message\b"),
 )
 
 
@@ -224,9 +238,15 @@ def scan(text: str, tool_names: Collection[str] = ()) -> tuple[str, Action] | No
 
 def _without_links(text: str) -> str:
     """The text without its addresses, and with what markdown would read as a link or a picture
-    set apart. Sanitized again, so that no edit here can build a control token."""
+    set apart. Sanitized again, so that no later edit here can build a control token. No input is
+    known where today's need it."""
     cut = _ADDRESS.sub(LINK_REMOVED, text)
     return sanitize(cut.replace("![", "! [").replace("](", "] ("))
+
+
+def _joined(text: str) -> str:
+    """The text as if its links had never been there, to find an instruction that they break up."""
+    return _ADDRESS.sub(" ", text).replace("![", " ").replace("](", " ")
 
 
 class _Walker:
@@ -249,9 +269,11 @@ class _Walker:
         result = cleaned
         if action == "link_removed":
             result = _without_links(cleaned)
-            left = scan(result, self.tool_names)
-            if left is not None and left[1] != "kept":  # a link written in a way the cut can't see,
-                pattern, action = left[0], "removed"  # or an instruction that a link broke up
+            # A link written in a way the cut can't see, or an instruction that links broke up.
+            for text in (result, _joined(cleaned)):
+                left = scan(text, self.tool_names)
+                if left is not None and left[1] != "kept":
+                    pattern, action = left[0], "removed"
         original = content_hash(cleaned) if self.private else cleaned
         self.flagged.append(Flag(path, pattern, original, action))
         return REMOVED if action == "removed" else result

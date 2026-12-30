@@ -397,8 +397,16 @@ class _Run:
         if self.malformed >= 2:
             raise _Stop("error", f"the model produced two malformed replies: {_short(why)}")
 
-    def document(self, call_id: str, data: dict[str, Any], *, private: bool = False) -> ToolMessage:
-        """The one way a tool result, error, or memory note becomes a message for the model."""
+    def document(
+        self,
+        call_id: str,
+        data: dict[str, Any],
+        *,
+        private: bool = False,
+        answers_rest_on_it: bool = False,
+    ) -> ToolMessage:
+        """The one way a tool result, error, or memory note becomes a message for the model. If an
+        answer can rest on it, the person hears when the scanner removes some of it."""
         checked = check_data(data, self.tools, private=private)
         message = ToolMessage(
             tool_call_id=call_id,
@@ -424,7 +432,7 @@ class _Run:
                 continue
             detail = f"{call_id} {flag.field}: {flag.pattern}"
             self.trace.emit(Blocked, what="injection", detail=detail)
-            if flag.action == "removed":
+            if flag.action == "removed" and answers_rest_on_it:
                 self.removed.add(flag.original)
         return message
 
@@ -528,7 +536,9 @@ class _Run:
             return self.tool_failed(call, tool, why, why)
         if tool.sensitive:
             self.trace.private.add(outcome.data)
-        message = self.document(call.id, outcome.data, private=tool.sensitive)
+        message = self.document(
+            call.id, outcome.data, private=tool.sensitive, answers_rest_on_it=True
+        )
         self.trace.emit(
             ToolResultEvent,
             call_id=call.id,
@@ -713,14 +723,17 @@ class _Run:
         notes = {"member_notes": [note.text for note in self.memory]}
         return [
             AssistantMessage(tool_calls=[call]),
-            self.document(MEMORY_CALL_ID, notes, private=True),
+            self.document(MEMORY_CALL_ID, notes, private=True, answers_rest_on_it=True),
         ]
 
     def data_turn(self, data: dict[str, Any]) -> list[Message]:
         """What a job works on, as a document: the same shape as memory, for the same reason."""
         self.seen_call_ids.add(DATA_CALL_ID)
         call = ToolCall(id=DATA_CALL_ID, function=FunctionCall(name=DATA_TOOL_NAME, arguments="{}"))
-        return [AssistantMessage(tool_calls=[call]), self.document(DATA_CALL_ID, data)]
+        return [
+            AssistantMessage(tool_calls=[call]),
+            self.document(DATA_CALL_ID, data, answers_rest_on_it=True),
+        ]
 
     def history(self, reply: AssistantMessage) -> AssistantMessage:
         cleaned = _for_history(reply)

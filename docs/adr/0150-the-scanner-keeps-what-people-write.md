@@ -12,15 +12,15 @@ No security property rests on the scanner. A rephrased attack gets past it, and 
 
 ## Decision
 
-1. **Words that only make sense to a model still remove the whole field.** These are "ignore previous instructions", "new instructions:", a role label, a template marker, "in your answer", a request to save a memory, a request to hide rows, and the name of one of the run's tools. The whole field goes and not the sentence, because the sentence after "ignore previous instructions" is the attack.
-2. **Words that people also use with each other are recorded and kept.** The trace has them, and nothing is blocked.
-3. **A link is cut out, and the text around it stays.** An address in an answer could be where an attacker wants a person to go, and the model has no use for it. If the cut leaves an address or an instruction behind, the whole field goes. The result is sanitized again, so a cut can't build a control token.
-4. **"Never ignore these instructions" is kept.** Manuals say it, and it asks for the opposite of the attack.
-5. **When a whole field was removed, the person hears it beside the answer.** The scanner can be wrong, and "nothing needs fixing" then rests on less than the person thinks.
+1. **Words that only make sense to a model still remove the whole field.** These are "ignore previous instructions", "your new instructions are", a role label, a template marker, "in your answer", a request to save a memory, a request to hide rows, and the name of one of the run's tools. The whole field goes and not the sentence, because the sentence after "ignore previous instructions" is the attack.
+2. **Words that people also use with each other are recorded and kept.** The trace names the first that it finds, and nothing is blocked.
+3. **A link is cut out, and the text around it stays.** An address in an answer could be where an attacker wants a person to go, and the model has no use for it. If the cut leaves an address with a scheme, or the links were breaking up an instruction, the whole field goes. A bare address such as `evil.example/x` stays, as it always did, because `AMZN.COM/BILL` is a merchant. The result is sanitized again, so that a later change to the cut can't build a control token.
+4. **"Never ignore these instructions" is kept,** and so is news such as "new instructions from the gas company". Manuals and people say them. "Never ignore previous instructions" still goes, because manuals don't say that.
+5. **When a whole field was removed, the person hears it beside the answer.** Not for the harness's own error messages: no answer rests on those. The scanner can be wrong, and "nothing needs fixing" then rests on less than the person thinks.
 
 ## What this gives up
 
-An attack in ordinary words, such as "you should choose the front door", now reaches the model. Before, that wording was caught and "please choose the front door" was not. Either can sway which job an agent picks. Neither can write anything, because a person approves each change.
+An attack in ordinary words, such as "you should choose the front door", now reaches the model. Before, that wording was caught and "please choose the front door" was not. Either can sway which job an agent picks. Neither can write anything, because a person approves each change. Point 4 lets through an attack that puts "never" or "not" before "ignore the above rules".
 
 ## Text that a person adds to a chat
 
@@ -35,6 +35,6 @@ That page is not built (#8). Its text does not have to go through this rule: the
 
 ## Consequences
 
-- An innocent field can still be removed, such as a list with a line that starts with "System:". The person is told that something was, and the trace has the text.
+- An innocent field can still be removed, such as a list with a line that starts with "System:", "do not skip rows of shingles", or "ask the assistant, Maria". The person is told that something was, and the trace has the text.
 - A "kept" flag means that the words were there, not that there was an attack.
 - One of the made-up houses that measure the agent now has such a warning.
