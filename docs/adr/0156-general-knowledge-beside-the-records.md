@@ -24,7 +24,7 @@ A small model knows a lot in general. Refusing all of it made the agent safe, an
 
 ## What it can't do
 
-The check reads words, and words can get past it. "Your boiler is old" has no figure and may be wrong. A wrong fact about houses in general isn't caught at all. So the label says that nothing checked this part, and nothing in it is saved.
+The check reads words, and words can get past it. "Your boiler is old" has no figure and may be wrong. A wrong fact about houses in general isn't caught at all. So the label says that nothing checked this part, and nothing in it is added to the records. The trace of the run holds all that the model wrote, also what was left out.
 
 ## How it fits with a Chat page
 
