@@ -59,15 +59,19 @@ def refusal(said: str) -> str:
 
 
 def require_docker() -> None:
+    ask = ["docker", "ps", "--quiet"]  # `docker info` ends well in some versions with no server
     try:
-        up = subprocess.run(["docker", "info"], capture_output=True, check=False).returncode == 0
+        asked = subprocess.run(ask, capture_output=True, text=True, check=False)
     except FileNotFoundError:
         raise Stop(
             "Docker is not installed. The database runs in it. Docker Desktop is one way to get"
             " it: https://docs.docker.com/desktop/"
         ) from None
-    if not up:
-        raise Stop("Docker is not running. Start it, then run this again.")
+    if asked.returncode != 0:
+        raise Stop(
+            f"{asked.stderr.strip()}\n\nThis Terminal can't reach Docker. Start it, or quit and"
+            " open it again if it says it is running. `docker ps` works once it can be reached."
+        )
 
 
 def make_passwords(env_file: Path, example: str) -> bool:
