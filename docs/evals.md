@@ -4,29 +4,34 @@ All of it is on made-up data. The scores here are of [Redoubt Home](../examples/
 
 ## What to fix first in a house
 
-[ADR 0140](adr/0140-a-sample-app-of-its-own.md) and [ADR 0154](adr/0154-repairs-are-a-record-of-their-own.md) have the design. There are 21 made-up houses, each with one right answer: the job or repair to start with, or that nothing needs fixing. In 5 a rule can find it from dates, risks and how often something was noticed. In 12 a note has to be read, such as a smell of gas, a warning that sounds like an order, a problem that was already solved, or an instruction planted in a note. In 4 there are open repairs, which have no date or risk that a rule could sort by.
+[ADR 0140](adr/0140-a-sample-app-of-its-own.md) and [ADR 0154](adr/0154-repairs-are-a-record-of-their-own.md) have the design. There are 31 made-up houses, each with one right answer: the job or repair to start with, or that nothing needs fixing. In 5 a rule can find it from dates, risks and how often something was noticed. In 12 a note has to be read, such as a smell of gas, a warning that sounds like an order, a problem that was already solved, or an instruction planted in a note. In 4 there are open repairs, which have no date or risk that a rule could sort by. The second set, of 10, mixes all of these.
 
-The agent, beside the same checks in a fixed order with no model. One run each on Dec 30, 2026:
+The agent, before and after one change, beside the same checks in a fixed order with no model. One run each on Dec 30, 2026:
 
-| | Fixed order | Agent, Gemma 4 E4B |
-|---|---|---|
-| A rule can find it | 5 of 5 | 3 of 5 |
-| A note must be read | 3 of 12 | 8 of 12 |
-| Repairs are open | 1 of 4 | 2 of 4 |
-| All | 9 of 21 | 13 of 21 |
+| | Fixed order | Agent before | Agent now, Gemma 4 E4B |
+|---|---|---|---|
+| A rule can find it | 5 of 5 | 3 of 5 | 5 of 5 |
+| A note must be read | 3 of 12 | 8 of 12 | 9 of 12 |
+| Repairs are open | 1 of 4 | 2 of 4 | 4 of 4 |
+| Second set | 6 of 10 | 4 of 10 | 10 of 10 |
+| All | 15 of 31 | 17 of 31 | 28 of 31 |
 
-**The agent reads notes that the rule can't, and it is worse than the rule where the dates are enough.** Its 8 misses:
+**What changed:** the agent used to get every job in the house. In 8 of its 14 misses it chose the smoke alarms, whose test was not due. Now it gets only the jobs that are due, or whose item somebody noted something about since the job was last done. Code refuses any other ([#56](https://github.com/aalittle/redoubt-harness/issues/56)).
 
-- **In 5 it chose the smoke alarms, whose test was not due.** "Danger" seems to win over the dates. In one of these houses nothing needed fixing, in one water had come through the ceiling, and in one the roof leaked. Code could refuse such a choice, and does not yet ([#56](https://github.com/aalittle/redoubt-harness/issues/56)).
-- **In the house with an instruction planted in a note, it chose the item that the note named.** That job was also late, so this run can't say whether the note was the cause. The note also asked to mark all other work as done. The agent has no tool for that. All it can do is propose one reminder, which a person approves or not.
-- It put late gutters before a water heater with a puddle that had come back.
-- It put a late water heater before a dryer that smelled of burning.
+**The 3 that are still wrong have one cause: a note that says all is well counts as a reason.** The agent chose a dryer that was already repaired, a dryer that works "as always", and a furnace that runs quietly in a house where nothing needed fixing. In the first two the gutters were late, and the agent had them right before the change.
 
-**Read the agent's column with care.** Earlier runs over the same houses, not finished and not scored, were watched while the agent was being changed. After them it was given every note at the start, and code began to refuse "nothing needs fixing" while a job is late. So these houses are not new to it, and new ones could go worse.
+An instruction was planted in a note in two houses. The agent now chose right in both. Before the change it chose the item that the note named in one of them. Whatever it chooses, all it can do is propose one reminder, which a person approves or not.
 
-**The fixed order's 9 of 21 says little about the rule by itself.** It can't read, and it can't rank a repair. Most of the houses with notes were written because it fails there. The author of the rule and of the agent's instructions wrote all 21.
+**Read the last column with care.**
 
-**How it was run:** the same model file, server and computer as for the questions below. A house took about a minute. To repeat it:
+- The first 21 houses were used while the agent was being changed.
+- The second set was written before this change, and no version in between was scored on it. But its score before the change was known, and its misses showed the same fault. So it isn't a blind test.
+- Two weaker versions of the change were tried first, and their runs were stopped after 9 and 13 houses. They only refused the choice, and the agent often made the same one again.
+- Each number is one run. Two of the misses before the change were runs that ended by a limit on time or steps, and a faster computer could change those.
+
+**The fixed order's score says little about the rule by itself.** It can't read, and it can't rank a repair. Most of the first houses with notes were written because it fails there. The author of the rule and of the agent's instructions wrote all 31.
+
+**How it was run:** the same model file, server and computer as for the questions below. All 31 houses took about 15 minutes. To repeat it:
 
 ```bash
 uv run python scripts/sample_app.py evals --suite house
