@@ -613,6 +613,34 @@ def test_a_busy_household_does_not_hide_a_members_runs(
     assert [r["id"] for r in questions(owner)] == [run]
 
 
+def test_the_list_of_runs_reads_only_the_runs_that_it_shows(
+    world: World, owner: Browser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Most traces are of screens that were opened. Their first line is enough to pass over them."""
+    listed = [run["id"] for run in owner.http.get("/api/runs").json()["runs"]]
+    for _ in range(3):
+        assert owner.http.get("/api/screens/garden").status_code == 200
+    whole: list[str] = []
+
+    def reading(path: Path) -> list[Any]:
+        whole.append(path.stem)
+        return read_trace(path)
+
+    monkeypatch.setattr("redoubt.api.runs.read_trace", reading)
+    assert [run["id"] for run in owner.http.get("/api/runs").json()["runs"]] == listed == whole
+
+
+def test_a_trace_that_goes_while_the_list_is_made_hides_no_other(
+    world: World, owner: Browser
+) -> None:
+    owner.post("/api/ask", {"question": "total?"})
+    listed = owner.http.get("/api/runs").json()
+    for day in world.traces.iterdir():
+        for name in ("0", "f"):  # whichever order the folder is read in
+            (day / f"{name}.jsonl").symlink_to(day / "gone")
+    assert listed["runs"] and owner.http.get("/api/runs").json() == listed
+
+
 def test_the_list_of_runs_says_what_was_corrected(world: World, owner: Browser) -> None:
     """Asking a corrected question again without its corrections gives another answer."""
     owner.add(IMPORT)

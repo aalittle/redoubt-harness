@@ -399,6 +399,17 @@ class TraceWriter:
         return event
 
 
+def read_start(path: Path) -> RunStart | None:
+    """How the run in this file began, from its first line alone. None if the file is not a run, or
+    if that line can't be read."""
+    try:
+        with path.open(encoding="utf-8") as lines:
+            first = _EVENT.validate_json(lines.readline())
+    except (OSError, ValueError):
+        return None
+    return first if isinstance(first, RunStart) else None
+
+
 def read_trace(path: Path) -> list[TraceEvent]:
     """Read and validate a trace file. Raises if any line is not a valid event."""
     with path.open(encoding="utf-8") as lines:
