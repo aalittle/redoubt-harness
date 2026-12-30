@@ -107,9 +107,14 @@ def test_only_work_that_the_log_calls_for_can_be_chosen() -> None:
     notes = [Note("Item 4", date(2026, 9, 30), "A drip")]  # before it was last done
     look = in_memory([late, due, early, old], *notes)
     for id in ("J3", "J4"):
-        with pytest.raises(ToolError, match=f"{id} is not due.* What has one: J1, J2$"):
+        with pytest.raises(
+            ToolError, match=rf"^{id} .* is not due.* What has one: J1 \(Item 1\), J2"
+        ):
             look.choose(id, [])
     assert look.chosen is None and not look.ended
+    look.read_notes("Item 4")
+    with pytest.raises(ToolError, match=r"F1 is about: Item 4\. What has one"):
+        look.choose("J3", ["F1"])
     assert look.choose("J2", []) is due
 
     smell = Note("Item 3", date(2026, 10, 30), "It smelled of gas")
@@ -136,7 +141,7 @@ def test_an_agent_is_told_once_that_its_choice_has_no_reason(home: Home) -> None
     home.load(CASES[0].house())
     calm, provider = ran(home, picks("J1"), calls(("nothing_to_fix", "{}")))
     assert calm.look.ended and calm.look.chosen is None and calm.proposal is None
-    assert "J1 is not due" in str(provider.requests[1].messages[-1])
+    assert "J1 (Smoke alarms) is not due" in str(provider.requests[1].messages[-1])
     stubborn, _ = ran(home, picks("J1"), picks("J1"))
     assert "mistake twice" in stubborn.unfinished and stubborn.proposal is None
     assert home.rows("proposal") == []

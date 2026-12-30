@@ -352,13 +352,18 @@ class Look:
         findings = {one.id: one for one in self.findings}
         if job not in jobs:
             raise ToolError(f"there is no job {job} to choose. They are: {', '.join(jobs)}")
-        reasons = self.house.called_for()
-        if jobs[job] not in reasons:
-            left = ", ".join(map(id_of, reasons))
-            left = f"What has one: {left}" if left else "Nothing has one, so nothing needs fixing"
-            raise ToolError(f"{job} is not due, and has no note since it was last done. {left}")
         if unknown := [one for one in because if one not in findings]:
             raise ToolError(f"nothing was found with the id {', '.join(unknown)}")
+        reasons = self.house.called_for()
+        if jobs[job] not in reasons:
+            left = ", ".join(f"{id_of(one)} ({one.item})" for one in reasons)
+            left = f"What has one: {left}" if left else "Nothing has one, so nothing needs fixing"
+            # A small model takes F1 and J1 for the same thing. Say what its reason is about.
+            about = "".join(
+                f"{one} is about: {findings[one].item}. " for one in because if findings[one].item
+            )
+            no_reason = f"{job} ({jobs[job].item}) is not due, and has no note since it was done"
+            raise ToolError(f"{no_reason}. {about}{left}")
         # A small model also names what it weighed against the choice. That is no reason for it, so
         # the person doesn't see it as one.
         about = [findings[one] for one in dict.fromkeys(because)]
