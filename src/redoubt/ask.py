@@ -29,6 +29,7 @@ from redoubt.loop import Limits, RunResult, run_agent
 from redoubt.members import Member
 from redoubt.memory import notes_for
 from redoubt.providers.base import ModelProvider
+from redoubt.purpose import Limit, Purpose
 from redoubt.reading import (
     CorrectionError,
     Reader,
@@ -174,6 +175,8 @@ def run_question(
 
 
 READING_CALL_ID = "reading"
+SENTENCE = "sentence"  # the reading that says what typed words came to, with no query
+PURPOSE = "purpose"  # what opens the answer to "What can you do?" again
 
 
 class _NoReading(Exception):
@@ -190,6 +193,93 @@ class ReadingResult:
     result: ToolResult | None = None
     error: str | None = None  # a refused correction, a failed query, or an internal error
     refused: bool = False
+
+
+@dataclass(frozen=True)
+class OnPurpose:
+    """A question that the app's own statement of its purpose answers, or refuses."""
+
+    run_id: UUID
+    limit: Limit | None  # None: it asked what the app can do
+
+
+def ask_purpose(
+    question: str,
+    purpose: Purpose | None,
+    agent: AgentSpec,
+    root: Path,
+    now: Callable[[], datetime] = lambda: datetime.now(UTC),
+    *,
+    caller: Caller,
+) -> OnPurpose | None:
+    """Before anything else gets the question: whether it asks what the app can do, or meets a
+    limit. None: neither, and nothing is traced. Code compares the words, and no model runs."""
+    if purpose is None:
+        return None
+    limit = purpose.limit_on(question)
+    if limit is None and not purpose.asks_what_it_does(question):
+        return None
+    run_id, started = uuid4(), time.monotonic()
+    with TraceWriter(trace_path(root, run_id, now().date()), run_id) as trace:
+        trace.emit(
+            RunStart,
+            session_id=caller.session_id,
+            membership_id=caller.membership_id,
+            role=caller.role,
+            surface=caller.surface,
+            agent=agent.name,
+            pack=agent.pack,
+            user_input=question,
+            harness_version=redoubt.__version__,
+            eval_mode=False,
+        )
+        reason = "it asks what the app can do" if limit is None else "it meets a limit of the app"
+        trace.emit(RouteEvent, route="rules", provider="purpose", reason=reason)
+        trace.emit(
+            ReadingEvent,
+            fields={"about": "what the app can do"} if limit is None else {"limit": limit.question},
+            sources={"about" if limit is None else "limit": "question"},
+            corrections={},
+            sql=None,
+            missing=[] if limit is None else [limit.why],
+            call_id=SENTENCE,
+            opens=PURPOSE if limit is None else None,
+            instead=None if limit is None else limit.instead,
+        )
+        trace.emit(
+            RunEnd,
+            stop_reason="answered" if limit is None else "declined",
+            answer=None,
+            steps=0,
+            tool_calls=0,
+            tokens_in=0,
+            tokens_out=0,
+            latency_ms=int((time.monotonic() - started) * 1000),
+        )
+    return OnPurpose(run_id, limit)
+
+
+def report_purpose(told: OnPurpose, purpose: Purpose, out: TextIO) -> int:
+    """Print what the app answers, or why it doesn't answer this. Exit 0 only for the first."""
+    if (limit := told.limit) is not None:
+        print("Not answered. Redoubt can't answer that:", file=out)
+        print(f"  {one_line(limit.why)}", file=out)
+        print(
+            f"\nOn the page you can ask: {one_line(limit.instead)}\nTrace: {told.run_id}", file=out
+        )
+        return 2
+    print(one_line(purpose.description), file=out)
+    for kind, examples in purpose.examples():
+        where = "" if kind.terminal else " Ask it on the page."
+        print(f"\n{kind.title}. {kind.rests_on}{where}", file=out)
+        for example in examples:
+            print(f"  {one_line(example)}", file=out)
+    if purpose.limits:
+        print("\nWhat it can't answer:", file=out)
+        for limit in purpose.limits:
+            print(f"  {one_line(limit.question)} {one_line(limit.why)}", file=out)
+    print(f"\nTrace: {told.run_id}", file=out)
+    return 0
 
 
 def run_reading(

@@ -60,6 +60,7 @@ def pack(here: Here, request: Request) -> dict[str, Any]:
             if here.surface.inquirer is None
             else {"title": here.surface.inquirer.title},
             "wording": asdict(here.surface.wording),
+            "purpose": None if here.services.purpose is None else here.services.purpose.as_data(),
             "columns": {name: asdict(column) for name, column in here.surface.columns.items()},
             "no_model": here.services.no_model(),
             "model_fix": here.services.model_fix(),

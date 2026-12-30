@@ -1,11 +1,12 @@
 import { useContext, useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { get, post, type Answer, type Block, type Heard, type Pack, type Run, type ScreenShown, type Section, type Word } from "./api";
-import { how, latest, LOOKS, over, sources } from "./asking";
+import { how, latest, noSentence, over, PURPOSE, sources } from "./asking";
 import { called, headed, holds, written, type Names } from "./cells";
 import { address, Blocks, NoFigures, Unfolding } from "./Figures";
 import { AddingUp, Failure, Message } from "./messages";
 import { Button, Field, List } from "./parts";
 import { dayOf } from "./dates";
+import { Answers, Limits } from "./Purpose";
 import { Named } from "./SeeRows";
 import { asText, Info, sentence, useAction } from "./shared";
 import { useTold } from "./Told";
@@ -104,7 +105,7 @@ export function Ask({
       });
       const was = known?.run ?? null;
       const declined = was !== null && over(was);
-      const pick = asked ?? (declined || was?.opens?.startsWith(LOOKS) ? null : (was?.opens ?? null));
+      const pick = asked ?? (declined || noSentence(was?.opens) ? null : (was?.opens ?? null));
       const next: Open = { id: run, run: was, pick, screen: null, answer: null, changes };
       if (pick !== null && pack.asking !== null) next.screen = await get<ScreenShown>(address(pack.asking, pick));
       else if (fresh.current?.run_id === run) next.answer = fresh.current;
@@ -147,8 +148,9 @@ export function Ask({
   /** Read as a whole question, by the reader that has a field for more than the lists have. */
   const whole = async (question: string, corrections: Record<string, string>, corrects: string | null) => {
     const body = { question, corrections, corrects };
-    const answer = await post<Answer | { inquiry: { pick: string } }>("/api/ask", body, false);
+    const answer = await post<Answer | { inquiry: { pick: string } } | { inquiry: null; told: string }>("/api/ask", body, false);
     if (answer.inquiry !== null) return onLook(answer.inquiry.pick);
+    if ("told" in answer) return go(null, answer.told); // it is about the app itself
     // A change that was refused leaves the last good answer and reading in place.
     if (answer.error && corrects !== null) throw new Error(answer.error);
     fresh.current = answer;
@@ -178,8 +180,11 @@ export function Ask({
   const steps = (id: string) => (
     <Steps id={id} changes={changes} wanted={wanted?.id === id ? wanted : null} />
   );
+  const about = here?.run?.opens === PURPOSE && here.pick === null && pack.purpose !== null ? pack.purpose : null;
   const examples = [pack.wording.example, ...pack.wording.examples];
-  const such = (
+  const such = pack.purpose ? (
+    <Answers purpose={pack.purpose} noModel={pack.no_model !== null} busy={busy} onAsk={(example) => void ask(example)} />
+  ) : (
     <ul className="lines">
       {examples.map((example) => (
         <li key={example}>
@@ -220,9 +225,10 @@ export function Ask({
       <AddingUp waiting={busy && !here && !none} />
       {none && (
         <section>
-          <p>Such as:</p>
+          <p>{pack.purpose ? pack.purpose.description : "Such as:"}</p>
           {such}
-          {pack.inquirer !== null && (
+          {pack.purpose && <Limits limits={pack.purpose.limits} />}
+          {pack.purpose === null && pack.inquirer !== null && (
             <p className="quiet">
               {pack.no_model === null
                 ? "“Why” questions go to the agent, which takes longer."
@@ -269,6 +275,11 @@ export function Ask({
               ))}
             </div>
             <div className="row">
+              {declined.instead !== null && (
+                <Button busy={busy} onClick={() => declined.instead !== null && void ask(declined.instead)}>
+                  Ask “{declined.instead}”
+                </Button>
+              )}
               {declined.opens !== null && (
                 <Button onClick={() => go(declined.opens, null)}>See what it came to</Button>
               )}
@@ -279,13 +290,28 @@ export function Ask({
               )}
             </div>
             <section>
-              <p>What it can answer, such as:</p>
+              <h3>What it can answer</h3>
               {such}
             </section>
             {steps(here.id)}
           </>
         )}
-        {here?.id && here.pick === null && !here.answer && !declined && (
+        {about && here?.id && (
+          <>
+            <div className="asks">
+              <h2 ref={heading} tabIndex={-1}>
+                This is what you can ask.
+              </h2>
+              <p>{about.description}</p>
+            </div>
+            <section>
+              {such}
+              <Limits limits={about.limits} />
+            </section>
+            {steps(here.id)}
+          </>
+        )}
+        {here?.id && here.pick === null && !here.answer && !declined && !about && (
           <>
             <div className="asks">
               <h2 ref={heading} tabIndex={-1}>
@@ -320,6 +346,7 @@ function saidOf({ screen }: Open): string {
 /** The answer itself, for someone who hears the page rather than sees it. */
 function spoken({ screen, answer, run }: Open, names: Names): string {
   if (screen) return screen.view ? `${screen.view.headline}. ${screen.view.summary}` : "";
+  if (run?.opens === PURPOSE) return "This is what you can ask.";
   if (!answer) return run && over(run) ? `Not answered. ${run.missing.join(" ")}` : "";
   const only = single(answer);
   if (only !== null) return cellOf(names, answer, 0, only);

@@ -122,6 +122,7 @@ class World:
             master_key=KEY,
             port=PORT,
             memory=memory_setup(pack),
+            purpose=pack.purpose,
             static={"/": StaticFile(b"<p>hi</p>", "text/html", ("sha256-abc",))},
         )
         self.app = create_app(self.services)

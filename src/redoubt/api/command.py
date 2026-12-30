@@ -25,6 +25,7 @@ from redoubt.folder import files_dir
 from redoubt.memory import MemorySetup, erase_expired, memory_setup
 from redoubt.providers.choice import read_choice
 from redoubt.providers.one_thread import Models
+from redoubt.purpose import Purpose
 from redoubt.reading import Reader
 from redoubt.retention import RetentionError, sweep
 from redoubt.signing import load_or_create_key
@@ -171,9 +172,12 @@ def _serve(app: object, taken: socket.socket) -> bool:
     return server.started
 
 
-def _parts_of(packs: Sequence[PackDb]) -> tuple[Registry, PackSurface | None, MemorySetup]:
-    """What the installed apps give the page: their proposals, the one with screens, and memory."""
-    registry, memory = Registry(), MemorySetup()
+def _parts_of(
+    packs: Sequence[PackDb],
+) -> tuple[Registry, PackSurface | None, MemorySetup, Purpose | None]:
+    """What the installed apps give the page: their proposals, the one with screens, memory, and
+    what the one with screens answers."""
+    registry, memory, purpose = Registry(), MemorySetup(), None
     surfaces: list[PackSurface] = []
     for pack in packs:
         if pack.build is not None:
@@ -183,9 +187,10 @@ def _parts_of(packs: Sequence[PackDb]) -> tuple[Registry, PackSurface | None, Me
                 memory = memory_setup(spec)
             if spec.surface is not None:
                 surfaces.append(spec.surface)
+                purpose = spec.purpose
     if len(surfaces) > 1:
         raise RegistryError("the web UI shows one pack, and several offer screens")
-    return registry, surfaces[0] if surfaces else None, memory
+    return registry, surfaces[0] if surfaces else None, memory, purpose
 
 
 def _run(args: argparse.Namespace, taken: socket.socket) -> int:
@@ -199,7 +204,7 @@ def _run(args: argparse.Namespace, taken: socket.socket) -> int:
         packs = discover_packs()
         require_sound_database("web", trace_dir(), packs)
         erase_expired(settings, trace_dir())
-        registry, offered, memory = _parts_of(packs)
+        registry, offered, memory, purpose = _parts_of(packs)
         surface = PackSurface() if offered is None else offered
         key = load_or_create_key()
         models = Models(read_choice())
@@ -256,6 +261,7 @@ def _run(args: argparse.Namespace, taken: socket.socket) -> int:
             tests=results_dir(),
             local=models,
             pack=asked_for,
+            purpose=purpose,
             no_app=no_app,
             folder=files_dir(),
         )

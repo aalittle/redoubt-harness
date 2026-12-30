@@ -18,7 +18,7 @@ from typing import Any, Literal
 from uuid import UUID, uuid4
 
 import redoubt
-from redoubt.ask import Caller, run_traced
+from redoubt.ask import SENTENCE, Caller, run_traced
 from redoubt.reading import ReadingUnavailable, retold
 from redoubt.surface import Finds, Heard, Hears, Question, Screen, screen_json
 from redoubt.tools import ToolResult
@@ -32,7 +32,6 @@ from redoubt.trace import (
     trace_path,
 )
 
-SENTENCE = "sentence"  # the reading that says which lists were filled in
 LOOK = "look:"  # what the agent looks into comes after it
 
 
@@ -263,9 +262,14 @@ def hear(
         )
         run.declined = heard.declined and agent is None
         run.problem = None
+    return heard_json(heard, run.id, run.problem)
+
+
+def heard_json(heard: Heard, run_id: UUID, problem: str | None = None) -> dict[str, Any]:
+    """What typed words came to, for the page."""
     return {
-        "run_id": str(run.id),
-        "error": run.problem,
+        "run_id": str(run_id),
+        "error": problem,
         "pick": heard.pick,
         "note": heard.note,
         "declined": heard.declined,

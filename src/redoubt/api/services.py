@@ -12,6 +12,7 @@ from redoubt.db.settings import DbSettings
 from redoubt.memory import MemorySetup
 from redoubt.providers.base import ModelProvider
 from redoubt.providers.one_thread import Models
+from redoubt.purpose import Purpose
 from redoubt.reading import Reader
 from redoubt.surface import PackSurface, Screen
 
@@ -46,6 +47,7 @@ class Services:
     model_loaded: Callable[[], bool] = lambda: True
     model_about: Callable[[], str] = lambda: ""  # which model it is and what runs it
     model_fix: Callable[[], str] = lambda: ""  # what to do when `no_model` gives a reason
+    purpose: Purpose | None = None  # what the app answers and what it won't, if it says so
     # Why there is nothing to import or ask about, or None if an app offers screens.
     no_app: str | None = None
     folder: Path | None = None  # where the person saves files for the page to offer

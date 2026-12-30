@@ -117,6 +117,7 @@ from redoubt.providers.choice import (
 from redoubt.providers.local_server import (
     add_server_options,
 )
+from redoubt.purpose import Act, Advise, Judge, Limit, LookUp, Purpose, unkept
 from redoubt.query_isolation import (
     MAX_READING_CHARS,
     QueryError,
@@ -178,6 +179,8 @@ __all__ = [
     "NOT_CHECKED",
     "NO_MEMBER",
     "NO_SESSION",
+    "Act",
+    "Advise",
     "AgentSpec",
     "AnyTool",
     "Applied",
@@ -194,7 +197,10 @@ __all__ = [
     "HouseholdError",
     "How",
     "Imported",
+    "Judge",
+    "Limit",
     "Limits",
+    "LookUp",
     "Member",
     "MemberError",
     "MemoryType",
@@ -208,6 +214,7 @@ __all__ = [
     "Proposal",
     "ProposalError",
     "ProposalKind",
+    "Purpose",
     "QueryError",
     "QueryResult",
     "QueryTimedOut",
@@ -285,6 +292,7 @@ __all__ = [
     "together",
     "trace_dir",
     "trace_path",
+    "unkept",
     "written_after_import",
     "written_at",
     "written_since",
