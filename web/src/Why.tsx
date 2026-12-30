@@ -60,8 +60,8 @@ export function Why({
       {!asked && children}
       {!working && !model && (
         <p>
-          The model is off, so nobody has picked the reasons. What differed is worked out by code, and is still here.
-          Fixed checks can look for a reason without it.
+          The model is off. What differed is worked out by code, and is still here. Fixed checks can look for the
+          reasons without it.
         </p>
       )}
       {shown?.working && (
@@ -79,7 +79,9 @@ export function Why({
             <p className="quiet">
               {found.by_agent
                 ? "Chosen by the model on this computer, and it can be wrong. Code worked out every amount."
-                : "Found by fixed checks, with no model. Code worked out every amount."}{" "}
+                : found.causes.some((cause) => cause.guess)
+                  ? "Fixed checks picked the reasons. The model on this computer only guessed what belongs together, and it can be wrong. Code worked out every amount."
+                  : "Found by fixed checks. Code worked out every amount."}{" "}
               {found.basis}
             </p>
           </>
