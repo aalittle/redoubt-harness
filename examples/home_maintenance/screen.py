@@ -284,7 +284,8 @@ class HouseInquirer:
     title = "Home agent"
     about = (
         "Finds what to fix first in the house, and proposes a reminder that you approve or not."
-        " It also answers open questions, such as what matters most or what the work will cost."
+        " It also answers open questions, from the house log and from what the model knows in"
+        " general."
     )
     suite = "house"
     checks = (
@@ -469,14 +470,11 @@ def _line(study: Study, job: Job | Repair) -> Cause:
 def _unweighed(advice: Advice, note: str, tried: Advice | None) -> Found:
     """The facts, and no answer. The most late comes first, which is not what matters most."""
     study, none = advice.study, Decimal(0)
-    headline = (
-        "This needs a model to weigh it, and none is on"
-        if tried is None
-        else "The model gave no answer, so nothing weighed this"
-    )
+    if tried is not None:
+        return _no_answer(advice, note, tried)
     return Found(
         advice.run_id,
-        headline,
+        "This needs a model to weigh it, and none is on",
         [
             *(_line(study, job) for job in study.listed),
             *(Cause(f"{one.item}: {one.said}", none, day(one.on)) for one in study.notes),
@@ -486,14 +484,38 @@ def _unweighed(advice: Advice, note: str, tried: Advice | None) -> Found:
         False,
         "Code listed what the house log says, late jobs first. It chose nothing.",
         note,
-        tried=None if tried is None else tried.run_id,
         summary="These are the facts that a model would weigh.",
+    )
+
+
+def _no_answer(advice: Advice, note: str, tried: Advice) -> Found:
+    """The model was asked and has no answer. That is the answer, so the log is folded away."""
+    study = advice.study
+    today = study.house.today
+    rows = [f"{job.title}, {job.when(today)}" for job in study.listed]
+    rows += [f"{one.item}, {day(one.on)}: {one.said}" for one in study.notes]
+    return Found(
+        advice.run_id,
+        "The model could not answer this",
+        [],
+        Cause("What the house log has about it, late jobs first", Decimal(0), "", rows=rows)
+        if rows
+        else Cause("The house log has nothing about it", Decimal(0), ""),
+        [],
+        False,
+        "Code read this from the house log. It chose nothing.",
+        note,
+        tried=tried.run_id,
     )
 
 
 def _left(study: Study) -> Cause:
     """What the answer does not cover. It is never an empty heading."""
     house, rows = study.house, study.left_out()
+    if study.general.points:
+        used = study.picked or study.facts
+        said = "The rest is general knowledge" if used else "Nothing in the house log was used"
+        return Cause(said, Decimal(0), "", rows=rows)
     said = "Not in this answer" if rows else "These facts left nothing out"
     if study.picked:
         late = [
@@ -516,7 +538,11 @@ def _advised(advice: Advice, note: str = "", tried: Advice | None = None) -> Fou
     study, none = advice.study, Decimal(0)
     causes, sums = list[Cause](), list[tuple[str, str]]()
     headline = CANNOT
-    if study.picked:
+    if study.general.points:
+        headline = study.short
+        causes = [_line(study, job) for job in study.picked]
+        causes += [Cause(one.said, none, "", rows=one.rows) for one in study.facts]
+    elif study.picked:
         headline = study.picked[0].title
         causes = [Cause(study.picked[0].about(study.house.today), none, "")]
         causes += [_line(study, job) for job in study.picked[1:]]
@@ -541,6 +567,8 @@ def _advised(advice: Advice, note: str = "", tried: Advice | None = None) -> Fou
         "Code looked up every fact and added up every amount, from the house log.",
         note,
         tried=None if tried is None else tried.run_id,
+        general=study.general.points,
+        missing=study.general.missing,
     )
 
 

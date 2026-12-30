@@ -430,6 +430,8 @@ export type Looked = {
     basis: string;
     note: string;
     tried: string | null; // the agent's own run, when it did not finish
+    general: string[]; // what the model knows in general, in its own words. The headline is then its own too
+    missing: string; // what was left out of it
   } | null;
   stopped: boolean;
   problem: string;

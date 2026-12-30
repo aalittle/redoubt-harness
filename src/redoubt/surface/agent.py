@@ -53,6 +53,10 @@ class Found:
     rest: Sequence[Cause] = ()  # what `left` is made of. Their sizes add up to it
     summary: str = ""  # the figure that the causes explain, in a sentence
     covers: Sequence[str] = ()  # the periods it is about, by the pack's own names for them
+    # What the model knows in general, in its own words, from `general_knowledge`. The page keeps it
+    # apart from the records. With it, `headline` is the model's too.
+    general: Sequence[str] = ()
+    missing: str = ""  # what was left out of it
 
 
 @dataclass(frozen=True)

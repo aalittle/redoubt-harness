@@ -3,7 +3,7 @@ import { ended, get, post, type Block, type Followed, type Looked } from "./api"
 import { By, Failure, Loading, Message } from "./messages";
 import { Button, Field, List, picks } from "./parts";
 import { ModelProgress } from "./Progress";
-import { Heading, plural, useAction, when } from "./shared";
+import { Heading, Info, plural, useAction, when } from "./shared";
 import type { Target } from "./Ask";
 
 const EVERY = 1000; // milliseconds between looks at how the agent is doing
@@ -258,12 +258,16 @@ export function Looking({
             <p>
               The model on this computer. It chose{" "}
               {steps.some((step) => step.chosen) && "the checks that have this label, and "}which findings answer the
-              question. It can be wrong.
+              question.{found && found.general.length > 0 && " It wrote the first line and the general knowledge."} It can
+              be wrong.
             </p>
           </div>
           <div>
             <By agent={false} />
-            <p>Code. It ran each check and worked out every number. The model can’t write or change one.</p>
+            <p>
+              Code. It ran each check and worked out every number from your records. The model can’t write or change one of
+              those.
+            </p>
           </div>
         </section>
       )}
@@ -508,13 +512,14 @@ function Answer({ found, detail, guess }: { found: Found; detail: string; guess:
     { ...found.left, paint: "var(--rest)" },
   ];
   const all = parts.reduce((sum, part) => sum + part.size, 0);
+  const own = found.general.length > 0;
   return (
     <section className="answer-card">
       <div className="heading">
-        <By agent={found.by_agent} />
+        <By agent={found.by_agent} wrote={own} />
         <h3>{found.headline}</h3>
       </div>
-      {found.by_agent && <p>The agent picked what is listed here, and it can be wrong. Code worked out the rest.</p>}
+      {found.by_agent && !own && <p>The agent picked what is listed here, and it can be wrong. Code worked out the rest.</p>}
       {found.summary && <p>{found.summary}</p>}
       {found.note && <p>{found.note}</p>}
       {all > 0 && (
@@ -526,6 +531,22 @@ function Answer({ found, detail, guess }: { found: Found; detail: string; guess:
           )}
         </div>
       )}
+      {own && (
+        <section className="general">
+          <div className="heading">
+            <h4>What the model knows in general</h4>
+            <Info about="general" />
+          </div>
+          <p>This is not from your records, and nothing checked it. It can be wrong, so check it before you act on it.</p>
+          <ul>
+            {found.general.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+          {found.missing && <p className="quiet">{found.missing}</p>}
+        </section>
+      )}
+      {own && <h4>What your records say</h4>}
       <Causes parts={parts} found={found} detail={detail} guess={guess} />
       <p className="quiet">{found.basis}</p>
     </section>

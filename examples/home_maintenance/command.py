@@ -12,6 +12,8 @@ from home_maintenance.demo import load_house
 from home_maintenance.house import House, Look, as_read_role, day
 from home_maintenance.reminders import Connection
 from redoubt.app import (
+    GENERAL,
+    NOT_CHECKED,
     HouseholdError,
     MemberError,
     SettingsError,
@@ -130,6 +132,11 @@ def advised(advice: Advice) -> list[str]:
         said.append("No model weighed this, so there is no answer. The facts, late jobs first:")
         said += [f"  {one.title}. {one.about(study.house.today)}" for one in study.listed]
         said += [f"  {note.item}, {day(note.on)}: {note.said}" for note in study.notes]
+    if study.general.points:
+        said += [f"The model's answer: {study.short}", "", f"{GENERAL}. {NOT_CHECKED}"]
+        said += [f"  - {one}" for one in study.general.points]
+        said += [one for one in (study.general.missing, "") if one or study.picked or study.facts]
+        said += ["From the house log:"] if study.picked or study.facts else []
     for job in study.picked:
         said += [job.title, f"  {job.about(study.house.today)}"]
     for one in study.facts:

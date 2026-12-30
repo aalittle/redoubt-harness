@@ -107,7 +107,9 @@ class Repair:
         return "day not known" if self.noticed_on is None else f"noticed {day(self.noticed_on)}"
 
     def priced(self) -> str:
-        return "no estimate" if self.estimate is None else f"about {dollars(self.estimate)}"
+        if not self.estimate:
+            return "no estimate" if self.estimate is None else "no cost"
+        return f"about {dollars(self.estimate)}"
 
     def about(self, today: date) -> str:
         said = [self.details] if self.details else []
