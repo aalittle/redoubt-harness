@@ -435,7 +435,8 @@ def test_loop_builds_tool_and_user_messages_only_through_the_guarded_paths() -> 
         "DocumentContent": {"document"},
         "Document": {"document"},
         "SystemMessage": {"loop"},
-        "UserMessage": {"question"},
+        # `ask_for_a_tool` puts in the names of the agent's own tools, which code declares.
+        "UserMessage": {"question", "ask_for_a_tool"},
         "AssistantMessage": {"memory_turn", "data_turn"},
     }
     assert constant_users  # the repair prompts are fixed text, with nothing from outside in them

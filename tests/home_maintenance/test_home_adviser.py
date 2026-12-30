@@ -247,7 +247,7 @@ def test_a_question_that_is_declined_is_in_the_trace(home: Home) -> None:
 
 
 def test_when_the_agent_fails_the_rule_answers_and_says_so(web: World) -> None:
-    found = ask(web, YEAR, answer("It will be $5."))["found"]
+    found = ask(web, YEAR, *[answer("It will be $5.")] * 2)["found"]
     assert not found["by_agent"] and "did not finish" in found["note"] and found["tried"]
     assert "$5." not in str(found)
 

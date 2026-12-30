@@ -1,6 +1,7 @@
 """The agent loop: each stop condition, each failure rule, and what reaches the trace."""
 
 import json
+import re
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import date
@@ -80,6 +81,7 @@ class Harness:
         self.ran = Ran()
         self.tools = make_tools(self.ran)
         self.events: list[Any] = []
+        self.finishes_with_tool = False
 
     def run(
         self, *script: AssistantMessage | Exception, authorize: Any = allow_all, **kwargs: Any
@@ -88,7 +90,7 @@ class Harness:
         context = make_context()
         with open_trace(self.root, context.run_id) as trace:
             result = run_agent(
-                make_agent(self.tools),
+                replace(make_agent(self.tools), finishes_with_tool=self.finishes_with_tool),
                 self.tools,
                 provider,
                 "Do the thing.",
@@ -1449,6 +1451,44 @@ def test_an_answer_that_is_refused_does_not_end_the_run(harness: Harness) -> Non
     harness.tools["finish"] = replace(harness.tools["flaky"], name="finish", ends_run=True)
     result, provider = harness.run(calls(("finish", "{}")), answer("I give up"))
     assert result.answer == "I give up" and len(provider.requests) == 2
+
+
+def test_plain_text_is_no_answer_from_an_agent_that_finishes_with_a_tool(harness: Harness) -> None:
+    finishing(harness)
+    harness.finishes_with_tool = True
+    result, provider = harness.run(
+        answer("It is F1. <|START_ACTION|>"), calls(("finish", '{"text": "F1"}'))
+    )
+    assert (result.stop_reason, result.answer) == ("answered", None)
+    said, asked = provider.requests[1].messages[-2:]
+    assert "It is F1." in said.model_dump_json() and "<|START" not in said.model_dump_json()
+    assert isinstance(asked, UserMessage)
+    for name, tool in harness.tools.items():  # it names those that can finish, and no other
+        can = tool.ends_run or tool.effect == "propose_write"
+        assert (name in re.findall(r"\w+", asked.content)) == can
+    [mistake] = harness.of_type(ErrorEvent)
+    assert (mistake.where, mistake.recoverable) == ("model_output", True)
+
+
+def test_a_second_plain_text_ends_the_run_and_is_not_called_answered(harness: Harness) -> None:
+    finishing(harness)
+    harness.finishes_with_tool = True
+    result, provider = harness.run(answer("It is F1."), answer("I said F1."))
+    assert (result.stop_reason, result.answer) == ("error", None)
+    assert len(provider.requests) == 2 and harness.events[-1].stop_reason == "error"
+
+
+def test_plain_text_and_a_malformed_reply_share_the_one_repair(harness: Harness) -> None:
+    finishing(harness)
+    harness.finishes_with_tool = True
+    result, _ = harness.run(ModelOutputError("truncated", "cut off", "raw"), answer("F1"))
+    assert result.stop_reason == "error"
+
+
+def test_an_agent_that_finishes_with_a_tool_can_finish_with_a_proposal(harness: Harness) -> None:
+    harness.finishes_with_tool = True
+    result, _ = harness.run(answer("I will."), calls(PROPOSE))
+    assert result.stop_reason == "awaiting_approval" and len(result.proposals) == 1
 
 
 def test_only_a_read_tool_can_end_the_run(harness: Harness) -> None:
