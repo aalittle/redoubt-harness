@@ -43,4 +43,5 @@ class Home:
 
     def log(self) -> dict[str, list[TupleRow]]:
         """Every table of the app, to see that nothing in it changed."""
-        return {name: self.rows(name) for name in ("item", "job", "work", "noticed", "reminder")}
+        names = ("item", "job", "work", "noticed", "repair", "reminder")
+        return {name: self.rows(name) for name in names}

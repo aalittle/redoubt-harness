@@ -16,6 +16,10 @@ NOTES_READ = 6  # the newest ones about an item
 
 JOBS = "SELECT id, item, place, job, every_days, risk, last_done, remind_on FROM ask.jobs"
 WORK = "SELECT job_id, done_on, cost FROM ask.work ORDER BY done_on"
+REPAIRS = (
+    "SELECT id, item, repair, details, noticed_on, estimate, fixed, fixed_on, cost, remind_on"
+    " FROM ask.repairs ORDER BY id"
+)
 NOTICED = "SELECT item, noticed_on, said FROM ask.noticed ORDER BY noticed_on, id"
 
 
@@ -72,6 +76,46 @@ class Job:
             return "due today"
         return f"{days(late)} late" if late > 0 else f"due in {days(-late)}"
 
+    def about(self, today: date) -> str:
+        """Why it could be the one, from the log alone."""
+        return f"It is {self.when(today)}. If it waits: {self.risk}."
+
+    def line(self) -> str:
+        return f"{self.title}. If it waits: {self.risk}."
+
+
+@dataclass(frozen=True)
+class Repair:
+    """Work that is done once. What is at risk is not in the log, so no rule can rank it."""
+
+    id: int
+    item: str
+    name: str
+    details: str = ""
+    noticed_on: date | None = None  # None: nobody knows
+    estimate: Decimal | None = None
+    fixed: bool = False
+    fixed_on: date | None = None
+    cost: Decimal | None = None
+    remind_on: date | None = None
+
+    @property
+    def title(self) -> str:
+        return f"{self.item}: {self.name}"
+
+    def when(self, today: date) -> str:
+        return "day not known" if self.noticed_on is None else f"noticed {day(self.noticed_on)}"
+
+    def priced(self) -> str:
+        return "no estimate" if self.estimate is None else f"about {dollars(self.estimate)}"
+
+    def about(self, today: date) -> str:
+        said = [self.details] if self.details else []
+        return " ".join([*said, f"Not fixed yet: {self.when(today)}, {self.priced()}."])
+
+    def line(self) -> str:
+        return f"{self.title}. A repair, {self.priced()}."
+
 
 @dataclass(frozen=True)
 class Note:
@@ -85,11 +129,13 @@ class House:
     today: date
     jobs: Sequence[Job]
     notes: Sequence[Note]
-    asked: frozenset[int] = frozenset()  # jobs whose reminder waits for a person to decide
+    # Ids such as J3 and R1, whose reminder waits for a person to decide.
+    asked: frozenset[str] = frozenset()
+    repairs: Sequence[Repair] = ()
 
     @classmethod
     def read(
-        cls, run: Callable[[str], ToolResult], today: date, asked: frozenset[int] = frozenset()
+        cls, run: Callable[[str], ToolResult], today: date, asked: frozenset[str] = frozenset()
     ) -> "House":
         def rows(sql: str) -> Sequence[Sequence[str | None]]:
             table = run(sql).table
@@ -117,15 +163,42 @@ class House:
             for id, item, place, name, every, risk, _, remind in rows(JOBS)
         ]
         notes = [Note(item or "", on(noticed), said or "") for item, noticed, said in rows(NOTICED)]
-        return cls(today, jobs, notes, asked)
+        repairs = [
+            Repair(
+                id=int(id or 0),
+                item=item or "",
+                name=name or "",
+                details=details or "",
+                noticed_on=None if noticed is None else on(noticed),
+                estimate=None if estimate is None else Decimal(estimate),
+                fixed=fixed in ("t", "true", "True"),
+                fixed_on=None if fixed_on is None else on(fixed_on),
+                cost=None if cost is None else Decimal(cost),
+                remind_on=None if remind is None else on(remind),
+            )
+            for id, item, name, details, noticed, estimate, fixed, fixed_on, cost, remind in rows(
+                REPAIRS
+            )
+        ]
+        return cls(today, jobs, notes, asked, repairs)
+
+    def items(self) -> list[str]:
+        return list(dict.fromkeys(one.item for one in (*self.jobs, *self.repairs)))
+
+    def open(self) -> list[Repair]:
+        return [one for one in self.repairs if not one.fixed]
+
+    def open_waiting(self) -> list[Repair]:
+        """Open repairs with no reminder ahead, and none waiting to be approved."""
+        return [one for one in self.open() if self._free(one)]
+
+    def _free(self, one: "Job | Repair") -> bool:
+        ahead = one.remind_on is not None and one.remind_on >= self.today
+        return id_of(one) not in self.asked and not ahead
 
     def waiting(self) -> list[Job]:
         """Jobs with no reminder ahead, and none waiting to be approved, the most late first."""
-        free = [
-            one
-            for one in self.jobs
-            if one.id not in self.asked and (one.remind_on is None or one.remind_on < self.today)
-        ]
+        free = [one for one in self.jobs if self._free(one)]
         return sorted(free, key=lambda one: (-self.lateness(one), one.id))
 
     def due(self) -> list[Job]:
@@ -135,13 +208,35 @@ class House:
         late = job.late(self.today)
         return job.every if late is None else late  # never done: as if one turn was missed
 
-    def remind_on(self, job: Job) -> date:
+    def remind_on(self, job: "Job | Repair") -> date:
         """The next Saturday, or the day it is due if that is later and nobody noticed anything."""
         saturday = self.today + timedelta(days=(5 - self.today.weekday()) % 7 or 7)
+        if isinstance(job, Repair):
+            return saturday
         since = job.done[-1] if job.done else date.min
         if any(note.item == job.item and note.on >= since for note in self.notes):
             return saturday
         return max(saturday, self.today - timedelta(days=self.lateness(job)))
+
+
+def id_of(one: Job | Repair) -> str:
+    """What an agent names it by."""
+    return f"{'R' if isinstance(one, Repair) else 'J'}{one.id}"
+
+
+def as_data(repairs: Sequence[Repair]) -> list[dict[str, str]]:
+    """What an agent gets of each repair."""
+    return [
+        {
+            "repair": id_of(one),
+            "item": one.item,
+            "what is wrong": one.name,
+            "more": one.details,
+            "noticed": "not known" if one.noticed_on is None else day(one.noticed_on),
+            "estimate": "not known" if one.estimate is None else dollars(one.estimate),
+        }
+        for one in repairs
+    ]
 
 
 @dataclass(frozen=True)
@@ -161,7 +256,7 @@ class Look:
 
     house: House
     findings: list[Finding] = field(default_factory=list[Finding])
-    chosen: Job | None = None
+    chosen: Job | Repair | None = None
     because: tuple[Finding, ...] = ()
     ended: bool = False  # it was decided, and also when nothing needs fixing
     tell: Callable[[], None] = lambda: None
@@ -184,7 +279,7 @@ class Look:
         return one
 
     def item(self, name: str) -> str:
-        known = {job.item.lower(): job.item for job in self.house.jobs}
+        known = {item.lower(): item for item in self.house.items()}
         if name.strip().lower() not in known:
             raise ToolError(f"there is no such item. The items are: {', '.join(known.values())}")
         return known[name.strip().lower()]
@@ -228,9 +323,9 @@ class Look:
         """Each item that somebody noticed something about twice in a short time. A note counts
         until all of the item's work was done after it."""
         found: list[Finding] = []
-        for item in dict.fromkeys(job.item for job in self.house.jobs):
+        for item in self.house.items():
             jobs = [job for job in self.house.jobs if job.item == item]
-            since = min(job.done[-1] if job.done else date.min for job in jobs)
+            since = min((job.done[-1] if job.done else date.min for job in jobs), default=date.min)
             since = max(since, self.house.today - timedelta(days=AGAIN))
             recent = [note for note in self.house.notes if note.item == item and note.on >= since]
             if len(recent) >= 2:
@@ -239,9 +334,9 @@ class Look:
                 found.append(self.found("Noticed again", item, f"{said} in {days(AGAIN)}", rows))
         return found or [self.found("Noticed again", "", "Nothing was noticed twice", counts=False)]
 
-    def choose(self, job: str, because: Sequence[str]) -> Job:
-        """Settle on one job. The ids come from a model, so each is looked up."""
-        jobs = {f"J{one.id}": one for one in self.house.waiting()}
+    def choose(self, job: str, because: Sequence[str]) -> Job | Repair:
+        """Settle on one job or repair. The ids come from a model, so each is looked up."""
+        jobs = {id_of(one): one for one in (*self.house.waiting(), *self.house.open_waiting())}
         findings = {one.id: one for one in self.findings}
         if job not in jobs:
             raise ToolError(f"there is no job {job} to choose. They are: {', '.join(jobs)}")

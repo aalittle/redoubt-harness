@@ -46,10 +46,10 @@ def owner(web: World, provider: ModelProvider | None = None) -> Browser:
 def test_the_page_shows_the_house_and_offers_the_agent(web: World) -> None:
     shown = owner(web).http.get("/api/screens/house").json()["view"]
     assert shown["headline"] == "3 jobs are late"
-    _, offer, due, reminders, noticed = shown["blocks"]
+    _, offer, due, repairs, reminders, noticed = shown["blocks"]
     assert offer["type"] == "inquiry" and offer["pick"] == "first"
     assert [row["value"] for row in due["rows"]][:2] == ["105 days late", "35 days late"]
-    assert reminders["rows"] == [] and len(noticed["rows"]) == 5
+    assert repairs["rows"] == [] and reminders["rows"] == [] and len(noticed["rows"]) == 5
 
 
 def test_an_empty_house_says_how_to_load_one(home: Home, tmp_path: Path) -> None:
@@ -71,7 +71,7 @@ def test_with_no_model_the_page_answers_in_the_fixed_order_and_says_so(web: Worl
     (waits,) = browser.http.get("/api/proposals").json()["proposals"]
     assert ["Work", "Check and flush the tank"] in waits["summary"]
     assert browser.post(f"/api/proposals/{waits['id']}/approve").status_code == 200
-    rows = browser.http.get("/api/screens/house").json()["view"]["blocks"][3]["rows"]
+    rows = browser.http.get("/api/screens/house").json()["view"]["blocks"][4]["rows"]
     assert [row["value"] for row in rows] == ["November 7, 2026"]
 
 

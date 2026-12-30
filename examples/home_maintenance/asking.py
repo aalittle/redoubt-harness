@@ -29,6 +29,13 @@ ABOUT: Mapping[str, tuple[Sequence[str], str]] = {
         ("noticed", "notice", "note", "wrong with"),
         "SELECT item, noticed_on, said FROM ask.noticed{where} ORDER BY noticed_on DESC",
     ),
+    # Fixed ones are in the list too, and it says so. "Which were done?" is then answered as well.
+    "repairs": (
+        ("repair",),
+        "SELECT item, repair, noticed_on, estimate, CASE WHEN NOT fixed THEN 'open'"
+        " WHEN fixed_on IS NULL THEN 'fixed' ELSE 'fixed ' || fixed_on END AS status"
+        " FROM ask.repairs{where} ORDER BY fixed, id",
+    ),
     "work done": (
         ("last done", "history", "when did", "when was"),
         "SELECT item, job, done_on, cost FROM ask.work{where} ORDER BY done_on DESC",
@@ -46,9 +53,9 @@ ABOUT: Mapping[str, tuple[Sequence[str], str]] = {
 PLAIN_WORDS = """
 a about all an and any are at be been being can could did do does done due every everything for
 had has have history home house how i in is it job jobs last late list log maintenance many me
-most my next note notice noticed now of on our overdue right s show so somebody someone something
-tell that the there these thing things this to today us was we were what when which with work
-wrong yet you
+most my next note notice noticed now of on open our overdue repair repairs right s show so somebody
+someone something tell that the there these thing things this to today us was we were
+what when which with work wrong yet you
 """
 PLAIN = frozenset(PLAIN_WORDS.split())
 FIELDS = {"about": f"one of: {', '.join(ABOUT)}", "item": "a thing in the house, or any"}

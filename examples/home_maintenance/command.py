@@ -7,7 +7,7 @@ from datetime import date
 import psycopg
 
 from home_maintenance.adviser import CANNOT, Advice, Study, advise, by_rule
-from home_maintenance.agent import Answer, fixed_order, look_at, nothing, with_agent
+from home_maintenance.agent import Answer, fixed_order, look_at, nothing, unranked, with_agent
 from home_maintenance.demo import load_house
 from home_maintenance.house import House, Look, as_read_role, day
 from home_maintenance.reminders import Connection
@@ -128,10 +128,10 @@ def advised(advice: Advice) -> list[str]:
     said = [CANNOT] if study.cannot else []
     if not study.ended:
         said.append("No model weighed this, so there is no answer. The facts, the most late first:")
-        said += [f"  {job.title}. {study.about(job)}" for job in study.listed]
+        said += [f"  {one.title}. {one.about(study.house.today)}" for one in study.listed]
         said += [f"  {note.item}, {day(note.on)}: {note.said}" for note in study.notes]
     for job in study.picked:
-        said += [job.title, f"  {study.about(job)}"]
+        said += [job.title, f"  {job.about(study.house.today)}"]
     for one in study.facts:
         said += [one.said, *(f"  {row}" for row in one.rows)]
     if study.why:
@@ -144,10 +144,11 @@ def advised(advice: Advice) -> list[str]:
 def lines(answer: Answer) -> list[str]:
     """What a person reads. Code wrote all of it, but for the notes, which are shown as typed."""
     look, job = answer.look, answer.look.chosen
-    if job is None:
-        return [nothing(look.house), *answer.notices, f"Trace: {answer.run_id}"]
     house = look.house
-    said = [f"First: {job.title}", f"  It is {job.when(house.today)}. If it waits: {job.risk}."]
+    left = [] if answer.by_agent or not unranked(house) else [unranked(house)]
+    if job is None:
+        return [nothing(house), *left, *answer.notices, f"Trace: {answer.run_id}"]
+    said = [f"First: {job.title}", f"  {job.about(house.today)}"]
     for one in look.because:
         said += [f"  {one.said}", *(f"    {row}" for row in one.rows)]
     if answer.proposal is None:
@@ -155,4 +156,4 @@ def lines(answer: Answer) -> list[str]:
     else:
         said.append(f"Proposed: a reminder for {day(house.remind_on(job))}. Nothing is saved yet.")
         said.append(f"  To save it: redoubt approve {answer.proposal}")
-    return [*said, *answer.notices, f"Trace: {answer.run_id}"]
+    return [*said, *left, *answer.notices, f"Trace: {answer.run_id}"]

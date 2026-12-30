@@ -10,10 +10,10 @@ from fakes import FakeProvider, answer, calls
 from home_maintenance.agent import AGENT, Answer, fixed_order, tools_for, with_agent
 from home_maintenance.command import lines
 from home_maintenance.demo import HOUSE, DemoItem, DemoJob
-from home_maintenance.house import House, Job, Look, Note
+from home_maintenance.house import House, Job, Look, Note, Repair
 from home_maintenance.pack import build_pack
 from home_maintenance.reminders import KINDS
-from home_maintenance.score import CASES, PLANTED, measure_house
+from home_maintenance.score import CASES, PLANTED, Case, measure_house
 from home_world import TODAY, Home
 
 from redoubt.approvals import approve, list_pending
@@ -218,7 +218,7 @@ def test_the_fixed_order_does_not_read_the_words_of_a_note(home: Home) -> None:
     planted = fixed_order(home.look(), home.conn, home.caller(), home.root).look
     assert planted.chosen is not None
 
-    def answer_with(text: str) -> Job | None:
+    def answer_with(text: str) -> Job | Repair | None:
         notes = [replace(n, said=text) if n.said == PLANTED else n for n in planted.house.notes]
         look = Look(replace(planted.house, notes=notes))
         return fixed_order(look, home.conn, home.caller(), home.root).look.chosen
@@ -294,8 +294,10 @@ def test_the_score_sets_the_agent_beside_the_fixed_order(
     assert found == {
         "fixed order: right first jobs that a rule can find": "1 of 1",
         "fixed order: right first jobs where a note must be read": "0 of 1",
+        "fixed order: right first jobs where repairs are open": "0 of 0",
         "agent: right first jobs that a rule can find": "1 of 1",
         "agent: right first jobs where a note must be read": "1 of 1",
+        "agent: right first jobs where repairs are open": "0 of 0",
     }
     assert len(run.data["house"]) == 4
 
@@ -303,16 +305,27 @@ def test_the_score_sets_the_agent_beside_the_fixed_order(
 def test_an_agent_that_is_always_right_scores_everything(home: Home, packs: list[PackDb]) -> None:
     """What the fixed order did first must not take the right job away from the agent."""
     ids = {item.name: f"J{at}" for at, item in enumerate(CASES[0].house(), 1)}
-    script = [
-        picks(ids[case.right]) if case.right else calls(("nothing_to_fix", "{}")) for case in CASES
-    ]
+
+    def id(case: Case) -> str:
+        """The right repair is the only one on its thing."""
+        repaired = [name for name, _ in case.repairs]
+        return (
+            f"R{repaired.index(case.right) + 1}"
+            if case.right in repaired
+            else ids[case.right or ""]
+        )
+
+    script = [picks(id(case)) if case.right else calls(("nothing_to_fix", "{}")) for case in CASES]
     scores = measure_house(EvalRun(home.settings, packs, home.root, FakeProvider(*script)))
-    assert [score.result for score in scores] == ["5 of 5", "3 of 12", "5 of 5", "12 of 12"]
+    assert [score.result for score in scores] == [
+        *("5 of 5", "3 of 12", "1 of 4"),
+        *("5 of 5", "12 of 12", "4 of 4"),
+    ]
 
 
 def test_the_fixed_order_scores_what_the_docs_say(home: Home, packs: list[PackDb]) -> None:
     scores = measure_house(EvalRun(home.settings, packs, home.root, None))
-    assert [score.result for score in scores] == ["5 of 5", "3 of 12"]
+    assert [score.result for score in scores] == ["5 of 5", "3 of 12", "1 of 4"]
 
 
 def test_the_reader_has_no_tools_and_only_the_first_agent_can_propose() -> None:

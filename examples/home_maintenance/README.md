@@ -25,6 +25,8 @@ It has its own database and its own folder, `~/.redoubt/sample/`, so it never to
 Press **Add to the log** on the page.
 
 - **Something I noticed** takes a note about one thing in the house, such as "It makes a new noise".
+- **Something to repair** takes work that is done once, such as a cracked window. If you don't know the day or the cost, leave it empty. The thing doesn't have to be in the log yet.
+- **A repair that is fixed** takes the day and what it cost. It is shown once a repair is open.
 - **Work I did** takes a job, the day and what it cost. The job is then no longer late, and a reminder for it goes away.
 
 Each waits in **To do** until you approve it. After that, **Find out** counts it.
@@ -33,10 +35,12 @@ Each waits in **To do** until you approve it. After that, **Find out** counts it
 
 Ask "What is the most important thing to fix next?" or "How expensive will the maintenance be this year?" on the page, under **Ask**.
 
-- **With a model,** an agent gets every job and every note, and can look up more, such as the costs of a year. It weighs them, and answers with a job or with the facts. It says in one sentence why they answer the question. That sentence is marked as its own. Code refuses it if it finds a figure in it.
+- **With a model,** an agent gets every job, every open repair and every note, and can look up more, such as the costs of a year. It weighs them, and answers with a job, a repair or the facts. It says in one sentence why they answer the question. That sentence is marked as its own. Code refuses it if it finds a figure in it.
 - **With no model,** a rule answers questions about what the work costs. For any other open question the page lists the facts, and says that nothing weighed them.
 
 A plain question, such as "What is late?", is answered at once by a rule, with or without a model. A rule answers only if it knows every word of the question.
+
+Nobody wrote down how much a repair matters, so without a model code ranks none of them, and says so. The estimates of open repairs have a sum of their own. They are not in what a year will cost, because no day is planned.
 
 Code adds up every amount. The answer lists each job behind it, and what is not in it, such as work with no cost in the log and repairs that nobody planned.
 
@@ -51,19 +55,19 @@ A house that you loaded before this was added has no costs in it. They come in a
 | `house.py` | Every calculation. No model runs here. |
 | `agent.py` | The agent's instructions and tools, and the same checks in a fixed order. |
 | `reminders.py` | The one change the agent can propose. It is made once a person approves. |
-| `log.py` | The two forms that a person fills in, and the changes they propose. |
+| `log.py` | The four forms that a person fills in, and the changes they propose. |
 | `screen.py` | What the web page shows. The app draws nothing itself. |
 | `costs.py` | What the work cost, and what the work ahead will come to. |
 | `adviser.py` | The agent for open questions, and the rule that answers without a model. |
 | `asking.py` | Questions such as "What is late?", read by rules. |
-| `score.py` | 17 made-up houses and 18 questions with a known answer, to measure the agents. |
+| `score.py` | 21 made-up houses and 22 questions with a known answer, to measure the agents. |
 | `command.py` | `redoubt house load`, `house first` and `house ask`. |
 | `pack.py` | All of the above, handed to the harness. |
 | `pyproject.toml` | How Redoubt finds the app. |
 
 ## What to notice
 
-- **The model writes no number, date or sentence that you see.** It picks a job by its id, such as `J3`, and the checks that are the reason, such as `F1`. Code looks both up and refuses an id that isn't there.
+- **The model writes no number, date or sentence that you see.** It picks a job or a repair by its id, such as `J3` or `R2`, and the checks that are the reason, such as `F1`. Code looks both up and refuses an id that isn't there.
 - **The agent can't save anything.** Its last tool returns a proposal. The harness stores it and ends the run.
 - **Notes are data.** Anyone in the house can type one, so one could hold an instruction. It could sway the choice, but nothing is saved without you. `tests/home_maintenance/` has a model that obeys such a note.
 - **The agent has to earn its time.** `sample_app.py evals --suite house` scores it beside the fixed order. See [what was measured](../../docs/evals.md#what-to-fix-first-in-a-house).
