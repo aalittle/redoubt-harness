@@ -1,20 +1,34 @@
 """Open questions about the house: the sums, the agent, and what it may not write."""
 
+import json
 from datetime import date
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fakes import FakeProvider, answer, calls
-from home_maintenance.adviser import CANNOT, Study, _own_words, advise, by_rule, cost_asked
+from home_maintenance.adviser import (
+    CANNOT,
+    IN_GENERAL,
+    WORDLESS,
+    Advice,
+    Study,
+    _own_words,
+    advise,
+    by_rule,
+    cost_asked,
+)
+from home_maintenance.command import advised
 from home_maintenance.costs import PERIODS, UNPLANNED, Period, add_up, due_between
-from home_maintenance.house import House, Job
+from home_maintenance.house import House, Job, Repair
 from home_maintenance.pack import build_pack
-from home_maintenance.score import ASKED, KEY, answered, measure_questions
+from home_maintenance.score import ASKED, EVERY, KEY, answered, measure_questions
 from home_world import TODAY, Home, today
 from test_home_page import looked_at, owner
 from web_world import World
 
+from redoubt.app import GENERAL, NOT_CHECKED
 from redoubt.db.packs import PackDb
 from redoubt.evals import EvalRun
 from redoubt.tools import ToolError
@@ -196,7 +210,8 @@ def test_the_agent_answers_with_a_job_and_code_writes_its_facts(web: World, home
         calls(
             (
                 "answer",
-                f'{{"jobs": ["J{tank}", "J1"], "facts": ["F2"], "why": "A leak can do damage."}}',
+                f'{{"about": "this house", "jobs": ["J{tank}", "J1"], "facts": ["F2"],'
+                ' "why": "A leak can do damage."}',
             )
         ),
     )["found"]
@@ -227,7 +242,12 @@ def test_the_agent_picks_the_facts_and_code_writes_every_figure(web: World, home
         web,
         "How much should we put aside?",
         calls(("add_up_costs", '{"period": "next year"}'), ("past_work", '{"item": "Furnace"}')),
-        calls(("answer", '{"facts": ["F5"], "why": "Most of it is the furnace."}')),
+        calls(
+            (
+                "answer",
+                '{"about": "this house", "facts": ["F5"], "why": "Most of it is the furnace."}',
+            )
+        ),
     )
     found = shown["found"]
     # The four that code looked up before the agent began are not marked as its choice.
@@ -242,20 +262,43 @@ def test_the_agent_picks_the_facts_and_code_writes_every_figure(web: World, home
 
 @pytest.mark.parametrize("why", ["It is $9,999.", "It is about ninety dollars.", "Costs double."])
 def test_a_figure_of_the_models_never_reaches_the_person(web: World, why: str) -> None:
-    lies = calls(("answer", f'{{"facts": ["F1"], "why": "{why}"}}'))
+    lie = ("answer", f'{{"about": "this house", "facts": ["F5"], "why": "{why}"}}')
     looks = calls(("add_up_costs", '{"period": "next year"}'))
-    shown = ask(web, "How much should we put aside for the house?", looks, *[lies] * 7)
+    shown = ask(web, "How much should we put aside for the house?", looks, calls(lie), calls(lie))
     assert why not in str(shown) and "9,999" not in str(shown)
-    # It never answered, so a rule can't take its place either: the question names no cost.
-    assert "gave no answer" in shown["found"]["headline"] and shown["found"]["tried"]
-    assert "did not finish" in shown["found"]["note"]
+    # What code added up still answers the question, and the page says what is not there.
+    found = shown["found"]
+    assert found["by_agent"] and found["headline"].startswith("Work in 2027 will come to about $")
+    assert WORDLESS in found["note"] and not any(cause["guess"] for cause in found["causes"])
+
+
+def test_a_model_that_never_finishes_has_no_answer(web: World) -> None:
+    lies = calls(("answer", '{"about": "this house", "facts": ["F99"], "why": "Because."}'))
+    found = ask(web, "How much should we put aside for the house?", *[lies] * 8)["found"]
+    # A rule can't take its place either: the question names no cost.
+    assert found["headline"] == "The model could not answer this" and found["tried"]
+    assert not found["causes"] and any("Furnace" in row for row in found["left"]["rows"])  # folded
+    assert "did not finish" in found["note"]
+
+
+def test_a_cost_of_what_is_not_in_the_log_is_no_mistake(web: World) -> None:
+    looks = calls(("add_up_costs", '{"period": "next year", "item": "Roof"}'))
+    nothing = calls(("cannot_answer", '{"missing": "It holds no prices of roofs."}'))
+    found = ask(web, "What would a new roof cost?", looks, looks, nothing, nothing)["found"]
+    assert found["headline"] == CANNOT and not found["note"]
 
 
 @pytest.mark.parametrize(
     "call",
     [
-        ("answer", '{"facts": ["The furnace will cost $9,999 in March"], "why": "Because."}'),
-        ("answer", '{"facts": ["F1"], "why": "Because.", "it costs $9,999": "x"}'),
+        (
+            "answer",
+            '{"about": "this house", "facts": ["It will cost $9,999 in May"], "why": "It is."}',
+        ),
+        (
+            "answer",
+            '{"about": "this house", "facts": ["F1"], "why": "Because.", "it costs $9,999": "x"}',
+        ),
         ("past_work", '{"item": "a furnace of $9,999"}'),
         ("costs_9,999", "{}"),
     ],
@@ -281,7 +324,12 @@ def test_a_note_reaches_the_model_only_as_data(web: World, home: Home) -> None:
         (TODAY, planted),
     )
     provider = FakeProvider(
-        calls(("answer", '{"facts": ["F1"], "why": "It is what people wrote."}')),
+        calls(
+            (
+                "answer",
+                '{"about": "this house", "facts": ["F1"], "why": "It is what people wrote."}',
+            )
+        ),
     )
     study = Study(home.look().house)
     pack = build_pack(home.settings, today)
@@ -311,7 +359,7 @@ def test_when_the_agent_fails_the_rule_answers_and_says_so(web: World) -> None:
 
 def test_what_the_log_cannot_answer_is_said(web: World) -> None:
     script = calls(("cannot_answer", '{"missing": "It holds no prices of roofs."}'))
-    found = ask(web, "What would a new roof cost?", script)["found"]
+    found = ask(web, "What would a new roof cost?", script, script)["found"]
     assert found["headline"] == CANNOT
     [own] = found["causes"]
     assert own["said"] == "It holds no prices of roofs." and own["guess"]
@@ -406,11 +454,122 @@ def test_a_question_that_is_a_list_stays_with_the_rules(web: World) -> None:
         assert owner(web).post("/api/ask", {"question": question}).json()["inquiry"] is None
     both = "When was the furnace last serviced and what did it cost?"
     assert owner(web).post("/api/ask", {"question": both}).json()["inquiry"] is None
-    for one in ASKED:  # each of those that are scored
+    for one in EVERY:  # each of those that are scored
         heard = owner(web).post("/api/ask", {"question": one.question}).json()
         assert heard["inquiry"] is not None, one.question
     late = owner(web).post("/api/ask", {"question": "What will the late work cost?"}).json()
     assert late["inquiry"] is not None
+
+
+# --- general knowledge ---
+
+
+NOT_THERE = calls(("cannot_answer", '{"missing": "It is not in the log."}'))
+
+
+def explain(short: str, *points: tuple[bool, str], missing: bool = False, **ids: Any) -> Any:
+    said = [{"in_the_log": old, "says": says} for old, says in points]
+    args = {"asks_what_is_missing": missing, "points": said, "short": short, **ids}
+    return calls(("explain", json.dumps(args)))
+
+
+FORGOT = "What are we forgetting to maintain here?"
+
+
+def test_an_open_question_is_answered_in_two_parts(web: World, home: Home) -> None:
+    before = home.log()
+    script = explain(
+        "Rust at the valve is a sign to act.",
+        (False, "Once a year, look at the anode rod, which rusts before the tank (J4)."),
+        (False, "A tank lasts about 10 years."),
+        jobs=["J4", "J99"],
+        facts=["F2", "F77"],
+    )
+    found = ask(web, "Why would a tank rust, and what helps?", NOT_THERE, script)["found"]
+    assert found["tried"] and found["tried"] != found["run_id"]  # the look in the log
+    assert found["by_agent"] and found["headline"] == "Rust at the valve is a sign to act."
+    assert found["general"] == [
+        "Once a year, look at the anode rod, which rusts before the tank"
+        " (Water heater: Check and flush the tank).",
+        "A tank lasts about 10 years.",
+    ]
+    # What is about this house is written by code, and an id that is not there is passed over.
+    job, notes = found["causes"]
+    assert job["said"].startswith("Water heater") and job["value"] == "due in 15 days"
+    assert "rust" in notes["rows"][1] and found["left"]["said"] == "The rest is general knowledge"
+    assert home.log() == before
+
+
+def test_what_only_the_records_can_say_is_left_out_and_counted(web: World) -> None:
+    script = explain(
+        "It will cost $9,999.",
+        (False, "You paid ninety for it."),
+        (False, "Your furnace was serviced in 1999."),
+        (False, "Call 555-123-4567 first."),
+        (False, "Change the filter every fall."),
+    )
+    shown = ask(web, FORGOT, NOT_THERE, script)
+    found = shown["found"]
+    assert found["general"] == ["Change the filter every fall."]
+    assert found["headline"] == IN_GENERAL and found["missing"].startswith("3 points were left out")
+    assert not any(one in str(shown) for one in ("9,999", "ninety", "1999", "555"))
+    assert found["left"]["said"] == "Nothing in the house log was used" and not found["causes"]
+
+
+def test_nothing_that_can_be_shown_is_no_answer(web: World) -> None:
+    lies = explain("Pay it.", (False, "It costs $9,999."))
+    found = ask(web, FORGOT, NOT_THERE, *[lies] * 8)["found"]
+    assert found["headline"] == "The model could not answer this" and not found["general"]
+    assert "9,999" not in str(found)
+
+
+def test_what_is_missing_from_the_log_is_not_what_it_has(web: World) -> None:
+    script = explain(
+        "Look at the chimney.",
+        (True, "Test the smoke alarms every month."),
+        (False, "Have the chimney inspected every fall."),
+        missing=True,
+        jobs=["J1"],
+    )
+    found = ask(web, FORGOT, NOT_THERE, script)["found"]
+    assert found["general"] == ["Have the chimney inspected every fall."] and not found["causes"]
+
+
+def test_a_cost_is_added_up_and_never_explained(web: World) -> None:
+    """The explainer isn't asked: a rule can answer what the log's own agent could not."""
+    never = explain("Houses need money.", (False, "Set some aside."))
+    found = ask(web, YEAR, NOT_THERE, never)["found"]
+    assert found["headline"].startswith("Work in 2027 will come to") and not found["general"]
+
+
+def test_an_answer_about_houses_in_general_goes_to_the_explainer(web: World) -> None:
+    """Gemma answered "What do people forget?" with what is late here, until it had to say which."""
+    late = calls(("answer", '{"about": "houses in general", "jobs": ["J1"], "why": "It is late."}'))
+    script = explain("The chimney.", (False, "Have the chimney swept."))
+    found = ask(web, "What do people forget to maintain?", late, script)["found"]
+    assert found["general"] == ["Have the chimney swept."] and "is late" not in str(found)
+
+
+def test_the_explainer_has_no_tool_that_reads_costs_or_writes(home: Home) -> None:
+    pack = build_pack(home.settings, today)
+    [explainer] = [one for one in pack.agents if one.name == "house_explainer"]
+    assert explainer.tools == {"explain", "cannot_answer"}
+
+
+def test_the_terminal_keeps_the_two_apart(home: Home) -> None:
+    home.load()
+    study = Study(home.look().house)
+    study.explain("Why?", "It rusts.", ["Tanks rust."], ["J4"], [])
+    said = advised(Advice(study, UUID(int=0), True))
+    general, log = said.index(f"{GENERAL}. {NOT_CHECKED}"), said.index("From the house log:")
+    assert general < said.index("  - Tanks rust.") < log
+    assert log < said.index("Water heater: Check and flush the tank")
+
+
+def test_a_repair_that_costs_nothing_says_so() -> None:
+    assert Repair(1, "Hall", "Stain", estimate=Decimal("0.00")).priced() == "no cost"
+    assert Repair(1, "Hall", "Stain").priced() == "no estimate"
+    assert Repair(1, "Hall", "Stain", estimate=Decimal("5")).priced() == "about $5.00"
 
 
 # --- the score ---
@@ -419,7 +578,7 @@ def test_a_question_that_is_a_list_stays_with_the_rules(web: World) -> None:
 def test_the_rule_scores_what_the_docs_say(home: Home, packs: list[PackDb]) -> None:
     run = EvalRun(home.settings, packs, home.root, None)
     assert [score.result for score in measure_questions(run)] == [
-        *("4 of 4", "0 of 6", "0 of 5", "3 of 3", "0 of 4")
+        *("4 of 4", "0 of 6", "0 of 5", "3 of 3", "0 of 4", "0 of 10", "0 of 10")
     ]
 
 
@@ -427,14 +586,17 @@ def test_an_agent_that_is_right_or_wrong_is_scored_so(home: Home, packs: list[Pa
     """Always the same answer, which is right for two of the questions."""
     script = [
         calls(("add_up_costs", '{"period": "next year"}')),
-        calls(("answer", '{"facts": ["F5"], "why": "It adds up the work."}')),
+        calls(
+            ("answer", '{"about": "this house", "facts": ["F5"], "why": "It adds up the work."}')
+        ),
     ]
-    run = EvalRun(home.settings, packs, home.root, FakeProvider(*script * len(ASKED)))
+    run = EvalRun(home.settings, packs, home.root, FakeProvider(*script * len(EVERY)))
     scores = {score.measures: score.result for score in measure_questions(run)}
     assert scores["agent: right answers to questions that a rule can read"] == "1 of 4"
     assert scores["agent: right answers to questions that a rule can't read"] == "1 of 6"
     assert scores["agent: right answers to questions that need weighing"] == "0 of 5"
     assert scores["agent: right answers to questions that the log can't answer"] == "0 of 3"
+    assert scores["agent: right answers to questions that need general knowledge"] == "0 of 10"
     home.load()
     assert not answered(
         ASKED[0], by_rule("Why?", Study(home.look().house), home.caller(), home.root)

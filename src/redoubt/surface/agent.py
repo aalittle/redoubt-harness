@@ -49,7 +49,7 @@ class Found:
     by_agent: bool
     basis: str = ""  # how the amounts were worked out
     note: str = ""  # why the agent didn't choose, when it didn't
-    tried: UUID | None = None  # the agent's own run, when it did not finish
+    tried: UUID | None = None  # the run before this one, which had no answer
     rest: Sequence[Cause] = ()  # what `left` is made of. Their sizes add up to it
     summary: str = ""  # the figure that the causes explain, in a sentence
     covers: Sequence[str] = ()  # the periods it is about, by the pack's own names for them

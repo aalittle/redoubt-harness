@@ -566,7 +566,7 @@ def _advised(advice: Advice, note: str = "", tried: Advice | None = None) -> Fou
         advice.by_agent,
         "Code looked up every fact and added up every amount, from the house log.",
         note,
-        tried=None if tried is None else tried.run_id,
+        tried=advice.before if tried is None else tried.run_id,
         general=study.general.points,
         missing=study.general.missing,
     )

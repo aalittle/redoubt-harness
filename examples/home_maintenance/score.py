@@ -403,6 +403,61 @@ IN_GENERAL_ASKED: Sequence[Asked] = (
         least=3,
     ),
 )  # fmt: skip
+# Written after the first score of those above, before the instructions were changed because of it.
+IN_GENERAL_NEW: Sequence[Asked] = (
+    Asked(
+        "How often should a chimney be swept?",
+        names=("year|annual|season", "creosote|soot|fire|inspect|professional"),
+    ),
+    Asked(
+        "What are the signs that a roof needs replacing?",
+        names=("shingle|tile", "granule", "leak|stain|water", "curl|crack|missing|buckl",
+            "age|years", "sag", "daylight|attic"),
+        least=3,
+    ),
+    Asked(
+        "Why would a front door stick in summer?",
+        names=("humid|moist", "swell|expan", "hinge|sag", "frame|settl"),
+    ),
+    Asked(
+        "How do I stop the pipes from freezing?",
+        names=("insulat|sleeve|wrap", "drip|trickle", "heat|thermostat|warm", "drain|shut",
+            "hose|seal|draft"),
+    ),
+    Asked(
+        "What tools should every homeowner have?",
+        names=("screwdriver", "hammer", "wrench|plier", "drill", "tape measure|level",
+            "ladder|flashlight|knife|saw"),
+        least=3,
+    ),
+    Asked(
+        "What is missing from our safety checks?",
+        names=("carbon monoxide", "extinguisher", "gfci|outlet|electric|wiring|breaker",
+            "escape|evacuat", "radon|gas", "shut"),
+    ),
+    Asked(
+        "Is it normal that a furnace smells when it first starts?",
+        names=("dust|burn", "gas|rotten|sulfur|leave", "electr|persist|professional|technician"),
+    ),
+    Asked(
+        "How do I look after the gutters in autumn?",
+        names=("leaves|debris|clean|clear", "downspout", "flush|hose|water", "ladder", "guard",
+            "leak|sag|seal|hanger|loose"),
+    ),
+    Asked(
+        "Which chores should I add that take ten minutes?",
+        names=("disposal|drain", "gfci|outlet|breaker", "fridge|refrigerat|coil",
+            "leak|sink|plumb|pipe", "hood|grease|exhaust|fan", "extinguisher|carbon monoxide",
+            "caulk|grout|seal", "window|screen"),
+    ),
+    Asked(
+        "What should I check before we leave the house empty for a while?",
+        names=("water|shut", "thermostat|heat", "lock|window|door", "unplug|appliance|electr",
+            "mail|neighbo", "refrigerat|fridge|trash|garbage"),
+        least=3,
+    ),
+)  # fmt: skip
+EVERY = (*ASKED, *IN_GENERAL_ASKED, *IN_GENERAL_NEW)
 WITH_REPAIRS: Sequence[DemoItem] = (
     *HOUSE,
     DemoItem("Fence", "", [], repairs=[DemoRepair("The paint is peeling", estimate=250)]),
@@ -421,6 +476,7 @@ KINDS_ASKED = (
     "the log can't answer",
     "are about open repairs",
     "need general knowledge",
+    "need general knowledge, and are new",
 )
 
 
@@ -451,7 +507,7 @@ def answered(asked: Asked, advice: Advice) -> bool:
 
 def _kind(asked: Asked) -> str:
     if asked.names:
-        return KINDS_ASKED[5]
+        return KINDS_ASKED[6 if asked in IN_GENERAL_NEW else 5]
     if asked.repairs:
         return KINDS_ASKED[4]
     if not asked.right:
@@ -473,7 +529,7 @@ def measure_questions(run: EvalRun) -> Sequence[Score]:
             def study(where: DbSettings = settings) -> Study:
                 return Study(House.read(lambda sql: as_read_role(where, sql), TODAY))
 
-            for one in (each for each in (*ASKED, *IN_GENERAL_ASKED) if each.repairs == repairs):
+            for one in (each for each in EVERY if each.repairs == repairs):
                 advice = by_rule(one.question, study(), caller, run.traces, eval_mode=True)
                 judged.setdefault("rule", []).append((one, advice))
                 if run.provider is not None:
