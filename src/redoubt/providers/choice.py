@@ -3,7 +3,7 @@ serves.
 
 The choice is a file beside the signing key. It holds the name of a model that Redoubt runs, or
 another model's name and a port. There is no address in it, so no choice can point Redoubt at
-another computer. See ADR 0108 and ADR 0144.
+another computer. See ADR 0108 and ADR 0153.
 """
 
 import argparse

@@ -64,7 +64,7 @@ def model_choices(here: Here, request: Request) -> dict[str, Any]:
 @routes.post("/api/models")
 def change_model(here: Here, body: ModelBody, request: Request) -> dict[str, Any]:
     """Saved on the press. It is a setting of this computer and no data of the household, so
-    there is no proposal: an owner, a trace, and the same call as the way back. See ADR 0144."""
+    there is no proposal: an owner, a trace, and the same call as the way back. See ADR 0153."""
     with here.database() as conn:
         member = here.owner_of(conn, request, "change the model")
     if here.models is None:

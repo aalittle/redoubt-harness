@@ -63,3 +63,19 @@ def test_every_decision_a_doc_names_is_here() -> None:
         if number not in here
     }
     assert named == set()
+
+
+def test_no_two_decisions_share_a_number() -> None:
+    numbers = [path.name[:4] for path in (ROOT / "docs" / "adr").glob("*.md")]
+    assert sorted({number for number in numbers if numbers.count(number) > 1}) == []
+
+
+def test_every_decision_that_a_decision_names_is_here_or_listed_as_left_out() -> None:
+    records = list((ROOT / "docs" / "adr").glob("*.md"))
+    here = {path.name[:4] for path in records}
+    named = set[str]()
+    for path in records:
+        for some in re.findall(r"\bADRs? (\d{4}(?:(?:, | and |, and )\d{4})*)", path.read_text()):
+            named |= set(re.findall(r"\d{4}", some))
+    listed = re.findall(r"^\| (\d{4}) \|", (ROOT / "docs" / "README.md").read_text(), re.MULTILINE)
+    assert sorted(named - here) == sorted(listed)

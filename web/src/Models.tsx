@@ -91,7 +91,7 @@ export function Models({
   );
 }
 
-/** The command that downloads it. The page doesn't: ADR 0144 says why. */
+/** The command that downloads it. The page doesn't: ADR 0153 says why. */
 function Get({ model }: { model: ModelShown }) {
   const { note, act } = useAction();
   const copy = () =>
