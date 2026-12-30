@@ -105,7 +105,7 @@ After that, nothing needs the network. Models are kept in `~/.redoubt/models/`. 
 
 [docs/evals.md](docs/evals.md) has every number. All of it is on made-up data:
 
-- **The agents of Redoubt Home have few scores.** With Gemma 4 E4B, the agent for open questions got 16 of 18 right, on questions that were also used to improve it. Without a model, a rule answers 4 of the 15 that the log can answer, and says it can't answer the others. The agent that decides what to fix first has no score yet. Without a model, a fixed order of checks finds the right job in 8 of 17 made-up houses.
+- **The agents of Redoubt Home have few scores.** With Gemma 4 E4B, the agent for open questions got 10 of 18 right on its first run. Then its instructions, a refusal message and the list of right answers were changed, and the same questions gave 16 of 18. It has not been tried on new questions. Without a model, a rule answers 4 of the 15 that the log can answer, and says it can't answer the others. The agent that decides what to fix first has no score yet. Without a model, a fixed order of checks finds the right job in 8 of 17 made-up houses.
 - **The sandbox, the database role and the approvals each have tests that attack them.**
 
 ## Status
