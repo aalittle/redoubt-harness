@@ -292,7 +292,12 @@ def first_by_rule(look: Look) -> Job | None:
     """An item noticed again and again, then the worst risk among late jobs, then the most late."""
     house = look.house
     again = {one.item for one in look.findings if one.check == "Noticed again" and one.counts}
-    ready = [one for one in house.waiting() if house.lateness(one) > 0 or one.item in again]
+    ready = [
+        one
+        for one in house.waiting()
+        # A note from before this job was last done is about the item's other work.
+        if house.lateness(one) > 0 or (one.item in again and house.noted(one))
+    ]
     return min(
         ready,
         key=lambda one: (one.item not in again, RISKS.index(one.risk), -house.lateness(one)),
