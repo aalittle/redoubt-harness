@@ -8,7 +8,7 @@ from fakes import EchoArgs, Ran, make_agent, make_pack, make_tools
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from redoubt.agents import AgentSpec, MemoryType, PackSpec, Registry, RegistryError, RoutingPolicy
-from redoubt.tools import Tool, ToolContractError, ToolResult
+from redoubt.tools import Tool, ToolResult
 
 
 def handler(_: Any, __: EchoArgs) -> ToolResult:
@@ -240,5 +240,5 @@ def test_spec_shows_the_fields_inside_a_list() -> None:
 
 
 def test_an_argument_that_holds_itself_is_refused() -> None:
-    with pytest.raises(ToolContractError, match="holds itself: Endless"):
-        replace(tool(), args_model=Endless).spec()
+    with pytest.raises(ValueError, match="holds itself: Endless"):
+        replace(tool(), args_model=Endless)
