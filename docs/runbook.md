@@ -82,7 +82,7 @@ uv run redoubt app list
 uv run redoubt app remove NAME
 ```
 
-`add` says what the app is and asks first. **An app has full access**: it can read, change and send your files and everything Redoubt keeps, so add one only if you trust whoever made it. Then it makes the app's tables. To update an app, add the newer file. Its data stays. Each app with screens has a page of its own, at `/apps/NAME/`. The link that `redoubt web` prints opens the first one by name.
+`add` says what the app is and asks first. **An app has full access**: it can read, change and send your files and everything Redoubt keeps, so add one only if you trust whoever made it. Then it makes the app's tables. To update an app, add the newer file. Its data stays. Each app with screens has a page of its own, at `/apps/NAME/`. The link that `redoubt web` prints opens the first one by name, and a bar along the top leads to the others.
 
 `remove` **deletes everything the app saved**, after a backup. Your household, its people and members' notes stay. To see the data again, put the backup in a new database, as above, with the app added to it: `REDOUBT_DATABASE=redoubt_restored uv run redoubt app add FILE` in place of `db setup`.
 

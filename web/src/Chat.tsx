@@ -61,6 +61,8 @@ export function Chat({
   owner,
   fix,
   fresh,
+  text,
+  onText: setText,
   page,
   about,
   onAbout,
@@ -74,6 +76,8 @@ export function Chat({
   owner: boolean;
   fix: string; // what to do when there is no model
   fresh: string; // changes when something elsewhere may have decided on a change
+  text: string; // what is typed, which stays when the app changes
+  onText: (to: string | ((now: string) => string)) => void;
   page: Subject | null; // the page that is open, if it can be asked about
   about: Subject | null; // what the next question is about
   onAbout: (about: Subject | null) => void;
@@ -83,7 +87,6 @@ export function Chat({
   onChanged: () => void;
 }) {
   const [shown, setShown] = useState<Shown | null>(null);
-  const [text, setText] = useState("");
   const [stopping, setStopping] = useState(false);
   const [listing, setListing] = useState(false); // the earlier chats stand here instead
   const [told, setTold] = useState(""); // for a screen reader

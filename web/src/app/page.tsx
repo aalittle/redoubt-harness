@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { get, post, setToken, type Opens, type Pack, type Run, type Session } from "../api";
 import type { Left } from "../Figures";
 import { useAdding } from "../adding";
@@ -11,7 +11,7 @@ import { Message } from "../messages";
 import { Nav, Tabs } from "../Nav";
 import { counted, useNeeds } from "../Needs";
 import { Button, List } from "../parts";
-import { address, belongs, keep, remark } from "../places";
+import { address, belongs, keep } from "../places";
 import { Promised, Proofs, Unkept, useKept } from "../Proof";
 import { useAction } from "../shared";
 import { Named } from "../SeeRows";
@@ -20,6 +20,7 @@ import type { Target, Wanted } from "../Ask";
 import { usePlace } from "../usePlace";
 import { Banner, useTrouble } from "../Banner";
 import { useBeside } from "../beside";
+import { Apps, useApps } from "../Apps";
 import { Chat } from "../Chat";
 import { AsksAbout, type Subject } from "../subject";
 import { FILES, LIMITS, lookAt, looksAt, REVIEW, spots, STEPS, TAUGHT, titleOf, viewOf, within, type View } from "../views";
@@ -33,7 +34,32 @@ const LOWERED = "An owner made you a viewer. You can look and ask, and a change 
 /** Addresses from before the letter, and the view that has it now. */
 const MOVED: Record<string, string> = { Ask: STEPS, Review: REVIEW, Memory: TAUGHT, Agent: LIMITS };
 
+/** What stays when the app changes: the bar with the apps, and what is typed in the chat. */
 export default function Page() {
+  const { apps, app, here, open } = useApps();
+  const [draft, setDraft] = useState({ of: "", text: "" });
+  const [under, setUnder] = useState(false);
+  return (
+    <>
+      <Apps apps={apps} here={here} under={under} onOpen={open} />
+      {app !== null && <InApp key={app} several={apps.length > 1} draft={draft} onDraft={setDraft} onUnder={setUnder} />}
+    </>
+  );
+}
+
+type Draft = { of: string; text: string }; // whose it is, so that nobody else finds it
+
+function InApp({
+  several,
+  draft,
+  onDraft,
+  onUnder,
+}: {
+  several: boolean; // the bar says which app this is
+  draft: Draft;
+  onDraft: Dispatch<SetStateAction<Draft>>;
+  onUnder: (under: boolean) => void;
+}) {
   const [session, setSession] = useState<Session | null>(null);
   const [pack, setPack] = useState<Pack | null>(null);
   const [place, go, turns, stay] = usePlace(); // null: nobody has chosen one yet
@@ -196,7 +222,7 @@ export default function Page() {
     const from = { screen: LETTER, part, pick: left.pick };
     const next = { screen: LETTER, part: to.screen, pick: to.pick };
     setTrip({ from: address(from), title: view.title, left, to: address(next), now: address(next) });
-    remark(from);
+    stay(from);
     go(next);
   };
   // The letter has a header of its own, so the button that was pressed is gone.
@@ -220,6 +246,10 @@ export default function Page() {
   };
   const chats = pack !== null && pack.chat && member !== null && !first;
   const lies = chats && chat.open && chat.over; // over the page, which is out of reach meanwhile
+  useEffect(() => {
+    onUnder(lies);
+    return () => onUnder(false);
+  }, [lies, onUnder]);
   const showChat = (open: boolean) => {
     chat.show(open);
     // The button that was pressed goes away, once this is drawn.
@@ -285,7 +315,7 @@ export default function Page() {
         Skip to the page
       </a>
       <header className="side" inert={lies}>
-        <h1>
+        <h1 className={several ? "heard" : undefined}>
           <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
             <path d="M3 24V10l11-7 11 7v14H3z" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
             <circle cx="14" cy="15" r="4" />
@@ -402,6 +432,8 @@ export default function Page() {
       {chats && member && (
         <Chat
           key={`${switches} ${member.id} ${member.role}`}
+          text={draft.of === member.id ? draft.text : ""}
+          onText={(to) => onDraft((was) => ({ of: member.id, text: typeof to === "string" ? to : to(was.of === member.id ? was.text : "") }))}
           page={page}
           about={about?.of === by ? about.is : null}
           onAbout={askAbout}

@@ -26,7 +26,7 @@ Status: accepted, Dec 31, 2026 (#112). Changes point 9 of [ADR 0146](0146-add-an
 
 ## Consequences
 
-- The page has no way to go from one app to the other yet, except its address.
+- The page has no way to go from one app to the other yet, except its address. ([ADR 0166](0166-a-bar-with-the-apps.md) adds one.)
 - There is one bookmark for each member of when they last looked (ADR 0035). Two apps that both show what changed still share it (#116).
 - The folder of files is one for all apps, and a file that was added to one is hidden in another (#120).
 - An app's code runs in the same process as the others and can reach all of it, as ADR 0146 says. This keeps apps apart for the person, and not from each other.

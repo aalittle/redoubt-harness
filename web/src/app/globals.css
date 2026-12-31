@@ -91,6 +91,7 @@
   --beside: 0px; /* what the places take of the window: here at the left */
   --under: 0px; /* and here at the bottom */
   --chat: 0px; /* and the chat at the right */
+  --top: 0px; /* and the apps, where they stay at the top */
   --moment-bars: 500ms;
   --moment-month-closes: 800ms;
 }
@@ -215,7 +216,7 @@ pre { margin: 0; padding: 16px 20px; border: 1px solid var(--line); border-radiu
 .mark-of > .guessed { border-bottom-style: dashed; }
 .mark-of > .quiet { margin-left: 4px; font-size: 13px; }
 .note.empty, [role="status"].note.empty { padding: 0; margin: 0; border: 0; background: none; }
-[role="status"].note:not(.empty) { position: sticky; top: 16px; z-index: 6; }
+[role="status"].note:not(.empty) { position: sticky; top: calc(var(--top) + 16px); z-index: 6; }
 [role="status"].note.low { min-height: 52px; margin: 0 16px 16px; }
 [role="status"].note.low:not(.empty) { top: auto; bottom: calc(var(--under) + 16px); }
 .saves { position: fixed; inset: auto calc(var(--chat) + 16px) calc(var(--under) + 16px) calc(var(--beside) + 16px); z-index: 6; max-width: 720px; margin: 0 auto; }
@@ -241,6 +242,19 @@ html:has(.saves > .note) [role="status"].note.low:not(.empty) { position: static
 .no-model p + p { margin-top: 4px; }
 .plain, main > .note:not(.empty) { margin: 24px clamp(16px, 4vw, 48px); }
 
+/* The apps, along the top, where there are several. */
+.apps { padding: 0 clamp(16px, 4vw, 48px); border-bottom: 1px solid var(--line); background: var(--ground); }
+.apps ul { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 0; padding: 0; list-style: none; }
+.apps a { display: flex; align-items: center; min-height: 47px; border-bottom: 3px solid transparent; color: var(--quiet); text-decoration: none; }
+.apps a:hover { color: var(--ink); }
+.apps [aria-current] { border-bottom-color: var(--act); color: var(--ink); -webkit-text-stroke: 0.5px currentColor; }
+@media (min-width: 960px) {
+  :root:has(.apps) { --top: 48px; scroll-padding-top: calc(var(--top) + 16px); }
+  .apps { position: sticky; top: 0; z-index: 12; height: var(--top); padding: 0 24px; overflow-x: auto; }
+  .apps ul { flex-wrap: nowrap; white-space: nowrap; }
+  .apps a:focus-visible { outline-offset: -4px; }
+}
+
 /* The places: down the side, and on a narrow screen five along the bottom with the rest behind Menu. */
 .side ul { margin: 0; padding: 0; list-style: none; }
 .side a { color: inherit; text-decoration: none; }
@@ -253,7 +267,7 @@ html:has(.saves > .note) [role="status"].note.low:not(.empty) { position: static
 @media (min-width: 960px) {
   :root { --beside: 216px; }
   .desk { display: grid; grid-template-columns: var(--beside) minmax(0, 1fr); }
-  .side { position: sticky; top: 0; display: flex; flex-direction: column; height: 100vh; padding: 32px 12px 24px; overflow-y: auto; background: var(--side); color: var(--side-ink); }
+  .side { position: sticky; top: var(--top); display: flex; flex-direction: column; height: calc(100vh - var(--top)); padding: 32px 12px 24px; overflow-y: auto; background: var(--side); color: var(--side-ink); }
   .side h1 { margin: 0 0 24px; padding: 0 12px; font-size: 18px; } /* the name of the app, on one line */
   .side h1 circle { fill: var(--count); }
   .side a { display: flex; justify-content: space-between; align-items: center; min-height: 40px; margin-bottom: 2px; padding: 8px 12px; border-radius: 4px; }
@@ -343,7 +357,7 @@ html:has(.saves > .note) [role="status"].note.low:not(.empty) { position: static
 @media (min-width: 1280px) {
   :root:has(.talk:not([hidden])) { --chat: 400px; }
   .desk { grid-template-columns: var(--beside) minmax(0, 1fr) var(--chat); }
-  .talk { position: sticky; top: 0; height: 100vh; border-left: 1px solid var(--line); }
+  .talk { position: sticky; top: var(--top); height: calc(100vh - var(--top)); border-left: 1px solid var(--line); }
 }
 @media (min-width: 1280px) and (max-width: 1499px) { /* the page has one column less */
   :root:has(.talk:not([hidden])) :is(.read-as, .went-in, .asking, .kinds, .beside-adding, .pair) { grid-template-columns: minmax(0, 1fr); }
@@ -667,7 +681,7 @@ h4 { margin: 0; }
 .link.amount { justify-self: end; min-height: 32px; font-variant-numeric: tabular-nums; }
 .behind > * + * { margin-top: 16px; }
 .behind .scroll { max-height: 420px; overflow-y: auto; contain: inline-size; } /* a wide table scrolls in it, and never widens the page */
-.behind thead th { position: sticky; top: 0; background: var(--ground); }
+.behind thead th { position: sticky; top: var(--top); background: var(--ground); }
 .behind th, .behind td { vertical-align: middle; white-space: nowrap; }
 .behind td.long { min-width: 160px; white-space: normal; }
 .behind summary { cursor: pointer; font-weight: 600; }

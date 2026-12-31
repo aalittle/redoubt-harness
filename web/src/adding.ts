@@ -51,6 +51,13 @@ export function useAdding(who: string | null, ready: boolean, onIn: () => void) 
   const [busy, setBusy] = useState(false);
   const turn = useRef(0); // the last thing that was asked for. What came of an earlier one is dropped
   const last = useRef(0); // the last one that was sent
+  const gone = useRef(false); // the page is not this app's any more
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+    };
+  }, []);
   const sending = useRef(false); // its own reply will say how it went
   const whose = useRef(who);
   const told = useRef(onIn);
@@ -92,6 +99,7 @@ export function useAdding(who: string | null, ready: boolean, onIn: () => void) 
     });
     try {
       const whole = file instanceof File ? { data: await read(file) } : { folder: file.id };
+      if (gone.current) return; // to another app, which would get the file
       const body = { values: answers, ...whole, seal: question?.preview?.seal ?? "", sure, name: file.name.slice(-255), on };
       const reply = await post<{ added: FileAdded | null; question: FileQuestion | null }>("/api/import", body, sure);
       if (mine !== turn.current) return;
