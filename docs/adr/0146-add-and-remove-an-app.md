@@ -16,7 +16,7 @@ To add an app, a person needed `uv` and to know which environment Redoubt runs i
 6. **The database has a record of its apps**, in `installed_app`: the pack's name, its read role and its read schema. The migration runner writes it, and `redoubt_app` can't read it. With it, the audit can say "the app X has data here, and is not installed" and give the two ways on. Redoubt still doesn't start in that state, because nothing can show or check what those tables hold.
 7. **Removing deletes the app's data, after a backup.** Nobody can write to the tables from before the backup until the end, so no row is lost in between. Its two schemas, its migrations' history and its roles go, in one transaction. So does what the harness wrote down about it: its imports, its proposals and approvals, and the lines of the write log about its tables. Members' notes, runs, budgets and traces stay.
 8. **`redoubt app` never loads an installed app's code to show its commands.** An app that can't start stops every other command, and must still be possible to replace or remove.
-9. **One app with screens.** A second is refused by name, before the database changes. An app without screens can stand beside it.
+9. (Changed by [ADR 0171](0171-several-apps-in-one-window.md): Redoubt shows every app.) **One app with screens.** A second is refused by name, before the database changes. An app without screens can stand beside it.
 
 ## Why the write log's lines go
 

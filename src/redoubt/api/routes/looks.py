@@ -16,7 +16,7 @@ from redoubt.injection import strip_controls_value
 from redoubt.surface import Inquirer, LookedAt, SurfaceError, Told, found_json, told_json
 
 MAX_FOLLOWS = 20  # questions about one of them
-MAX_LOOKS = 20  # answers of the agent that are kept, for all members together
+MAX_LOOKS = 20  # answers of the agent that are kept, for all members and apps together
 
 routes = APIRouter()
 
@@ -37,7 +37,7 @@ def looked(here: Here, pick: str, request: Request) -> dict[str, Any]:
     inquirer, question = inquiry(here, pick)
     ways = inquirer.ways(pick)
     # In this order: a run that starts in between must not be taken for one that ended.
-    this = here.looks.get((member.id, pick))
+    this = here.looks.get((here.services.app, member.id, pick))
     follows = [] if this is None else [*this.follows]
     working = here.looking.now().state == "working"
     ended = this is None or this.found is not None or this.stopped or bool(this.problem)
@@ -124,11 +124,11 @@ def start_look(here: Here, body: LookBody, request: Request) -> dict[str, Any]:
 
 
 def begin(here: Server, member: UUID, pick: str, this: Looked) -> None:
-    here.looks.pop((member, pick), None)
+    here.looks.pop((here.services.app, member, pick), None)
     while len(here.looks) >= MAX_LOOKS:
         here.looks.pop(next(iter(here.looks)))  # the oldest
-    here.looks[member, pick] = this
-    here.chatting = None
+    here.looks[here.services.app, member, pick] = this
+    here.looking.chatting = None
 
 
 @routes.post("/api/look/follow")
@@ -146,7 +146,8 @@ def follow_look(here: Here, body: FollowBody, request: Request) -> dict[str, Any
             raise HTTPException(409, "that is the question answered above")
         here.log.sent_on(member, asked["pick"])
         return {"inquiry": asked}
-    pack, this = here.services.pack, here.looks.get((member.id, body.pick))
+    key_of = (here.services.app, member.id, body.pick)
+    pack, this = here.services.pack, here.looks.get(key_of)
     if pack is None or this is None or this.found is None:
         raise HTTPException(409, "that analysis is gone; look again, and then ask")
     if len(this.follows) >= MAX_FOLLOWS:
@@ -183,10 +184,10 @@ def follow_look(here: Here, body: FollowBody, request: Request) -> dict[str, Any
     def begin_follow() -> None:
         earlier.extend(one.told for one in this.follows if one.told is not None)
         this.follows.append(one)
-        if here.looks.get((member.id, body.pick)) is this:  # a new look may have come in between
-            here.looks.pop((member.id, body.pick))
-            here.looks[member.id, body.pick] = this  # the last one is the one that can be stopped
-        here.chatting = None
+        if here.looks.get(key_of) is this:  # a new look may have come in between
+            here.looks.pop(key_of)
+            here.looks[key_of] = this  # the last one is the one that can be stopped
+        here.looking.chatting = None
 
     if not here.looking.start(work, begin_follow):
         raise HTTPException(409, "the agent is still busy with another question; try again soon")
@@ -197,9 +198,10 @@ def follow_look(here: Here, body: FollowBody, request: Request) -> dict[str, Any
 def stop_look(here: Here, body: LookBody, request: Request) -> dict[str, Any]:
     with here.database() as conn:
         member = here.member_of(conn, request)
+    this = (here.services.app, member.id, body.pick)
     # What runs now can also be somebody's chat, and then no look may stop it.
     if not here.looking.stop(
-        lambda: here.chatting is None and next(reversed(here.looks), None) == (member.id, body.pick)
+        lambda: here.looking.chatting is None and next(reversed(here.looks), None) == this
     ):
         raise HTTPException(403, "only the person who asked may stop it")
     return {"stopping": True}

@@ -5,7 +5,7 @@ the saved test results are the harness's own. See ADR 0030.
 """
 
 import json
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -33,10 +33,13 @@ class _Saved(BaseModel):
     scores: list[_Score]
 
 
-def latest_tests(folder: Path | None, suite: str | None = None) -> dict[str, Any]:
+def latest_tests(
+    folder: Path | None, suite: str | None = None, suites: Collection[str] | None = None
+) -> dict[str, Any]:
     """The newest result that `redoubt evals` saved here, by the time inside it. A file that can't
     be read is counted, so that an older result is not taken for the newest without a word. With
-    `suite`, the newest one in which a model took that suite, and only its scores."""
+    `suite`, the newest one in which a model took that suite, and only its scores. With `suites`,
+    those of one app, the newest one that has any of them, and only theirs."""
     newest: _Saved | None = None
     unread = 0
     files: Sequence[Path] = ()
@@ -55,6 +58,10 @@ def latest_tests(folder: Path | None, suite: str | None = None) -> dict[str, Any
         if suite is not None:
             saved.scores = [score for score in saved.scores if score.suite == suite]
             if saved.model is None or not saved.scores:
+                continue
+        if suites is not None:
+            saved.scores = [score for score in saved.scores if score.suite in suites]
+            if not saved.scores:
                 continue
         if newest is None or saved.started > newest.started:
             newest = saved
@@ -104,6 +111,7 @@ def agent_json(
     tests: Path | None,
     inquirer: Inquirer | None = None,
     model: str = "",
+    suites: Collection[str] | None = None,
 ) -> dict[str, Any]:
     return {
         "inquirer": None
@@ -125,5 +133,5 @@ def agent_json(
                 *record.limits,
             ]
         ],
-        "tests": latest_tests(tests),
+        "tests": latest_tests(tests, suites=suites),
     }

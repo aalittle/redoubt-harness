@@ -8,7 +8,7 @@ import psycopg
 
 from redoubt.agents import RegistryError
 from redoubt.approvals import ProposalError
-from redoubt.ask import choose_agent, one_line, trace_dir
+from redoubt.ask import build_packs, one_line, trace_dir
 from redoubt.db.command import command_connection
 from redoubt.db.packs import discover_packs
 from redoubt.db.settings import SettingsError, load_settings
@@ -16,7 +16,6 @@ from redoubt.members import MemberError, find_member
 from redoubt.memory import (
     Entry,
     MemberMemory,
-    MemorySetup,
     MemoryUnavailable,
     erase_expired,
     memory_setup,
@@ -66,8 +65,7 @@ def run_memory(args: argparse.Namespace) -> int:
     try:
         erase_expired(load_settings(), root)
         # With no app installed, notes can still be read and erased.
-        packs = discover_packs()
-        setup = memory_setup(choose_agent(packs, None)[1]) if packs else MemorySetup()
+        setup = memory_setup(*build_packs(discover_packs())[1])
         with command_connection("memory", root) as conn:
             memory = MemberMemory(conn, find_member(conn, args.member).id, root)
             if args.action == "list":

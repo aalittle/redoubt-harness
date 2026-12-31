@@ -8,7 +8,7 @@ terminal said who asked.
 
 import os
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -69,6 +69,7 @@ def _summary(events: Sequence[TraceEvent]) -> dict[str, Any]:
         "id": str(start.run_id),
         "at": start.ts.isoformat(),
         "agent": start.agent,
+        "app": start.pack,
         "surface": start.surface,
         "input": start.user_input,
         "stop_reason": stop,
@@ -96,7 +97,10 @@ def one_run(root: Path, member: Member, run_id: UUID) -> dict[str, Any] | None:
     return cast(dict[str, Any], strip_controls_value(_summary(events)))
 
 
-def list_runs(root: Path, member: Member) -> list[dict[str, Any]]:
+def list_runs(
+    root: Path, member: Member, elsewhere: Callable[[str], bool] = lambda _: False
+) -> list[dict[str, Any]]:
+    """`elsewhere`: whether another app beside this one has that name, and so the run."""
     found: list[tuple[datetime, dict[str, Any]]] = []
     counts: Counter[str] = Counter()
     for path in _newest(root):
@@ -105,7 +109,7 @@ def list_runs(root: Path, member: Member) -> list[dict[str, Any]]:
         start = read_start(path)
         if start is None or start.kind == "screen" or counts[start.kind] == LISTED:
             continue
-        if not may_see(start, member) or not (events := _read(path)):
+        if elsewhere(start.pack) or not may_see(start, member) or not (events := _read(path)):
             continue
         counts[start.kind] += 1
         found.append((start.ts, _summary(events)))
