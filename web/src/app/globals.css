@@ -854,6 +854,7 @@ button.grid-name:hover:not([aria-disabled]) { background: none; text-decoration:
 .grid-said ul { margin: 0; padding: 0; list-style: none; }
 .grid-said li { padding: 4px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .grid-opened .row { margin: 20px 0 0; }
+.grid-remove { margin-left: auto; }
 .grid-later .link { min-height: 32px; font-weight: 600; }
 /* On a narrow screen each row is a card, with room for a finger. */
 .figures .grid-rows section > ul.grid-cards { margin: 0; padding: 0; list-style: none; }

@@ -38,6 +38,7 @@ Each waits in **To do** until you approve it. After that, **Find out** counts it
 - **Priority** is yours to set: Immediate, Soon or Minor. Each group says what belongs in it. What has none yet stands first, with a button for each. No model sets it, and the agents don't see it yet.
 - **Do by, Estimate and Who does it** are changed in the row. Press the name for the rest, such as what is wrong. **What the columns mean** explains each column.
 - **Drag a row** by its grip to move it, or use the arrow keys.
+- **Remove it**, in an opened repair, is for a mistake or for work that you decide against. It isn't counted as done.
 - **Done** takes a repair off the list, and gives other work its next day. The **Done** tab has the days and the costs.
 
 Each change is saved at once, with **Undo**. A house that you loaded before this was added keeps all it has, and nothing in it has a priority until you set one.

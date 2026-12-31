@@ -10,6 +10,7 @@ from home_maintenance.deciding import (
     NOBODY,
     PLACED,
     PRIORITIES,
+    REMOVED,
     REOPENED,
     UNSET,
     WHO,
@@ -225,6 +226,8 @@ def _to_do(work: Sequence[Job | Repair], house: House) -> Grid:
         places=PLACED,
         ends=DoneForm.name,
         ends_label="Done",
+        removes=REMOVED,
+        removes_label="Remove it",
         adding=Adding("Add a repair", NewWorkForm.name, add_fields(), "Add the repair", ""),
     )
 
@@ -279,6 +282,7 @@ def _row(one: Job | Repair, house: House) -> GridRow:
             f"{by}{', which has passed' if passed else ''}"
             f" · {f'about {known}' if known else 'no estimate'}{by_whom}",
             REPAIR,
+            removable=True,
         )
     late = one.late(house.today)
     due = None if late is None else house.today - timedelta(days=late)

@@ -52,6 +52,7 @@ A `Grid` holds rows that a person puts in groups and in order, and edits where t
 - **What can't be saved stays where you typed it**, with the reason under it. Escape gives back what was there.
 - **Rows that wait for a choice come first.** One press puts a row in a group, and the keyboard goes to the next one.
 - **To move a row,** drag its grip, or press the up and down arrow keys on it. Arrow presses that follow each other are saved as one change. An opened row has buttons for the same.
+- **An opened row can have a button that takes it out for good** (`removes`), also with Undo.
 - **On a narrow screen each row is a card**, with the rest behind its name.
 - **Someone who may only look** sees the same rows as text. The server refuses their changes too.
 

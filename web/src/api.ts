@@ -204,6 +204,7 @@ export type GridRow = {
   said: [string, string][];
   line: string;
   kind: string;
+  removable: boolean;
   later: boolean;
 };
 export type GridGroup = { label: string; about: string; note: string; note_later: string; counted: [string, string]; waits: boolean };
@@ -222,6 +223,8 @@ export type Grid = {
   places: string;
   ends: string;
   ends_label: string;
+  removes: string;
+  removes_label: string;
   adding: { label: string; form: string; fields: Field[]; does: string; note: string } | null;
 };
 export type ScreenQuestion = {

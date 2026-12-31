@@ -253,11 +253,11 @@ function Rows({ grid, owner, known }: { grid: Grid; owner: boolean; known: RefOb
     flush();
     return save({ row, field, value }, grid.edits, { row, field, value });
   };
-  const end = (row: string) => {
+  const leave = (row: string, form: string) => {
     flush();
     setNote(null);
     setOpen(null);
-    void save({ row, gone: true }, grid.ends, { row }, false).catch(failed);
+    void save({ row, gone: true }, form, { row }, false).catch(failed);
   };
   const drag = useDrag(shown, (row, to) => move(row, to, `${row} grip`));
 
@@ -275,7 +275,8 @@ function Rows({ grid, owner, known }: { grid: Grid; owner: boolean; known: RefOb
       setOpen(open === row.id ? null : row.id);
     },
     onEdit: (field, value) => edit(row.id, field, value),
-    onEnd: () => end(row.id),
+    onEnd: () => leave(row.id, grid.ends),
+    onRemove: () => leave(row.id, grid.removes),
     onGroup: (group) => {
       const waits = grid.groups.find(({ label }) => label === row.group)?.waits;
       const next = waits ? nextOf(shown, row.id) : null;
@@ -419,6 +420,7 @@ type About = {
   onOpen: () => void;
   onEdit: (field: string, value: string) => Promise<void>;
   onEnd: () => void;
+  onRemove: () => void;
   onGroup: (group: string) => void;
   onStep: (by: 1 | -1, spot: string) => void;
   isLast: boolean;
@@ -671,7 +673,7 @@ function Cell({
 /** All there is about a row. The first fields, up to the one with room for more than a line, stand
  * beside the others. */
 function Opened({ narrow = false, ...about }: About & { narrow?: boolean }) {
-  const { row, grid, owner, onEdit, onOpen, onStep, onTop, isTop, isLast } = about;
+  const { row, grid, owner, onEdit, onOpen, onStep, onTop, isTop, isLast, onRemove } = about;
   const fields = (cells: GridCell[]) =>
     cells.map((cell) => (
       <Labeled key={cell.name} label={cell.label}>
@@ -722,6 +724,11 @@ function Opened({ narrow = false, ...about }: About & { narrow?: boolean }) {
       <div className="row">
         <Button className="small" onClick={onOpen}>Close</Button>
         {owner && <span className="quiet">Each change is saved when you leave the field.</span>}
+        {owner && grid.removes && row.removable && (
+          <Button className="link grid-remove" aria-label={`${grid.removes_label}: ${row.name}`} onClick={(event) => once(event) && onRemove()}>
+            {grid.removes_label}
+          </Button>
+        )}
       </div>
     </div>
   );

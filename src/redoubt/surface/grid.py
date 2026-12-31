@@ -41,6 +41,7 @@ class GridRow:
     said: Sequence[tuple[str, str]] = ()  # (heading, line) under those, which can't be changed
     line: str = ""  # the cells in one line, for a narrow screen
     kind: str = ""  # one of `Grid.kinds`
+    removable: bool = False  # opening it shows the grid's `removes`
     later: bool = False  # left out until the person asks for these
 
 
@@ -79,4 +80,6 @@ class Grid:
     places: str = ""
     ends: str = ""  # a press on a row that takes it off this list, and its words
     ends_label: str = ""
+    removes: str = ""  # a press in an opened row that takes it out for good, and its words
+    removes_label: str = ""
     adding: Adding | None = None
