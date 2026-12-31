@@ -83,6 +83,10 @@ def _lines(block: Shown) -> Iterator[str]:
         yield _said(block["state"])
         yield from (f"{one['label']}: {_said(one['about'])}" for one in block["items"])
     elif kind == "grid":
+        later = sum(1 for row in block["rows"] if row["later"])
+        if later:  # first, so that a long list can't push it out
+            words = block["later"][0 if later == 1 else 1]
+            yield f"{block['label']}: {later} {words.rstrip('.')}. They are not in these lines."
         yield from (
             f"{block['label']}, {row['group'] or 'one list'}: {row['name']}"
             + (f", {row['line']}" if row["line"] else "")
