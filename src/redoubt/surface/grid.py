@@ -41,8 +41,8 @@ class GridRow:
     said: Sequence[tuple[str, str]] = ()  # (heading, line) under those, which can't be changed
     line: str = ""  # the cells in one line, for a narrow screen
     kind: str = ""  # one of `Grid.kinds`
-    removable: bool = False  # opening it shows the grid's `removes`
     later: bool = False  # left out until the person asks for these
+    removable: bool = False  # opening it shows the grid's `removes`
 
 
 @dataclass(frozen=True)

@@ -670,3 +670,13 @@ def test_a_house_from_before_keeps_everything(fresh_settings: DbSettings, tmp_pa
             "select count(priority), count(who), count(do_by), count(rank) from repair"
         ).fetchone()
     assert said == (0, 0, 0, 0)
+
+
+def test_only_repairs_can_be_removed_and_only_work_that_is_not_due_soon_is_held_back(
+    owner: Browser,
+) -> None:
+    rows = grids(owner)[0]["rows"]
+    held = {row["name"] for row in rows if row["later"]}
+    assert held == {"Furnace: Have it serviced", "Dryer: Clean the vent"}
+    assert {row["id"][0] for row in rows if row["removable"]} == {"R"}
+    assert all(row["removable"] for row in rows if row["id"][0] == "R")

@@ -318,7 +318,7 @@ def _row(one: Job | Repair, house: House) -> GridRow:
         f"{when if due is None else f'{_short_day(due)}, {when}'}"
         f" · {'cost not known' if cost is None else f'{last} last time'}{by_whom}",
         JOB,
-        _later(one, house.today),
+        later=_later(one, house.today),
     )
 
 
