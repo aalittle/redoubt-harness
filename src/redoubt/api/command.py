@@ -171,10 +171,12 @@ def _serve(app: object, taken: socket.socket) -> bool:
     return server.started
 
 
-def _parts_of(packs: Sequence[PackDb]) -> tuple[Registry, PackSurface | None, MemorySetup]:
+def _parts_of(
+    packs: Sequence[PackDb],
+) -> tuple[Registry, PackSpec | None, MemorySetup]:
     """What the installed apps give the page: their proposals, the one with screens, and memory."""
     registry, memory = Registry(), MemorySetup()
-    surfaces: list[PackSurface] = []
+    offered: list[PackSpec] = []
     for pack in packs:
         if pack.build is not None:
             spec = pack.build()
@@ -182,10 +184,10 @@ def _parts_of(packs: Sequence[PackDb]) -> tuple[Registry, PackSurface | None, Me
             if spec.memory_types:
                 memory = memory_setup(spec)
             if spec.surface is not None:
-                surfaces.append(spec.surface)
-    if len(surfaces) > 1:
+                offered.append(spec)
+    if len(offered) > 1:
         raise RegistryError("the web UI shows one pack, and several offer screens")
-    return registry, surfaces[0] if surfaces else None, memory
+    return registry, offered[0] if offered else None, memory
 
 
 def _run(args: argparse.Namespace, taken: socket.socket) -> int:
@@ -200,7 +202,7 @@ def _run(args: argparse.Namespace, taken: socket.socket) -> int:
         require_sound_database("web", trace_dir(), packs)
         erase_expired(settings, trace_dir())
         registry, offered, memory = _parts_of(packs)
-        surface = PackSurface() if offered is None else offered
+        surface = (offered and offered.surface) or PackSurface()
         key = load_or_create_key()
         models = Models(read_choice())
     except (AuditError, SettingsError, RegistryError, psycopg.Error, ValueError, OSError) as error:
@@ -256,6 +258,8 @@ def _run(args: argparse.Namespace, taken: socket.socket) -> int:
             tests=results_dir(),
             local=models,
             pack=asked_for,
+            app="" if offered is None else offered.name,
+            purpose=None if offered is None else offered.purpose,
             no_app=no_app,
             folder=files_dir(),
         )

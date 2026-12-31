@@ -49,10 +49,17 @@ class Found:
     by_agent: bool
     basis: str = ""  # how the amounts were worked out
     note: str = ""  # why the agent didn't choose, when it didn't
-    tried: UUID | None = None  # the agent's own run, when it did not finish
+    tried: UUID | None = (
+        None  # the run before this one: it had no answer, or passed the question on
+    )
     rest: Sequence[Cause] = ()  # what `left` is made of. Their sizes add up to it
     summary: str = ""  # the figure that the causes explain, in a sentence
     covers: Sequence[str] = ()  # the periods it is about, by the pack's own names for them
+    # What the model knows in general, in its own words, from `general_knowledge`. The page keeps it
+    # apart from the records. With it, `headline` is the model's too.
+    general: Sequence[str] = ()
+    missing: str = ""  # what was left out of it
+    instead: str = ""  # a better question, when the app can't answer this one
 
 
 @dataclass(frozen=True)

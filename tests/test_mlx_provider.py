@@ -99,6 +99,26 @@ def test_renders_through_the_translator_and_parses_the_reply() -> None:
     assert (response.usage.tokens_in, response.usage.tokens_out) == (40, 2)
 
 
+def test_gemma_starts_with_a_call_where_only_a_call_is_any_use() -> None:
+    """On a Mac nothing holds it to one, and it often answered in words."""
+    backend = FakeBackend(['lookup{q:<|"|>x<|"|>}<tool_call|>'])
+
+    def factory(model_dir: Path) -> FakeBackend:
+        return backend
+
+    gemma = MlxProvider(Path("/unused"), model=GEMMA_4_E4B, backend_factory=factory)
+    response = gemma.chat(request(must_call=True))
+    assert backend.generate_calls[0]["prompt"] == "PROMPT<|tool_call>call:"
+    (call,) = response.message.tool_calls or []
+    assert (call.function.name, call.function.arguments) == ("lookup", '{"q": "x"}')
+    assert response.raw is not None and response.raw.startswith("<|tool_call>call:lookup")
+
+    backend.pieces = ["You spent 12."]
+    for free in (request(), request(must_call=True, tools=[])):
+        said = gemma.chat(free).message
+        assert backend.generate_calls[-1]["prompt"] == "PROMPT" and said.tool_calls is None
+
+
 def test_each_call_gets_fresh_call_ids() -> None:
     provider = provider_with(FakeBackend([ACTION]))
     first = provider.chat(request()).message.tool_calls

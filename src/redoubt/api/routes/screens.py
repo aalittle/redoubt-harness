@@ -11,7 +11,7 @@ from redoubt.api.bodies import Body, Typed
 from redoubt.api.server import Here, Server
 from redoubt.ask import Caller
 from redoubt.injection import strip_controls_value
-from redoubt.screens import hear, open_rows, open_screen
+from redoubt.screens import hear, heard_json, open_rows, open_screen
 from redoubt.surface import Heard, Hears, Picks, Reads, Screen
 
 routes = APIRouter()
@@ -60,6 +60,10 @@ def typed(here: Here, name: str, body: Typed, request: Request) -> dict[str, Any
     asks = here.surface.asking is not None and name == here.surface.asking.name
     if not isinstance(found, Hears) or (body.ask and not asks):
         raise HTTPException(404, "nothing can be typed on this screen")
+    if body.ask and (told := here.on_purpose(body.text, caller)) is not None:
+        # `final`: nothing else may answer it. The page opens that run.
+        said = heard_json(Heard(None, declined=True, final=True), told.run_id)
+        return {**said, "inquiry": None}
     inquiry = here.inquiry_in(body.text)
     agent = inquiry["pick"] if body.ask and inquiry is not None else None
     reply = hear(

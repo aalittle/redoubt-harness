@@ -14,6 +14,7 @@ from typing import Any, Literal, get_args
 from redoubt.approvals import ProposalKind
 from redoubt.people import KINDS
 from redoubt.providers.base import Route
+from redoubt.purpose import Purpose, check
 from redoubt.reading import Reader
 from redoubt.surface import PackSurface
 from redoubt.tools import Tool
@@ -75,6 +76,7 @@ class PackSpec:
     memory_types: Sequence[MemoryType] = ()
     agents: Sequence[AgentSpec] = ()
     supports_synthetic: bool = False  # may its agents use the API route at all?
+    purpose: Purpose | None = None  # what it answers and what it won't. None: it doesn't say
 
 
 class Registry:
@@ -113,6 +115,9 @@ class Registry:
             raise RegistryError(f"pack {pack.name} declares an agent name twice")
         for agent in pack.agents:
             self._check_agent(agent, pack, set(pack_tools), memory_types)
+
+        if pack.purpose is not None and (wrong := check(pack.purpose, pack)) is not None:
+            raise RegistryError(f"the purpose of pack {pack.name}: {wrong}")
 
         # Only store anything once every check has passed.
         self._packs[pack.name] = pack

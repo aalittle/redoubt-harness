@@ -109,7 +109,8 @@ def test_a_guess_is_told_apart_in_words_and_in_shape() -> None:
 
 
 def test_each_answer_says_whether_code_or_the_model_made_it() -> None:
-    assert '{agent ? "Chosen by the model" : "Added up by code"}' in MESSAGES
+    says = 'wrote ? "Written by the model" : agent ? "Chosen by the model" : "Added up by code"'
+    assert says in MESSAGES
     assert not re.search(r'className="by[" ]', "".join(VIEWS.values()))
 
 
@@ -126,3 +127,10 @@ def test_a_change_in_a_row_is_read_out_once() -> None:
     heard = r'<p role="status" className="heard">\s+\{said\.all\.at\(-1\)\?\.text\}'
     assert re.search(heard, sheet)
     assert "role=" not in MESSAGES.split("export function Said(")[1].split("\n}\n")[0]
+
+
+def test_general_knowledge_has_its_warning_wherever_an_answer_is_drawn() -> None:
+    drawn = VIEWS["Inquiry.tsx"].split("export function InGeneral(")[1].split("\n}\n")[0]
+    assert "nothing checked it" in drawn
+    for name in ("Inquiry.tsx", "Why.tsx"):
+        assert "<InGeneral found={found} />" in VIEWS[name], name
