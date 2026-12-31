@@ -73,7 +73,7 @@ A house that you loaded before this was added has no costs in it. They come in a
 | `cost_screen.py` | The Costs page: what was paid each month, and what it went to. |
 | `todo_screen.py` | Late work and coming work, as To do shows them. |
 | `costs.py` | What the work cost, and what the work ahead will come to. |
-| `adviser.py` | The three small agents for open questions, and the rule that answers without a model. |
+| `adviser.py` | The two agents for open questions, and the rule that answers without a model. |
 | `asking.py` | Questions such as "What is late?", read by rules. |
 | `score.py` | 31 made-up houses and 42 questions with a known answer, to measure the agents. |
 | `command.py` | `redoubt house load`, `house first` and `house ask`. |
