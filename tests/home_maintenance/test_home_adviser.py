@@ -575,7 +575,8 @@ def test_what_only_the_records_can_say_is_left_out_and_counted(web: World) -> No
     found = shown["found"]
     assert found["general"] == ["Change the filter every fall."]
     assert found["headline"] == IN_GENERAL and found["missing"].startswith("3 points were left out")
-    assert not any(one in str(shown) for one in ("9,999", "ninety", "1999", "555"))
+    # Whole phrases: the random id of a run, and the time, can hold "555" or "1999" by chance.
+    assert not any(one in str(shown) for one in ("9,999", "ninety", "in 1999", "555-123-4567"))
     assert found["left"]["said"] == "It names nothing from the house log" and not found["causes"]
 
 
