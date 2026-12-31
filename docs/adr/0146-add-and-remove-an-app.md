@@ -1,6 +1,6 @@
 # ADR 0146: One command adds an app, and one removes it
 
-Status: accepted, Dec 31, 2026 (#340). Adds to [ADR 0007](0007-packs-found-through-entry-points.md), [ADR 0144](0144-an-app-owns-only-its-own-tables.md) and [ADR 0145](0145-the-harness-and-each-app-are-packages.md).
+Status: accepted, Dec 31, 2026 (#340). [ADR 0170](0170-names-of-its-own.md) changes the consequence about passwords. Adds to [ADR 0007](0007-packs-found-through-entry-points.md), [ADR 0144](0144-an-app-owns-only-its-own-tables.md) and [ADR 0145](0145-the-harness-and-each-app-are-packages.md).
 
 ## Context
 
@@ -38,7 +38,7 @@ A fresh reviewer attacked the first version and found nine problems. The worst: 
 - **An app still has full access.** Asking is all that stands between a bad file and everything this person can read. The checks in 3 find mistakes. They don't make a bad app safe.
 - An app can't bring other packages. One that needs them has to carry them inside its own package. Redoubt compares names and not versions, and doesn't look at a package that an app asks for only under a condition.
 - An app installed with Python's own tools, as in this repository after `uv sync`, is listed but not touched. Remove it with those tools, and then `redoubt app remove` deletes its data.
-- Two apps can't read through one login. A second app needs a read role of its own, and its password in `.env`.
+- Two apps can't read through one login. A second app needs a read role of its own. Since ADR 0170 its password isn't in `.env` if the role is called `redoubt_read_` and the app's name.
 - With two apps, a proposal that never changed anything can't be told apart by app, so it stays when one is removed. It expires after a day.
 - The household and its people stay when the app goes.
 - To get a removed app's data back, restore the backup into a new database that has the app.

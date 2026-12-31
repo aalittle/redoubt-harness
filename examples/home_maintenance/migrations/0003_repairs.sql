@@ -1,4 +1,7 @@
 -- Work that is done once, such as a cracked window. A person may not know the day or the cost.
+--
+-- The read schema was `ask` before ADR 0170.
+-- replaces sha256 05729431ab5a87db270f7dd941c79f2ec09cf380dc58b2316dd23cf99706d2dd
 
 create table repair (
   id             serial primary key,
@@ -18,7 +21,7 @@ alter table reminder add column repair_id int references repair(id);
 alter table reminder add constraint reminder_is_for_one check (num_nonnulls(job_id, repair_id) = 1);
 alter table reminder add unique (repair_id, remind_on);
 
-create view ask.repairs with (security_barrier = true) as
+create view home.repairs with (security_barrier = true) as
   select r.id, i.name as item, r.name as repair, r.details, r.noticed_on,
          (r.estimate_cents / 100.0)::numeric(12,2) as estimate, r.fixed, r.fixed_on,
          (r.cost_cents / 100.0)::numeric(12,2) as cost,

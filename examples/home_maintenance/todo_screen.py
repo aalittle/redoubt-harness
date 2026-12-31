@@ -21,7 +21,7 @@ from redoubt.app.screens import (
 )
 
 Run = Callable[[str], ToolResult]
-HISTORY = "SELECT done_on, cost FROM ask.work WHERE job_id = {id} ORDER BY done_on DESC"
+HISTORY = "SELECT done_on, cost FROM home.work WHERE job_id = {id} ORDER BY done_on DESC"
 TIMES = "times-"  # before a job's id: the question of when it was done
 
 

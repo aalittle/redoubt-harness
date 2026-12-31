@@ -113,7 +113,7 @@ COLUMNS = {
     "said": ColumnName("Note"),
 }
 # The rows behind the work that is listed, without the ids that code needs.
-WORK_ROWS = "SELECT item, job, done_on, cost FROM ask.work ORDER BY done_on DESC"
+WORK_ROWS = "SELECT item, job, done_on, cost FROM home.work ORDER BY done_on DESC"
 LATELY = 6  # the newest times that work was done
 Run = Callable[[str], ToolResult]
 

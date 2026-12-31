@@ -551,7 +551,7 @@ def test_an_app_can_not_read_as_a_role_that_is_not_its_own(
     home: DbSettings, pack_app: Pack, capsys: pytest.CaptureFixture[str], role: str
 ) -> None:
     assert main(["app", "add", str(pack_app(role=role)), "--yes"]) == 1
-    assert "each pack needs its own read role" in capsys.readouterr().err
+    assert "each app needs its own" in capsys.readouterr().err
     server = replace(home, database="postgres")
     assert ask(server, "select rolsuper from pg_roles where rolname = 'postgres'") == [(True,)]
 
@@ -621,7 +621,7 @@ def test_nothing_can_be_saved_between_the_backup_and_the_removal(
                 tried.append(late)
         return made
 
-    monkeypatch.setattr("redoubt.app_command.save_backup", backup)
+    monkeypatch.setattr("redoubt.db.command.save_backup", backup)
     assert main(["app", "remove", "boat", "--yes"]) == 0
     assert len(tried) == 2
 

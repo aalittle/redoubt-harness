@@ -15,6 +15,8 @@ from psycopg.rows import TupleRow
 
 SUPERUSER = "postgres"
 PACK_OWNER_PREFIX = "redoubt_pack_"  # and the pack's name: the role that owns its tables
+READ_ROLE_PREFIX = "redoubt_read_"  # and the pack's name: what its read role should be called
+SETUP_LOCK = 7_230_001  # any constant. Whoever changes how a database is set up takes this lock
 CONNECT_SECONDS = 5  # a server that accepts and never answers would otherwise hang us for minutes
 PLACEHOLDER_PASSWORD = "change-me"  # the value in .env.example
 
@@ -33,7 +35,7 @@ class DbSettings:
     secrets: Mapping[str, str] = field(repr=False)
 
     def password_for(self, role: str) -> str:
-        if role.startswith(PACK_OWNER_PREFIX):
+        if role.startswith((PACK_OWNER_PREFIX, READ_ROLE_PREFIX)):
             # Worked out, so that installing an app needs no new line in .env. It can't be turned
             # back into the owner's password, and the app's own login never sees either.
             owner = self.password_for("redoubt_owner")

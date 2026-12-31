@@ -21,7 +21,7 @@ from psycopg.rows import TupleRow
 
 from redoubt.db.bootstrap import OWNER_ROLE
 from redoubt.db.packs import PackDb
-from redoubt.db.settings import DbSettings
+from redoubt.db.settings import SETUP_LOCK, DbSettings
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +33,7 @@ FILE_NAME = re.compile(r"^(\d{4})_[a-z0-9_]+\.sql$")
 REPLACES = re.compile(r"^-- replaces sha256 ([0-9a-f]{64})$", re.MULTILINE)
 # What a pack's table may point at. It lets a pack find out that an id exists, and nothing more.
 PACK_MAY_REFERENCE = ("household", "import_batch")
-LOCK_KEY = 7_230_001  # any constant; only other migration runners take this advisory lock
+LOCK_KEY = SETUP_LOCK  # an advisory lock
 PACK_LOCK_TIMEOUT = "10s"  # a pack's file waits this long for a lock, and then stops
 
 
@@ -171,12 +171,14 @@ def _record_app(conn: psycopg.Connection[TupleRow], pack: PackDb) -> None:
     row = conn.execute(
         "select read_role, read_schema from public.installed_app where name = %s", (pack.name,)
     ).fetchone()
-    if row != wanted:
+    if row is None:
         conn.execute(
-            "insert into public.installed_app (name, read_role, read_schema) values (%s, %s, %s)"
-            " on conflict (name) do update set read_role = excluded.read_role,"
-            " read_schema = excluded.read_schema",
+            "insert into public.installed_app (name, read_role, read_schema) values (%s, %s, %s)",
             (pack.name, *wanted),
+        )
+    elif row != wanted:  # writing the new names down would lose what there is to move
+        raise MigrationError(
+            f"{pack.name} reads through other names than this database has. Run `redoubt db setup`"
         )
 
 
