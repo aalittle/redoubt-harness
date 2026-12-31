@@ -1,6 +1,6 @@
 # ADR 0071: The page shows the model loading, then working
 
-Status: proposed (#251). Adds to ADR 0039 and ADR 0051.
+Status: accepted, Dec 31, 2026 (#251). Adds to ADR 0039 and ADR 0051.
 
 ## Context
 

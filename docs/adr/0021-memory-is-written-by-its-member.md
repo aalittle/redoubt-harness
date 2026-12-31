@@ -1,6 +1,6 @@
 # ADR 0021: A note is saved only by its member, and a separate agent suggests them
 
-Status: proposed (#112)
+Status: accepted, Dec 31, 2026 (#112).
 
 ## Context
 

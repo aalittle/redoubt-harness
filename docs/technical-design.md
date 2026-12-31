@@ -559,7 +559,9 @@ The code is `src/redoubt/providers/r7b_template.py`. It imports no MLX, so its u
 **Gemma 4 E4B** is the other model that Redoubt runs itself ([ADR 0153](adr/0153-a-person-picks-the-model.md)). `built_in.py` lists both, and `FORMS` in `mlx_local.py` says how each is written to and read. `gemma_template.py` does it for Gemma:
 
 - Its template takes the OpenAI form, with arguments as an object. `enable_thinking` is always passed as false, because mlx-lm turns thinking on for a model that can.
-- A call looks like `<|tool_call>call:lookup{q:<|"|>beans<|"|>}<tool_call|>`: bare keys, and strings between marks. That is not JSON, so there is a small reader for it. A reply is an optional thought, which is dropped, then text, then calls. Anything else is refused with the same reason codes as above, also a control token inside a string.
+- A call looks like `<|tool_call>call:lookup{q:<|"|>beans<|"|>}<tool_call|>`: bare keys, and strings between marks. That is not JSON, so there is a small reader for it. A reply is an optional thought, which is dropped, then text, then calls. Gemma can close a thought that it never opened, and what stands before that mark is dropped too. Anything else is refused with the same reason codes as above, also a control token inside a string.
+- Its template shows a `$ref` and not the part it points at. So `Tool.spec()` writes each part of a schema where it is used, for every model, and refuses an argument that holds itself.
+- When an agent finishes with a tool, words are no answer. The loop then sets `must_call`, and the provider writes `<|tool_call>call:` for Gemma, so that its reply starts as a call. Nothing else holds it to the form on a Mac, and the loop still checks what comes.
 - Its template passes over arguments with one of five names, such as `type`, so those are shown with `_` after them and changed back when read.
 - After a tool's result the turn is still the model's. When the loop then asks again because a reply could not be read, an empty answer closes that turn first.
 - Its text has no mark at the end, so a reply that stopped at the token limit is told by mlx-lm's `finish_reason`, and refused as `truncated`.
@@ -833,7 +835,7 @@ Memory types are declared by each pack. For example:
 
 ## 9. Trace schema
 
-ADR 0010 (proposed) changes this schema so it maps onto OpenTelemetry spans. This section describes the current schema and is updated when that change is implemented.
+ADR 0010 is proposed and not built. It would change this schema so that it maps onto OpenTelemetry spans. This section describes the current schema and is updated when that change is implemented.
 
 One JSONL file per run: `~/.redoubt/traces/YYYY-MM-DD/<run_id>.jsonl` (`REDOUBT_TRACE_DIR` overrides it). Outside the repo on purpose: a trace of a real question holds real data. One event per line. Written with a flush after every event, so a crash still leaves a useful trace. The CLI inspector and the React inspector both read this format and nothing else.
 
@@ -846,7 +848,7 @@ Common fields on every event:
 | type | Type-specific fields |
 |---|---|
 | `run_start` | `session_id`, `membership_id`, `role`, `surface`, `agent`, `pack`, `user_input`, `harness_version`, `eval_mode`, `kind` (question/job/screen), `corrects` (the run this one corrects, or null) |
-| `route` | `route` (rules/classifier/local/api), `provider`, `reason` |
+| `route` | `route` (rules/classifier/local/api), `provider`, `reason`. The steps page shows the reason when code answered, so it is written for a person. The two `degraded:local_...` codes get their words in `web/src/route.ts` |
 | `model_call` | `step`, `provider`, `tokens_in`, `tokens_out`, `latency_ms`, `temperature`, `seed`, `tool_plan`, `raw_output` (local only, truncated) |
 | `capability_check` | `tool`, `effect`, `jti`, `allowed`, `reason` |
 | `capability_token` | `action` (issued/withheld/renewed/revoked), `tool`, `effect`, `jti` (null when withheld). Never the token itself. |

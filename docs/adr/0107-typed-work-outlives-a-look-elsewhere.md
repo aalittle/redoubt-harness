@@ -1,6 +1,6 @@
 # ADR 0107: What was typed outlives a look at another view
 
-Status: proposed (#376). It replaces the end of point 6 of ADR 0081, which says that what was typed for a plan is gone after leaving the page. It covers the net worth form (ADR 0106) and the list of merges (ADR 0075) too. [ADR 0130](0130-both-plans-are-kept.md) replaces the last consequence: what was typed stays when someone else saves first.
+Status: replaced by [ADR 0151](0151-the-page-has-no-parts-for-one-subject.md) (#376): no screen needs it any more. It replaced the end of point 6 of ADR 0081, which says that what was typed for a plan is gone after leaving the page. It covered the net worth form (ADR 0106) and the list of merges (ADR 0075) too. [ADR 0130](0130-both-plans-are-kept.md) had replaced the last consequence.
 
 ## Context
 

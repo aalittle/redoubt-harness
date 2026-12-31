@@ -1,6 +1,6 @@
 # ADR 0151: The page has no parts made for one subject
 
-Status: proposed (#34). It replaces [ADR 0130](0130-both-plans-are-kept.md), and [ADR 0107](0107-typed-work-outlives-a-look-elsewhere.md). It follows the rule for versions in [ADR 0145](0145-the-harness-and-each-app-are-packages.md).
+Status: accepted, Dec 31, 2026 (#34). It replaces [ADR 0130](0130-both-plans-are-kept.md), and [ADR 0107](0107-typed-work-outlives-a-look-elsewhere.md). It follows the rule for versions in [ADR 0145](0145-the-harness-and-each-app-are-packages.md).
 
 ## Context
 

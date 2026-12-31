@@ -20,6 +20,7 @@ from home_maintenance.adviser import (
     by_rule,
     cost_asked,
 )
+from home_maintenance.agent import NONE_ON
 from home_maintenance.command import advised
 from home_maintenance.costs import PERIODS, UNPLANNED, Period, add_up, due_between
 from home_maintenance.house import House, Job, Repair
@@ -32,6 +33,7 @@ from web_world import World
 from redoubt.app import GENERAL, NOT_CHECKED
 from redoubt.db.packs import PackDb
 from redoubt.evals import EvalRun
+from redoubt.providers.base import NOT_DOWNLOADED
 from redoubt.tools import ToolError
 
 YEAR = "How expensive will the maintenance be next year?"
@@ -174,6 +176,60 @@ def ask(web: World, question: str, *script: Any, to: str = "records") -> dict[st
     pick = {"pick": reply["inquiry"]["pick"]}
     assert browser.post("/api/look", pick).status_code == 200
     return looked_at(browser, pick)
+
+
+def made_up_fact() -> Any:
+    return calls(("answer", '{"facts": ["F99"], "why": "So."}'))
+
+
+def traced(web: World, run: str) -> str:
+    """What the steps page gets of the step that chose what answers."""
+    [section] = owner(web).http.get(f"/api/runs/{run}").json()["sections"]
+    [route] = [one for one in section["events"] if one["type"] == "route"]
+    return route["reason"]
+
+
+@pytest.mark.parametrize("question", ["What matters most?", "What is worth a look this week?"])
+def test_the_trace_says_that_no_model_was_on(web: World, question: str) -> None:
+    assert traced(web, ask(web, question)["found"]["run_id"]) == NONE_ON
+
+
+@pytest.mark.parametrize(
+    ("script", "says"),
+    [
+        ([answer("Hm.")] * 2, "did not reply in the form it was asked for"),
+        ([answer(" ")], "reply was empty"),
+        ([made_up_fact(), made_up_fact()], "used a tool in a wrong way"),
+    ],
+)
+def test_the_answer_and_the_trace_say_how_the_agent_failed(
+    web: World, script: list[Any], says: str
+) -> None:
+    found = ask(web, "What matters most?", *script)["found"]
+    assert found["tried"] and says in found["note"]
+    assert says in traced(web, found["run_id"]) and found["tried"] in traced(web, found["run_id"])
+
+
+def told_while(web: World, question: str, why: str) -> dict[str, Any]:
+    """The answer when a model is set up and `why` is known to be wrong with it."""
+    browser = owner(web, FakeProvider(), why)
+    pick = {"pick": browser.post("/api/ask", {"question": question}).json()["inquiry"]["pick"]}
+    assert browser.post("/api/look", pick).status_code == 200
+    return looked_at(browser, pick)["found"]
+
+
+@pytest.mark.parametrize("question", ["What matters most?", "What is worth a look this week?"])
+def test_a_chosen_model_that_does_not_work_is_not_called_none(web: World, question: str) -> None:
+    why = "the program that runs mini does not answer on port 1234"
+    found = told_while(web, question, why)
+    assert why in found["note"] and "no model" not in found["note"]
+    assert why in traced(web, found["run_id"]) and not found["by_agent"]
+
+
+def test_a_model_that_was_never_downloaded_is_none(web: World) -> None:
+    found = told_while(web, "What matters most?", NOT_DOWNLOADED)
+    assert found["headline"].endswith("none is on")
+    assert traced(web, found["run_id"]) == NONE_ON
 
 
 def test_with_no_model_a_question_about_cost_is_answered_by_a_rule(web: World) -> None:

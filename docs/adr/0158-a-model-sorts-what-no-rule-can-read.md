@@ -1,6 +1,6 @@
 # ADR 0158: The harness lets a model say who gets a question that no rule can read
 
-Status: proposed (#60). Adds to [ADR 0157](0157-an-app-says-what-it-answers.md), and changes point 6 of [ADR 0156](0156-general-knowledge-beside-the-records.md): the sorter was Redoubt Home's, and is now the harness's.
+Status: accepted, Dec 31, 2026 (#60). Adds to [ADR 0157](0157-an-app-says-what-it-answers.md), and changes point 6 of [ADR 0156](0156-general-knowledge-beside-the-records.md): the sorter was Redoubt Home's, and is now the harness's.
 
 ## Context
 

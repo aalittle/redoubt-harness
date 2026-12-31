@@ -23,6 +23,7 @@ from uuid import uuid4
 
 from redoubt.messages import AssistantMessage, Message, ToolSpec
 from redoubt.providers.base import (
+    NOT_DOWNLOADED,
     ChatRequest,
     ChatResponse,
     ModelOutputError,
@@ -32,7 +33,7 @@ from redoubt.providers.base import (
 )
 from redoubt.providers.built_in import COMMAND_R7B, BuiltIn, ModelId
 from redoubt.providers.conversation import TranslationError
-from redoubt.providers.gemma_template import gemma_input, parse_gemma_output
+from redoubt.providers.gemma_template import CALL_OPENS, gemma_input, parse_gemma_output
 from redoubt.providers.r7b_template import TemplateInput, parse_model_output, v2_to_template
 
 
@@ -44,6 +45,7 @@ class Form:
     parse: Callable[[str, str], AssistantMessage]
     template: Mapping[str, Any]  # for its chat template
     marks_its_end: bool  # its parser sees by itself that a reply was cut off
+    opens_a_call: str = ""  # written for the model when only a call is any use
 
 
 FORMS: dict[ModelId, Form] = {
@@ -54,7 +56,12 @@ FORMS: dict[ModelId, Form] = {
     # Said outright, because mlx-lm turns thinking on for a model that can. It takes many times
     # longer and hardly scores better.
     "gemma-4-e4b": Form(
-        gemma_input, parse_gemma_output, {"enable_thinking": False}, marks_its_end=False
+        gemma_input,
+        parse_gemma_output,
+        {"enable_thinking": False},
+        marks_its_end=False,
+        # Without it, Gemma often answers in words where only a tool can finish.
+        opens_a_call=CALL_OPENS,
     ),
 }
 
@@ -170,11 +177,13 @@ class MlxProvider:
             # The conversation itself is malformed: a harness bug, not something the model did.
             raise ProviderError(f"cannot render the conversation: {error}") from None
 
+        begun = self._form.opens_a_call if request.must_call and request.tools else ""
         with self._lock:
             backend = self._load()
-            prompt = backend.render(template.messages, template.tools)
+            prompt = backend.render(template.messages, template.tools) + begun
             started = self._clock()
             raw, tokens_in, tokens_out, cut = self._generate(backend, prompt, request, started)
+            raw = begun + raw
             latency_ms = int((self._clock() - started) * 1000)
 
         # A fresh prefix per call, so call ids never repeat within a run. The model's own ids are
@@ -199,7 +208,7 @@ class MlxProvider:
         if self._backend is not None:
             return None
         if not (self._model_dir / "config.json").is_file():
-            return "it has not been downloaded"
+            return NOT_DOWNLOADED
         return self._failed
 
     def loaded(self) -> bool:

@@ -8,6 +8,7 @@ from pathlib import Path
 
 from home_maintenance.adviser import CANNOT, Advice, Study, advise, by_rule
 from home_maintenance.agent import (
+    NONE_ON,
     QUESTION,
     Answer,
     fixed_order,
@@ -356,7 +357,8 @@ class HouseInquirer:
         # A proposal is part of the agent's answer, and only an owner may propose.
         if provider is None or caller.role != "owner":
             why = NO_MODEL if provider is None else "Only an owner can have a reminder proposed."
-            return _found(fixed_order(look(False), conn, caller, trace_root), why)
+            traced = NONE_ON if provider is None else "only an owner can have a reminder proposed"
+            return _found(fixed_order(look(False), conn, caller, trace_root, why=traced), why)
         tried = with_agent(
             look(True), conn, caller, trace_root, pack, provider, master_key, stopped=stopped
         )
@@ -398,7 +400,7 @@ class HouseInquirer:
             if on.stopped():
                 return None
             why = f"The agent did not finish: {tried.unfinished}"
-        advice = by_rule(question, study(False), on.caller, on.root, instead_of=tried)
+        advice = by_rule(question, study(False), on.caller, on.root, instead_of=tried, why=NONE_ON)
         why = " ".join([*advice.notices, why])
         if not advice.study.ended:
             return _unweighed(advice, f"{why}.", tried)

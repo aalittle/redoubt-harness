@@ -1,6 +1,6 @@
 # ADR 0155: A second Claude reviews each pull request
 
-Status: proposed (#52).
+Status: accepted, Dec 31, 2026 (#52).
 
 ## Context
 

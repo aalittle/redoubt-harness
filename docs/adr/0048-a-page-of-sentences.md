@@ -1,6 +1,6 @@
 # ADR 0048: A pack can write a page of sentences, and every number in it opens
 
-Status: proposed (#196). ADR 0116 changes what a number opens, and ADR 0117 what stands on the page.
+Status: accepted, Dec 31, 2026 (#196). ADR 0116 changes what a number opens, and ADR 0117 what stands on the page. [ADR 0109](0109-one-look-marigold.md) replaces its look, and the screens that came with it (`enclosed`) are places of their own since [ADR 0111](0111-five-places.md).
 
 ## Context
 

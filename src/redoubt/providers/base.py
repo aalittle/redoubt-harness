@@ -39,6 +39,9 @@ class ChatRequest(BaseModel):
     seed: int | None = None
     max_tokens: int = 1024
     timeout_seconds: float | None = None  # how long the run has left; providers must honour it
+    # Only a call of a tool is any use, so a provider that can may have the reply start as one.
+    # The loop doesn't rely on it.
+    must_call: bool = False
 
 
 class Usage(BaseModel):
@@ -71,6 +74,23 @@ class ModelProvider(Protocol):
     def chat(self, request: ChatRequest) -> ChatResponse:
         """Return the model's reply, or raise ModelOutputError or ProviderError."""
         ...
+
+
+# Why there is no model at all, unlike one that is chosen and does not work.
+NOT_DOWNLOADED = "it has not been downloaded"
+
+
+class Unreachable:
+    """Stands in for a model that is known not to work, and fails at once with the reason. The run
+    then ends as it does for any model that fails, and its trace says how."""
+
+    def __init__(self, model: ModelProvider, why: str) -> None:
+        self.name: str = model.name
+        self.route: Route = model.route
+        self._why = why
+
+    def chat(self, request: ChatRequest) -> ChatResponse:
+        raise ProviderError(self._why)
 
 
 class LocalModel(ModelProvider, Protocol):

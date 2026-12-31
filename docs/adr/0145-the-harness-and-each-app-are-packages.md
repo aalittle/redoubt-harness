@@ -1,6 +1,6 @@
 # ADR 0145: The harness and each app are packages of their own
 
-Status: proposed (#339). Adds to [ADR 0007](0007-packs-found-through-entry-points.md) and [ADR 0100](0100-one-public-interface-for-apps.md).
+Status: accepted, Dec 31, 2026 (#339). Adds to [ADR 0007](0007-packs-found-through-entry-points.md) and [ADR 0100](0100-one-public-interface-for-apps.md). The finance app is in a repository of its own now, so two of the three packages are here.
 
 ## Context
 

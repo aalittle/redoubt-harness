@@ -345,6 +345,31 @@ def test_the_trace_names_the_model_that_answered(route: str, provider: str, says
     assert handled_by(chosen, *called) == says
 
 
+@pytest.mark.parametrize(
+    ("reason", "says"),
+    [
+        ("there is no model to ask", "Code only, no model: there is no model to ask"),
+        # An id is for `redoubt trace`. The page opens the other run with a press.
+        (
+            "the agent did not finish: its reply was empty"
+            " (its run is 1a2b3c4d-0000-4000-8000-9fe914d51337)",
+            "Code only, no model: the agent did not finish: its reply was empty",
+        ),
+        (
+            "the program on port 1234 does not offer a model named mini:8b-q4_K_M",
+            "Code only, no model: the program on port 1234 does not offer a model named"
+            " mini:8b-q4_K_M",
+        ),
+        ("degraded:local_budget_exhausted", "Code only, no model: the token budget is used up"),
+        ("degraded:local_failed", "Code only, no model: the model could not run"),
+        ("", "Code only, no model"),
+    ],
+)
+def test_the_trace_says_why_no_model_answered(reason: str, says: str) -> None:
+    code = {"type": "route", "route": "rules", "provider": "rules", "reason": reason}
+    assert handled_by(code) == says
+
+
 def test_the_trace_names_no_model_that_did_not_answer() -> None:
     chosen = {"type": "route", "route": "local", "provider": "server:mini"}
     then = {"type": "route", "route": "rules", "provider": "rules"}

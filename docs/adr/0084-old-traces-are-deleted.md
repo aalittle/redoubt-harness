@@ -1,6 +1,6 @@
 # ADR 0084: Traces are deleted after 30 days, once the person knows
 
-Status: proposed (#287)
+Status: accepted, Dec 31, 2026 (#287).
 
 ## Context
 

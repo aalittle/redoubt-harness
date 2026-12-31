@@ -1,6 +1,6 @@
 # ADR 0010: The trace maps onto OpenTelemetry spans, without the OpenTelemetry SDK
 
-Status: proposed, Nov 17, 2026
+Status: proposed, Nov 17, 2026. Not built: the trace has the format that [section 9 of the design](../technical-design.md#9-trace-schema) describes, with no spans.
 
 ## Context
 

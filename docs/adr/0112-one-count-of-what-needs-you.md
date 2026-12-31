@@ -1,6 +1,6 @@
 # ADR 0112: One number says what needs a person
 
-Status: proposed (#404). It changes one point of ADR 0090: purchases with no category are no longer one of the things on the list on Overview.
+Status: accepted, Dec 31, 2026 (#404). It changes one point of ADR 0090: purchases with no category are no longer one of the things on the list on Overview.
 
 ## Context
 

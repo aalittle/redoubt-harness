@@ -1,6 +1,6 @@
 # ADR 0108: Any model served on this computer can answer
 
-Status: proposed. Amends [ADR 0041](0041-measure-a-model-from-a-local-server.md), which allowed such a model only for measuring, and [ADR 0002](0002-single-local-model.md).
+Status: accepted, Dec 31, 2026. Amends [ADR 0041](0041-measure-a-model-from-a-local-server.md), which allowed such a model only for measuring, and [ADR 0002](0002-single-local-model.md).
 
 ## Context
 

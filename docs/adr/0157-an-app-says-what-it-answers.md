@@ -1,6 +1,6 @@
 # ADR 0157: An app says once what it answers, and what it won't
 
-Status: proposed (#59). Adds to [ADR 0005](0005-agents-over-domain-packs.md), [ADR 0152](0152-a-model-weighs-what-code-looked-up.md) and [ADR 0156](0156-general-knowledge-beside-the-records.md).
+Status: accepted, Dec 31, 2026 (#59). Adds to [ADR 0005](0005-agents-over-domain-packs.md), [ADR 0152](0152-a-model-weighs-what-code-looked-up.md) and [ADR 0156](0156-general-knowledge-beside-the-records.md). The interface is at version 8 since the last part of [ADR 0151](0151-the-page-has-no-parts-for-one-subject.md), and not for this.
 
 ## Context
 

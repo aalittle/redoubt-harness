@@ -88,7 +88,7 @@ def start_look(here: Here, body: LookBody, request: Request) -> dict[str, Any]:
     pack = here.services.pack
     if pack is None:
         raise HTTPException(409, "the agent can't be asked here")
-    provider = here.local_now() if here.services.no_model() is None else None
+    provider = here.to_look()
     this = Looked(datetime.now(UTC))
 
     def work(watch: Callable[[int, int], bool]) -> str:

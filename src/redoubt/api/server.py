@@ -20,7 +20,7 @@ from redoubt.approvals import Connection
 from redoubt.ask import Caller, OnPurpose, ask_purpose, identify
 from redoubt.db.bootstrap import APP_ROLE
 from redoubt.members import Member, list_members
-from redoubt.providers.base import ModelProvider
+from redoubt.providers.base import NOT_DOWNLOADED, ModelProvider, Unreachable
 from redoubt.providers.one_thread import Models
 from redoubt.sessions import SessionError
 from redoubt.signing import derive_key
@@ -58,6 +58,14 @@ class Server:
         if self.models is not None:
             return self.models.now()
         return cast(ModelProvider | None, self.services.local)
+
+    def to_look(self) -> ModelProvider | None:
+        """What an inquiry asks. None if there is no model. One that is chosen and does not work is
+        still passed on, and fails with the reason, so that the answer and the trace say it."""
+        model, why = self.local_now(), self.services.no_model()
+        if model is None or why == NOT_DOWNLOADED:
+            return None
+        return model if why is None else Unreachable(model, why)
 
     @contextmanager
     def database(self) -> Generator[Connection]:
