@@ -45,7 +45,7 @@ from redoubt.members import MemberError, find_member
 from redoubt.memory_command import add_memory_commands
 from redoubt.model_command import add_model_commands
 from redoubt.purpose import unkept
-from redoubt.reading import Reader
+from redoubt.reading import Reader, ReadingUnavailable
 from redoubt.retention import configure as configure_traces
 from redoubt.review import add_member_option, add_review_commands
 from redoubt.sessions import Connection, SessionError, end_sessions
@@ -220,7 +220,7 @@ def run_purpose_command(_: argparse.Namespace) -> int:
     try:
         built = build_packs(discover_packs())[1]
         wrong = {pack.name: unkept(pack) for pack in built}
-    except (RegistryError, SettingsError, ToolError, psycopg.Error) as error:
+    except (ReadingUnavailable, RegistryError, SettingsError, ToolError, psycopg.Error) as error:
         print(f"error: {one_line(str(error))}", file=sys.stderr)
         return 1
     for name, faults in wrong.items():

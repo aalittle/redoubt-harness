@@ -143,6 +143,17 @@ def test_a_purpose_that_is_not_kept_is_named(reader: Reader) -> None:
     assert "Limit: nobody answers 'What is lent?'" in said
 
 
+def test_records_that_cannot_be_read_are_an_error_and_no_crash(reader: Reader) -> None:
+    for step in steps()[:4]:
+        follow(reader, [one for one in step if isinstance(one, Write) or one.args[0] == "db"])
+    asking = reader.folder / "asking.py"
+    raises = (
+        "from redoubt.reading import ReadingUnavailable\n\n        raise ReadingUnavailable('x')"
+    )
+    asking.write_text(asking.read_text().replace('people["anyone"] = "anyone"', raises))
+    assert reader.run("purpose", code=1) == ""  # the error is said apart
+
+
 def test_the_guides_reader_cannot_be_talked_into_another_query(reader: Reader) -> None:
     """The guide is copied, so what it teaches about SQL has to be right."""
     asks = ("ask", "purpose")  # what is saved below is not there yet
