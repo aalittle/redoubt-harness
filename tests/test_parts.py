@@ -80,6 +80,13 @@ def test_a_list_has_a_name_of_its_own() -> None:
     assert "aria-label={name}" in PARTS
 
 
+def test_a_list_opens_on_the_current_choice_and_only_a_press_chooses() -> None:
+    assert "option.value === value" in PARTS
+    # Opening it moves the mark, and `choose` is called for a press, Enter or a space alone.
+    assert "setAt(open ? null : start);" in PARTS
+    assert PARTS.count("choose(") == 2 and "onClick={() => choose(index)}" in PARTS
+
+
 def test_a_page_has_one_main_button() -> None:
     """Those that can be on a page together, by what decides between them."""
     main = {name: source.count('"main"') for name, source in VIEWS.items() if '"main"' in source}
@@ -93,9 +100,5 @@ def test_a_page_has_one_main_button() -> None:
     for name, decides in apart.items():
         assert main[name] == 2 and decides in VIEWS[name], name
     assert 'action === "approve" && at === 0 ? "main"' in VIEWS["Review.tsx"]
-    # Check has it then, or what stands beside the list: a guess, or the ticked rows.
-    assert 'className={checking || yielding ? undefined : "main"}' in VIEWS["Typed.tsx"]
-    assert "yielding={gathers || (owner && opened?.aside?.pick != null)}" in VIEWS["Figures.tsx"]
-    assert "suggested !== null && (" in VIEWS["Opened.tsx"].split('"main"')[0]
-    for name in ("Banner.tsx", "Sentence.tsx", "Sheet.tsx", "Letter.tsx", "Figures.tsx"):
+    for name in ("Banner.tsx", "Letter.tsx", "Figures.tsx"):
         assert name not in main, name  # each stands on a page beside another view's

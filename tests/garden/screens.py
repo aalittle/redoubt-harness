@@ -6,20 +6,18 @@ from decimal import Decimal
 from redoubt.reading import Reading, ReadingField
 from redoubt.surface import (
     Answers,
-    Choice,
-    Difference,
-    Differences,
     Fact,
     Figure,
+    Filters,
     Listing,
     Option,
     Paragraph,
-    Point,
+    Past,
     Question,
-    QueueLink,
     Row,
     ScreenView,
-    Series,
+    Step,
+    Word,
 )
 from redoubt.tools import Table, ToolError, ToolResult
 
@@ -63,12 +61,13 @@ class GardenScreen:
             summary="The rain on Tuesday reached the others.",
             blocks=[
                 Figure("Water", "can't tell" if litres is None else f"{litres} L", "water"),
-                Series(
+                Past(
                     "By day",
                     [
-                        Point("Mon", Decimal("2.5"), "2.5 L"),
-                        Point("Tue", Decimal(1), "1 L", unfinished=True),
+                        Step("Monday", "Mon", Decimal("2.5"), "2.5 L", "3"),
+                        Step("Tuesday", "Tue", Decimal(1), "1 L", "1", unfinished=True),
                     ],
+                    "",
                     "water",
                 ),
                 Listing(
@@ -76,7 +75,6 @@ class GardenScreen:
                     [Row(str(bed), Decimal(str(n)), f"{n} plants") for bed, n in beds],
                     "plants",
                 ),
-                QueueLink("Name 3 seedlings"),
             ],
             limits=["Pots are not counted."],
         )
@@ -96,11 +94,11 @@ class BedScreen(GardenScreen):
         return [question("plants", "Plants in each bed")]
 
     def draw(self, answers: Answers) -> ScreenView:
-        items = [Difference("Beans", Decimal(7), "7 more", "bean", ["Sown twice."])]
+        beans = Row("Beans", Decimal(7), "7 more", question="bean", details=["Sown twice."])
         return ScreenView(
             headline=f"{self.title} has 7 more",
             summary="Than the other one.",
-            blocks=[Differences("What was more", items, Decimal(7), "plants")],
+            blocks=[Listing("What was more", [beans], "plants")],
             behind=[question("bean", "Beans")],
         )
 
@@ -112,9 +110,8 @@ class PickingScreen(GardenScreen):
     """The garden, with a bed to pick."""
 
     def draw(self, answers: Answers) -> ScreenView:
-        options = [Option("north", "North"), Option("south", "South")]
-        choice = Choice("Look at a bed", "Bed", options, "Look")
-        return ScreenView("Two beds are dry", "", [choice])
+        beds = [Option("both", "Both"), Option("north", "North"), Option("south", "South")]
+        return ScreenView("Two beds are dry", "", [Filters([Word("Bed", beds, "both")])])
 
     def picked(self, pick: str) -> BedScreen | None:
         names = {"north": "North", "south": "South"}

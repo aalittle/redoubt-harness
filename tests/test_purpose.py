@@ -199,21 +199,16 @@ def test_with_no_trace_there_is_no_answer(web: World, monkeypatch: pytest.Monkey
     assert browser.post("/api/ask", {"question": "What can you do?"}).status_code >= 500
 
 
-def test_a_question_typed_on_the_sentence_meets_the_limit_too(web: World) -> None:
-    """Also in an app with no reader, where there is no agent to name in the trace."""
+def test_an_app_with_no_reader_refuses_too(web: World) -> None:
+    """There is no agent to name in the trace then."""
 
     def no_reader() -> Any:
         raise RegistryError("agent x has no reader")
 
-    services = replace(web.services, purpose=SAYS, asker=no_reader)
-    browser = Browser(create_app(services))
+    browser = Browser(create_app(replace(web.services, purpose=SAYS, asker=no_reader)))
     browser.become(str(web.owner()))
-    typed = {"text": "What are the beans worth?", "ask": True}
-    said = browser.post("/api/screens/asking/typed", typed).json()
-    assert said["final"] and said["declined"] and said["pick"] is None and said["inquiry"] is None
-    assert only_reading(web, said["run_id"]).missing == [WHY]
-    typed["ask"] = False  # it is still being typed
-    assert browser.post("/api/screens/asking/typed", typed).json()["final"] is False
+    said = browser.post("/api/ask", {"question": "What are the beans worth?"}).json()
+    assert only_reading(web, said["told"]).missing == [WHY]
 
 
 def test_only_an_owner_is_offered_a_change(web: World) -> None:

@@ -22,19 +22,11 @@ export type Field = {
   only_if: [string, string] | null;
 };
 export type Option = { pick: string; label: string; under: string };
-/** One list of a sentence or of a screen's filters. */
+/** One list of a screen's filters. */
 export type Word = {
   name: string;
-  before: string;
   options: Option[];
   chosen: string;
-  /** One step back and one step on from what is chosen. */
-  earlier: Option | null;
-  later: Option | null;
-  /** `pick` is the option that opens two date fields. What they hold is sent as `first_last`. */
-  days: { pick: string; first: string; last: string } | null;
-  switch: boolean; // its few options stand beside each other
-  more: boolean; // few people need it, so it is behind a button until it is set
 };
 /** What the importer must be told before it can read a file. Nothing has been saved yet. */
 export type FileQuestion = {
@@ -108,12 +100,10 @@ export type Pack = {
   setup: { name: string; title: string; within: string | null }[];
   teaches: string[]; // the names of the forms that add a rule
   /** Where each of `screens` belongs. With none, each is a place of its own. `parts` are words of a
-   * `pick`, between dots, when a place has only some steps of a screen. */
+   * `pick`, between dots, when a place has only part of a screen. */
   tabs: { place: "items" | "back" | "plan"; screen: string; title: string; parts: string[] }[];
   /** The page of sentences, and which of the screens come with it. */
   letter: { name: string } | null;
-  /** The screen with a question to change word by word. */
-  asking: string | null;
   to_do: string | null; // what To do shows beside the queue
   wording: Wording;
   /** What the columns of an answer are called, by their name in the query. */
@@ -139,7 +129,6 @@ export type Purpose = {
   answers: { title: string; rests_on: string; without: string; examples: string[] }[];
   limits: { question: string; why: string; instead: string }[];
 };
-export type Point = { label: string; size: number; value: string; unfinished: boolean };
 /** `question` is set when the row has rows of its own to open, and `pick` when there is a closer look. */
 export type ListedRow = {
   label: string;
@@ -150,40 +139,14 @@ export type ListedRow = {
   details: string[];
   pick: string | null;
 };
-/** An amount, the one it is set beside, and the difference. `size` is the difference as a number. */
 /** Words in a sentence that were worked out. Pressing them opens a closer look, or the rows. */
 export type Said = { said: (string | Fact)[]; start: string; title: boolean; ways: Way[] };
 export type Suggested = { id: string; label: string; about: Said; action: string; opens: string; owner: boolean };
 export type Fact = { text: string; question: string; pick: string | null; rows: boolean; opens: Opens | null };
-/** What stands beside the words of a cell, and what those words stand on. */
-export type Aside = { text: string; how: "" | "guess" | "known" | "quiet"; pick: string | null };
 /** A pack's screen: what its fixed questions came to. `size` only sets how long a bar is. */
 export type Block =
   | { type: "figure"; label: string; value: string; question: string; note: string }
-  | {
-      type: "series";
-      label: string;
-      points: Point[];
-      question: string;
-      note: string;
-    }
   | { type: "listing"; label: string; rows: ListedRow[]; question: string; note: string }
-  | {
-      type: "lines";
-      label: string;
-      lines: {
-        label: string;
-        points: Point[];
-        question: string;
-        note: string;
-        pick: string | null; // the agent can look into it
-        first: string | null; // the question whose rows come to the first point
-        last: string | null; // and to the last one
-      }[];
-      note: string;
-      action: string; // what its button says
-      heads: [string, string, string, string] | null; // of a table: the names, the first point, the lines, the last
-    }
   | {
       type: "past";
       label: string;
@@ -215,144 +178,11 @@ export type Block =
       }[];
       note: string;
     }
-  | {
-      type: "asking";
-      label: string;
-      detail: string[];
-      question: string;
-      form: string;
-      answers: { label: string; values: Record<string, string> }[];
-      note: string;
-    }
-  | {
-      type: "differences";
-      label: string;
-      items: { label: string; size: number; value: string; question: string; details: string[] }[];
-      top: number;
-      question: string;
-      note: string;
-    }
-  | {
-      type: "choice";
-      label: string;
-      prompt: string;
-      options: { pick: string; label: string }[];
-      action: string;
-      note: string;
-    }
   | { type: "paragraph"; said: (string | Fact)[]; start: string; title: boolean; ways: Way[] }
-  | {
-      type: "sentence";
-      words: Word[];
-      end: string;
-    }
   | { type: "filters"; words: Word[] }
-  | {
-      type: "sheet";
-      label: string;
-      columns: {
-        label: string;
-        number: boolean;
-        after: string; // what follows an amount on a phone
-        edit: { form: string; field: string; options: { pick: string; label: string; under: string }[]; blank: string; called: string } | null;
-        /** What to open to have all the rows in order of this column, and how they stand now. */
-        sort: { up: string; down: string; now: "up" | "down" | null } | null;
-        phone: "labelled" | "left" | "right" | "hidden"; // where it goes there. See `lined` in Sheet.tsx
-      }[];
-      /** `value` null: it can't be ticked or edited. `now`: what stands in each column that is a list. */
-      entries: {
-        cells: string[];
-        value: string | null;
-        now: (string | null)[];
-        beside: (Aside | null)[];
-        opens: string; // what to open to have this one beside the list, or ""
-        rows: string; // the question whose rows its first amount opens, or ""
-      }[];
-      named: number; // the column that says which row it is
-      /** The rows before and after these, when there are more than fit. */
-      before: Option | null;
-      after: Option | null;
-      find: boolean; // whether a field narrows the rows that are here
-      rows_of: string; // names the rows, in any order and on any page. "": it is another list each time
-      gather: { form: string; values: Record<string, string> } | null; // what the ticked rows have beside the list
-      no_model: string; // to say when there is no model to ask, or ""
-      total: string[]; // a cell for each column, or none. The last one is for a phone
-      goes: Goes | null; // a screen that does more with these rows
-      actions: {
-        label: string;
-        form: string;
-        values: Record<string, string>;
-        field: Field | null;
-        ticks: "some" | "one" | "none"; // how many rows it takes
-      }[];
-      question: string;
-      note: string;
-    }
-  | {
-      type: "opened"; // one row of a sheet, beside it
-      title: string;
-      value: string;
-      detail: string;
-      question: string;
-      label: string;
-      now: string;
-      aside: Aside | null;
-      row: string; // goes to the form in `rows`
-      pick: string; // what stands in the list now
-      edit: { form: string; field: string; options: { pick: string; label: string; under: string }[]; blank: string } | null;
-      parts: [string, string][];
-      acts: Act[];
-      source: [string, string] | null;
-      note: string;
-      close: Option;
-      goes: Goes | null; // to what is in it
-    }
   | { type: "adding"; label: string; form: string; fields: Field[]; does: string; note: string }
-  | { type: "queue_link"; label: string }
-  | { type: "steps"; label: string; options: Option[]; chosen: string; alone: boolean }
-  | {
-      type: "columns";
-      label: string;
-      bars: { label: string; short: string; parts: number[]; value: string; said: string; mark: Point | null; below: number }[];
-      parts: string[];
-      under: string; // what a column under zero means
-      mark: string; // what the line across a column is, or ""
-      marks: Point[];
-      question: string;
-      note: string;
-      sides: boolean; // over and under zero are two kinds of thing, each with a colour
-    }
   | { type: "suggestions"; label: string; items: Suggested[]; state: Said; none: string }
-  | { type: "inquiry"; label: string; about: Said; pick: string; action: string; here: boolean }
-  | {
-      type: "typing";
-      label: string;
-      placeholder: string;
-      action: string;
-      viewer: string; // the label for someone who can only look. Empty: only an owner sees the box
-      text: string; // what the screen shows is what these words were found in
-      clear: Option | null;
-      instead: Option[];
-    }
-  | {
-      type: "check";
-      title: Counted;
-      /** The words of both lists together are the `pick` of the screen that has this check. */
-      which: Word[];
-      change: Word[];
-      columns: { label: string; number: boolean }[];
-      /** `adds` is what ticking a row adds to each total. `later` is its value once it is saved. */
-      entries: { cells: string[]; value: string; ticked: boolean; adds: number[]; later: string }[];
-      question: string;
-      prompt: string;
-      notes: string[];
-      effect: { label: string; unit: string; sums: { label: string; now: number }[] } | null;
-      saving: { form: string; values: Record<string, string>; undo: string; said: Counted; after: string } | null;
-    };
-/** Words with a number in them. `many` has {n} where it goes. */
-export type Counted = { one: string; many: string };
-/** A screen where typed words belong. An empty name is the place where questions are asked. */
-export type Elsewhere = { screen: string; label: string };
+  | { type: "inquiry"; label: string; about: Said; pick: string; action: string; here: boolean };
 export type ScreenQuestion = {
   id: string;
   label: string;
@@ -363,8 +193,6 @@ export type ScreenQuestion = {
 };
 /** Another screen that lists the same rows, and what its lists are set to there. */
 export type Opens = { screen: string; pick: string };
-/** Words to press that open it. */
-export type Goes = { label: string; to: Opens };
 export type ScreenShown = {
   run_id: string;
   title: string;
@@ -380,42 +208,7 @@ export type ScreenShown = {
   } | null;
   questions: ScreenQuestion[];
 };
-/** Which sentence some typed words fill in. `declined`: it is only the nearest, and no answer. */
-/** Something to do with one row, or with all of the ticked ones. The pack's form does it. */
-export type Act = {
-  label: string;
-  form: string;
-  values: Record<string, string>;
-  fields: Field[];
-  does: string;
-  note: string;
-  off: string;
-  most: number; // how many times the fields can be filled in
-};
-type Move = { label: string; before: string; after: string };
-/** What stands beside a list while rows of it are ticked. */
-export type Together = { move: Act; label: string; moves: Move[]; comes_to: Move[]; said: string; acts: Act[] };
 export type Way = { label: string; form: string; values: Record<string, string> };
-export type Heard = {
-  run_id: string;
-  error: string | null;
-  pick: string | null;
-  note: string;
-  declined: boolean;
-  title: string;
-  /** The model on this computer may be able to read it. */
-  model: boolean;
-  /** Looks for the words as they are, beside anything else that they may mean. */
-  search: string | null;
-  opens: string; // what the button for `pick` says, when it is declined
-  said: string; // the sentence that `pick` is, in words
-  final: boolean; // it is declined, and nothing else may answer it either
-  /** What may have been meant: all the text to type then, and what the button says. */
-  instead: { text: string; label: string }[];
-  elsewhere: Elsewhere | null;
-  /** The agent can look into what was typed. */
-  inquiry: { pick: string; label: string } | null;
-};
 type Cause = { said: string; size: number; value: string; guess: boolean; rows: string[] };
 /** What the agent looks into, how far it is, and then its answer. */
 export type Looked = {
@@ -557,8 +350,6 @@ export type Answer = {
   sql: string | null;
   table: { columns: string[]; rows: unknown[][] } | null;
   truncated: boolean;
-  /** Set when it was not answered, because it belongs on another screen. */
-  elsewhere: Elsewhere | null;
 };
 export type Run = {
   id: string;
@@ -570,11 +361,8 @@ export type Run = {
   corrections: Record<string, string>;
   kind: "question" | "job" | "screen";
   corrects: string | null;
-  /** What opens its answer: the words of a sentence, or what the agent looks into, after "look:".
-   * Where it was declined, it is only the nearest thing. */
-  opens: string | null;
-  heard: Record<string, string>; // the typed words that filled in each list
-  missing: string[]; // why the sentence declined it
+  opens: string | null; // "purpose", when it asked what the app can do
+  missing: string[]; // why the app won't answer it
   instead: string | null; // a question that is answered, where this one is refused
   again: boolean; // its answer can be worked out again from the words alone
 };

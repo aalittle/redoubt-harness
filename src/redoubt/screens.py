@@ -9,18 +9,18 @@ the page is told why. See docs/adr/0028-packs-describe-screens.md.
 
 import time
 from collections.abc import Callable, Collection, Generator, Sequence
-from contextlib import contextmanager, suppress
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 from uuid import UUID, uuid4
 
 import redoubt
-from redoubt.ask import SENTENCE, Caller, run_traced
+from redoubt.ask import Caller, run_traced
 from redoubt.reading import ReadingUnavailable, retold
-from redoubt.surface import Finds, Heard, Hears, Question, Screen, screen_json
+from redoubt.surface import Finds, Question, Screen, screen_json
 from redoubt.tools import ToolResult
 from redoubt.trace import (
     ErrorEvent,
@@ -31,8 +31,6 @@ from redoubt.trace import (
     TraceWriter,
     trace_path,
 )
-
-LOOK = "look:"  # what the agent looks into comes after it
 
 
 @dataclass
@@ -54,8 +52,6 @@ def _traced(
     root: Path,
     now: datetime,
     caller: Caller,
-    reason: str = "fixed questions",
-    kind: Literal["question", "screen"] = "screen",
 ) -> Generator[_Run]:
     """A trace with a start and an end. Whatever goes wrong inside is recorded, and `problem` then
     says so in words that quote no data."""
@@ -74,9 +70,9 @@ def _traced(
             user_input=what,
             harness_version=redoubt.__version__,
             eval_mode=False,
-            kind=kind,
+            kind="screen",
         )
-        trace.emit(RouteEvent, route="rules", provider="screen", reason=reason)
+        trace.emit(RouteEvent, route="rules", provider="screen", reason="fixed questions")
         try:
             yield run
         except ReadingUnavailable as error:
@@ -212,76 +208,6 @@ def _added(
     except InvalidOperation:
         return None
     return {"column": column, "value": str(total)}
-
-
-def hear(
-    screen: Hears,
-    pack: str,
-    text: str,
-    root: Path,
-    now: Callable[[], datetime] = lambda: datetime.now(UTC),
-    *,
-    caller: Caller,
-    read: Callable[[], Heard] | None = None,
-    ask: bool = False,
-    agent: str | None = None,
-) -> dict[str, Any]:
-    """The lists that typed words fill in. Nothing is answered or changed here: the page opens the
-    screen with those lists like any other, which is a run of its own. `read` is given
-    when the local model reads the words, in one more run that has its trace.
-
-    With `ask` the person asked it. If this answers it, or nothing may, its trace is a question of
-    theirs, which says what opens the answer again. Otherwise something else gets the question, with
-    a trace of its own. `agent` is what the agent will look into, if the question goes there."""
-    heard, known = Heard(None), None
-    if ask and read is None:
-        with suppress(Exception):  # it goes wrong again below, where it is traced
-            known = screen.hear(text)
-    here = known is not None and known.pick is not None and not known.declined
-    ends = agent is not None or here or (known is not None and known.final)
-    # Also when it is declined: then it is only the nearest thing, and `missing` says why.
-    opens = f"{LOOK}{agent}" if agent is not None else (known.pick if known and ends else None)
-    reason = "typed words fill in lists"
-    if read is not None:
-        reason = "the local model fills in lists from typed words, in a run of its own"
-    kind = "question" if ends else "screen"
-    with _traced(screen, pack, text, root, now(), caller, reason, kind) as run:
-        heard = known or (screen.hear(text) if read is None else read())
-        said = {"sentence": heard.said or "none"} if agent is None else {"goes to": "the agent"}
-        if heard.note and not heard.declined:
-            said["note"] = heard.note
-        run.trace.emit(
-            ReadingEvent,
-            fields={**said, **heard.heard},
-            sources=dict.fromkeys([*said, *heard.heard], "question" if read is None else "model"),
-            corrections={},
-            sql=None,
-            missing=[one for one in (heard.title, heard.note) if one] if heard.declined else [],
-            call_id=SENTENCE,
-            opens=opens,
-        )
-        run.declined = heard.declined and agent is None
-        run.problem = None
-    return heard_json(heard, run.id, run.problem)
-
-
-def heard_json(heard: Heard, run_id: UUID, problem: str | None = None) -> dict[str, Any]:
-    """What typed words came to, for the page."""
-    return {
-        "run_id": str(run_id),
-        "error": problem,
-        "pick": heard.pick,
-        "note": heard.note,
-        "declined": heard.declined,
-        "title": heard.title,
-        "model": heard.model,
-        "search": heard.search,
-        "said": heard.said,
-        "final": heard.final,
-        "opens": heard.opens,
-        "instead": [{"text": one.pick, "label": one.label} for one in heard.instead],
-        "elsewhere": None if heard.elsewhere is None else asdict(heard.elsewhere),
-    }
 
 
 def _apart(questions: Sequence[Question]) -> Sequence[Question]:

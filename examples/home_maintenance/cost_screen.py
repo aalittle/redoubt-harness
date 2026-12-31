@@ -153,7 +153,7 @@ class CostScreen:
         options = [Option(ALL, "Everything"), *(Option(as_pick(one), one) for one in items)]
         chosen = ALL if self._item is None else as_pick(self._item)
         blocks: list[Block] = [
-            Filters([Word("Show", "", options, chosen)]),
+            Filters([Word("Show", options, chosen)]),
             _figure(f"Since {start:%B %Y}", paid, "since"),
             _figure("The 12 months before that", _paid(answers["before"]), "before"),
         ]

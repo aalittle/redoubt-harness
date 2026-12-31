@@ -107,17 +107,14 @@ export const picks = (options: { pick: string; label: string }[]): Choice[] =>
 
 const TYPING = 700; // ms between two letters of one word
 
-/** A list to choose from. It opens on the current choice, or on what is suggested where nothing is
- * chosen yet, and finds as a person types. The keyboard stays on the button, and nothing is chosen
+/** A list to choose from. It opens on the current choice, and finds as a person types. The keyboard stays on the button, and nothing is chosen
  * until Enter, a space or a press. */
 export function List({
   name,
   value,
   options,
   busy = false,
-  className = "",
   face,
-  first,
   onChoose,
   ref,
 }: {
@@ -125,9 +122,7 @@ export function List({
   value: string;
   options: Choice[];
   busy?: boolean;
-  className?: string;
   face?: ReactNode; // what the button says, if that is not the label of the choice
-  first?: string; // the choice that it opens on, if that is not the current one
   onChoose: (value: string) => void;
   ref?: Ref<HTMLButtonElement>;
 }) {
@@ -139,7 +134,7 @@ export function List({
   const id = useId();
   const open = at !== null;
   const now = options.findIndex((option) => option.value === value);
-  const start = Math.max(0, options.findIndex((option) => option.value === (first ?? value)));
+  const start = Math.max(0, options.findIndex((option) => option.value === value));
   useEffect(() => {
     const [box, list] = [all.current, popup.current];
     if (!open || !box || !list) return;
@@ -181,7 +176,7 @@ export function List({
     const last = typed.current;
     const typing = event.timeStamp - last.when < TYPING && last.text !== "";
     const letter = event.key.length === 1 && (event.key !== " " || typing);
-    const from = at ?? (first === undefined ? now : start);
+    const from = at ?? now;
     const to = moved(event.key, from, options.length);
     if (letter) {
       typed.current = { text: (typing ? last.text : "") + event.key, when: event.timeStamp };
@@ -197,7 +192,7 @@ export function List({
   };
   const heads = options.map(({ under = "" }, index) => (under !== (options[index - 1]?.under ?? "") ? under : ""));
   return (
-    <div ref={all} className={`list ${className}`}>
+    <div ref={all} className="list">
       <button
         ref={ref}
         type="button"

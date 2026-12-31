@@ -2,10 +2,8 @@ import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } 
 import {
   Failed,
   get,
-  post,
   type Block,
   type Opens,
-  type Outcome,
   type Pack,
   type Said as Sentences,
   type ScreenQuestion,
@@ -14,34 +12,20 @@ import {
   type Since,
 } from "./api";
 import { pressed, useAsk } from "./AtOnce";
-import { AddingUp, By, Failure, Loading, Message, Said, useSaid } from "./messages";
-import { asText, Ending, Heading, Info, plural, useAction, useMeant, when } from "./shared";
-import { Check } from "./Check";
+import { AddingUp, Failure, Loading, Message } from "./messages";
+import { asText, Ending, Heading, plural, useAction, useMeant, when } from "./shared";
 import { Offer } from "./Inquiry";
-import { counted } from "./effects";
-import { Choices, Switch } from "./Choices";
-import { lands } from "./handback";
-import { Lined } from "./Lined";
-import { Opened } from "./Opened";
+import { Choices } from "./Choices";
 import { Add } from "./Taught";
 import { Past } from "./Past";
-import { Period } from "./Period";
-import { Readout } from "./Readout";
 import { headed, written } from "./cells";
 import { Amount, Named, SeeRows, Unfolds, useUnfold } from "./SeeRows";
-import { Sheet } from "./Sheet";
 import type { Target } from "./Ask";
 import { Told, useTold } from "./Told";
-import { Button, List, picks as offered } from "./parts";
-import { Typed, type Given } from "./Typed";
+import { Button } from "./parts";
 import { Why } from "./Why";
-import { within } from "./views";
-import { Standing, StepBar, StepName, StepOn } from "./Walk";
 
 export const OLD = 60_000; // ms. Coming back to the window sooner than this shows what is already here.
-
-/** Whether one row of a list takes the place of the list. The same width is in globals.css. */
-const NARROW = () => window.matchMedia("(max-width: 1000px)").matches;
 
 /** Where a screen is, or the closer look at one of its options, or the rows behind a question. */
 export const address = (screen: string, pick: string | null = null, question: string | null = null) =>
@@ -55,16 +39,11 @@ type Around = {
   pack: Pack;
   owner: boolean;
   asked: ReadonlySet<string>; // changes that now wait in To do
-  onAsked: (key: string, proposal: string) => void;
-  onChanged: () => void;
-  onAnswered: () => void; // something the page asked, so what is drawn next is all different
   onReview: () => void;
   onSteps: (open: Target) => void;
   onLook?: (pick: string) => Promise<void>;
   onGo?: (to: Opens, question: string) => void; // to the screen that lists the rows of a question
 };
-
-let crossing = false; // a step was opened that is in another place, so this screen starts again there
 
 /** Where on a screen the person was when they left it for another one. */
 export type Left = { pick: string | null; question: string; scroll: number };
@@ -77,15 +56,9 @@ export function Figures({
   looks,
   changes,
   asked,
-  onAsked,
-  onChanged,
   onReview,
   onSteps,
-  given,
-  onTaken,
-  onElsewhere,
   start,
-  parts,
   onPick,
   left,
   back,
@@ -99,15 +72,9 @@ export function Figures({
   looks: number;
   changes: number;
   asked: ReadonlySet<string>;
-  onAsked: (key: string, proposal: string) => void;
-  onChanged: () => void;
   onReview: () => void;
   onSteps: (open: Target) => void;
-  given: Given | null; // words typed elsewhere that belong on this screen
-  onTaken: () => void;
-  onElsewhere: ((screen: string, text: string) => void) | null;
   start: string | null; // what the filters are set to at first
-  parts: string[]; // the steps that belong in this place. None: all of them
   onPick: (pick: string | null) => void; // what they are set to now, for a reload and Back
   left: Left | null; // the place to go back to, for a person who comes back
   back: { title: string; to: string } | null; // the screen that opened this one, and its address
@@ -117,41 +84,29 @@ export function Figures({
 }) {
   const [shown, setShown] = useState<ScreenShown | null>(null);
   const [pick, setPick] = useState<string | null>(start); // what the filters are set to
-  const before = useRef<string | null>(null); // the same, when a check took their place
-  const unsought = useRef<string | null>(null); // the same, when words were looked for from there
-  const said = useSaid();
-  const [marked, setMarked] = useState<ReadonlySet<string>>(new Set()); // the rows that the last change was in
   // The filters as they were just set. If that can't be shown, they go back to what is.
   const [wanted, setWanted] = useState<string[] | null>(null);
-  const [turned, setTurned] = useState<string | null>(null); // the part of a long list that was asked for
-  const [begun, setBegun] = useState(0); // changes that were typed. Each is checked from the start
-  const [every, setEvery] = useState(false); // the filters that few people need are in view
   const loaded = useRef({ at: 0, changes: -1 });
   const newest = useRef(0);
   const seen = useRef(false); // something was shown
-  const beside = useRef(false); // whether a row stands open beside its list
   const { busy, note, act } = useAction();
 
   const load = useCallback(
-    (next: string | null, typed = false) =>
+    (next: string | null) =>
       act(async () => {
         const mine = ++newest.current;
         try {
           const reply = await get<ScreenShown>(address(name, next)).catch((error: unknown) => {
             // The address can name something that was renamed or merged since. Then it starts afresh.
-            // So does a list whose open row has another name now, or is gone.
-            const fresh = !seen.current || beside.current;
-            const gone = fresh && next !== null && error instanceof Failed && error.status === 404;
+            const gone = !seen.current && next !== null && error instanceof Failed && error.status === 404;
             if (!gone) throw error;
             next = null;
             return get<ScreenShown>(address(name));
           });
           if (mine !== newest.current) return;
           seen.current = true;
-          beside.current = reply.view?.blocks.some(({ type }) => type === "opened") ?? false;
           setShown(reply);
           setPick(next);
-          if (typed) setBegun((n) => n + 1);
         } finally {
           if (mine === newest.current) setWanted(null);
         }
@@ -170,13 +125,11 @@ export function Figures({
   // The button that was pressed is gone by then, so the keyboard goes to what took its place.
   const top = useRef<HTMLDivElement>(null);
   const answered = useRef(false);
-  const stepped = useRef(crossing); // to another step, which is read from its top
+  const stepped = useRef(false); // to a closer look, which is read from its top
   const leftAt = useRef(left);
   const sent = useRef(back !== null); // by another screen, to the rows and not to what stands above them
   const way = useRef<HTMLParagraphElement>(null);
   const all = useRef<HTMLDivElement>(null);
-  const told = useRef<HTMLDivElement>(null); // what was saved, with the way to undo it
-  const telling = useRef(false);
   useEffect(() => {
     if (shown?.view && leftAt.current) {
       const { question, scroll } = leftAt.current;
@@ -195,294 +148,103 @@ export function Figures({
     }
     if (shown && stepped.current) {
       stepped.current = false;
-      crossing = false;
       top.current?.focus({ preventScroll: true });
       window.scrollTo(0, 0);
-      return;
-    }
-    if (shown?.view && telling.current) {
-      telling.current = false;
-      // Not if the person has put it somewhere since. The rows can take a while to come.
-      if (document.activeElement === document.body) told.current?.focus();
       return;
     }
     if (!answered.current) return;
     answered.current = false;
     top.current?.focus();
   }, [shown]);
-  const onAnswered = () => {
-    answered.current = true;
-    onChanged();
-  };
-  const step = (next: string) => {
-    if (parts.length > 0 && !within(parts, next)) {
-      crossing = true;
-      return onPick(next); // it is in another place, which starts this screen again
-    }
-    stepped.current = true;
-    setWanted(next.split("."));
-    void load(next);
-  };
-
   const view = shown?.view ?? null;
-  const walk = view?.blocks.find((block): block is Of<"steps"> => block.type === "steps");
-  const steps = walk?.alone ? undefined : walk; // one alone needs no way to the others
   const around = {
-    name, pack, owner, asked, onAsked, onChanged, onAnswered, onReview, onSteps, onLook,
+    name, pack, owner, asked, onReview, onSteps, onLook,
     onGo: (to: Opens, question: string) => {
       const now = filters?.words.map((word) => word.chosen).join(".") ?? null;
       onGo(to, { pick: pick ?? now, question, scroll: window.scrollY });
     },
   };
   const filters = view?.blocks.find((block): block is Of<"filters"> => block.type === "filters");
-  const typing = view?.blocks.find((block): block is Of<"typing"> => block.type === "typing");
-  const check = view?.blocks.find((block): block is Of<"check"> => block.type === "check");
-  const checking = check !== undefined;
   const lead = view?.blocks[0];
   const led = filters && lead?.type === "paragraph" ? lead : undefined; // what the filters are about comes first
-  const opened = view?.blocks.find((block): block is Of<"opened"> => block.type === "opened");
-  const isOpen = opened !== undefined;
-  const opens = view?.blocks.some((block) => block.type === "sheet" && block.entries.some((entry) => entry.opens !== "")) ?? false;
-  const [gathers, setGathers] = useState(false); // ticked rows stand beside their list
-  const listAt = useRef(0);
-  const from = useRef<string | null>(null); // the row that was opened, for the keyboard to go back to
-  const closing = useRef(false);
   useEffect(() => {
-    if (isOpen) {
-      if (NARROW()) window.scrollTo(0, 0);
-      return;
-    }
-    if (!closing.current) return;
-    closing.current = false;
-    if (NARROW()) window.scrollTo(0, listAt.current);
-    const names = all.current?.querySelectorAll<HTMLElement>("[data-opens]") ?? [];
-    [...names].find((one) => one.dataset.opens === from.current)?.focus({ preventScroll: true });
-  }, [isOpen]);
-  useEffect(() => {
-    if (shown && !checking) onPick(pick); // a change that is being checked is not a place to come back to
+    if (shown) onPick(pick);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shown, checking, pick]);
-  const words = check ? [...check.which, ...check.change] : (filters?.words ?? []);
-  const picks = wanted ?? words.map((word) => word.chosen);
-  // Filters that stand beside the field have their names inside them, and some behind a button.
-  const named = filters?.words.some((word) => word.more) ?? false;
-  /** What is on its way, by the time it is from: it is what people change most. */
-  const coming = () => {
-    const at = words.findIndex((word) => word.days);
-    const word = words[at];
-    const one = [...(word?.options ?? []), word?.earlier, word?.later].find((option) => option?.pick === wanted?.[at]);
-    return one && word?.chosen !== one.pick ? `Getting ${one.label}.` : "Looking…";
-  };
+  }, [shown, pick]);
+  const picks = wanted ?? filters?.words.map((word) => word.chosen) ?? [];
   const change = (at: number, to: string) => {
     const next = picks.map((old, index) => (index === at ? to : old));
     setWanted(next);
     void load(next.join("."));
   };
-  /** Ask for a change, and approve it: the person pressed the button under all of it. */
-  const approve = async (form: string, values: Record<string, string>) => {
-    const { proposal } = await post<{ proposal: string }>(`/api/forms/${form}`, { values });
-    await post<Outcome>(`/api/proposals/${proposal}/approve`); // a refusal throws
-    return proposal;
-  };
-  const open = (next: string | null) => {
-    setShown(null); // the box starts empty again, and no old row can be pressed
-    setPick(next);
-    setWanted(null);
-  };
-  const save = (rows: Of<"check">["entries"]) => {
-    const saving = check?.saving;
-    if (!saving) return;
-    void act(async () => {
-      try {
-        const rowsSent = rows.map(({ value }) => value).join("\n");
-        const id = await approve(saving.form, { ...saving.values, rows: rowsSent });
-        const text = `Saved. ${counted(saving.said, rows.length)}.`;
-        said.say({ text, undo: () => undo(saving.undo, id) });
-        setMarked(new Set(rows.map(({ later }) => later)));
-        telling.current = true;
-        open(saving.after);
-      } finally {
-        onChanged(); // it reads the screen again, also when it was refused because a row is not as shown
-      }
-    });
-  };
-  const undo = (form: string, id: string) =>
-    void act(async () => {
-      try {
-        await approve(form, { change: id });
-        said.say({ text: "Undone. Every row is as it was before." });
-        setMarked(new Set());
-      } finally {
-        onChanged();
-      }
-    });
   return (
-    <div ref={all} className={walk ? "figures walk" : named ? "figures listed" : opens ? "figures listed plain" : "figures"} aria-busy={busy}>
+    <div ref={all} className="figures" aria-busy={busy}>
       <Message note={note} />
       <AddingUp waiting={!shown && busy} />
       {shown?.error && <NoFigures error={shown.error} onAgain={() => void load(pick)} />}
       {shown && view && (
         <>
-          {steps && <StepBar block={steps} open={wanted?.join(".") ?? steps.chosen} onOpen={step} />}
-          {!check && (
-            <>
-              {back && (
-                <p ref={way} className="back">
-                  <a href={back.to}>Back to {back.title}</a>
-                </p>
-              )}
-              <div ref={top} tabIndex={-1}>
-                {steps && <StepName block={steps} />}
-                {view.title ? (
-                  <Unfolding pick={pick} shown={shown} around={around}>
-                    <Titled
-                      key={shown.run_id}
-                      said={view.title.said}
-                      onGo={around.onGo}
-                      onPick={(to) => {
-                        answered.current = true;
-                        void load(to);
-                      }}
-                    />
-                  </Unfolding>
-                ) : (
-                  <Heading>{view.headline}</Heading>
-                )}
-              </div>
-              {((wanted && named) || view.summary) && <p className="lead">{wanted && named ? coming() : owner ? view.summary : view.viewer || view.summary}</p>}
-              {view.starts && owner && onFile && (
-                <Button className="main start" onClick={onFile.open}>
-                  {onFile.title}
-                </Button>
-              )}
-            </>
+          {back && (
+            <p ref={way} className="back">
+              <a href={back.to}>Back to {back.title}</a>
+            </p>
+          )}
+          <div ref={top} tabIndex={-1}>
+            {view.title ? (
+              <Unfolding pick={pick} shown={shown} around={around}>
+                <Titled
+                  key={shown.run_id}
+                  said={view.title.said}
+                  onGo={around.onGo}
+                  onPick={(to) => {
+                    answered.current = true;
+                    void load(to);
+                  }}
+                />
+              </Unfolding>
+            ) : (
+              <Heading>{view.headline}</Heading>
+            )}
+          </div>
+          {view.summary && <p className="lead">{owner ? view.summary : view.viewer || view.summary}</p>}
+          {view.starts && owner && onFile && (
+            <Button className="main start" onClick={onFile.open}>
+              {onFile.title}
+            </Button>
           )}
           {led && (
             <Unfolding pick={pick} shown={shown} around={around}>
               <Told key={shown.run_id} said={led.said} onGo={around.onGo} />
             </Unfolding>
           )}
-          {(typing || filters) && (
-          <div className="finding">
-          {typing && (owner || typing.viewer !== "") && (
-            <Typed
-              address={address(name)}
-              block={typing}
-              given={given}
-              owner={owner}
-              busy={busy}
-              checking={check !== undefined}
-              yielding={gathers || (owner && opened?.aside?.pick != null)}
-              onTaken={onTaken}
-              onElsewhere={onElsewhere}
-              onFound={(next) => {
-                if (!check) before.current = pick;
-                if (!check && !typing.text) unsought.current = pick;
-                setMarked(new Set());
-                void load(next, true);
-              }}
-              onClear={(all) => void load(unsought.current ?? all)}
-            />
-          )}
           {filters && (
-            <>
-              <div className={named || led ? `filters named ${every ? "all" : ""}` : "filters"}>
+            <div className="finding">
+              <div className={led ? "filters named" : "filters"}>
                 {filters.words.map((word, at) =>
-                  word.options.length === 0 ? null : named && at > 0 ? (
-                    <div key={word.name} className={`field ${word.more ? "more" : "next"} ${word.options[0]?.pick === (picks[at] ?? word.chosen) ? "" : "set"}`}>
-                      <Choices word={word} chosen={picks[at] ?? word.chosen} named onChoose={(to) => change(at, to)} />
-                    </div>
-                  ) : led ? (
+                  word.options.length === 0 ? null : (
                     <div key={word.name} className="field">
-                      <Choices word={word} chosen={picks[at] ?? word.chosen} named onChoose={(to) => change(at, to)} />
-                    </div>
-                  ) : word.switch ? (
-                    <Switch
-                      key={word.name}
-                      word={word}
-                      chosen={picks[at] ?? word.chosen}
-                      onChoose={(to) => change(at, to)}
-                    />
-                  ) : word.days || word.earlier || word.later ? (
-                    <Period
-                      key={word.name}
-                      word={word}
-                      chosen={picks[at] ?? word.chosen}
-                      stale={wanted !== null}
-                      named={named}
-                      onChoose={(to) => change(at, to)}
-                    />
-                  ) : (
-                    <div key={word.name} className="field">
-                      <span aria-hidden="true">{word.name}</span>
-                      <Choices word={word} chosen={picks[at] ?? word.chosen} onChoose={(to) => change(at, to)} />
+                      {!led && <span aria-hidden="true">{word.name}</span>}
+                      <Choices word={word} chosen={picks[at] ?? word.chosen} named={led !== undefined} onChoose={(to) => change(at, to)} />
                     </div>
                   ),
                 )}
-                {named && (
-                  <Button className="small" aria-expanded={every} onClick={() => setEvery(!every)}>
-                    {every ? "Fewer filters" : "More filters"}
-                  </Button>
-                )}
               </div>
               <p role="status" className="heard">
-                {wanted ? coming() : `${view.headline.replace(/\.$/, "")}. ${view.summary}`}
+                {wanted ? "Looking…" : `${view.headline.replace(/\.$/, "")}. ${view.summary}`}
               </p>
-            </>
-          )}
-          </div>
-          )}
-          {said.all.length > 0 && (
-            <div ref={told} {...lands()} role="status" className="said">
-              <Said all={said.all} busy={busy} onDrop={said.drop} />
             </div>
           )}
-          {check && (
-            <Check
-              key={begun}
-              block={check}
-              pick={pick}
-              item={pack.wording.item}
-              owner={owner}
-              picks={picks}
-              busy={busy}
-              onChoose={change}
-              onSave={save}
-              onCancel={() => void load(before.current)}
-            />
-          )}
-          {!check && (
-            <Blocks
-              shown={shown}
-              view={view}
-              pick={pick}
-              top
-              led={led !== undefined}
-              stale={wanted !== null}
-              turned={turned}
-              onTurn={(next) => {
-                setTurned(next);
-                void load(next);
-              }}
-              onSort={(next) => void load(next)}
-              onGather={setGathers}
-              onOpen={(one, next) => {
-                if (one !== null) {
-                  // On a phone it takes the place of the list, so the way back is kept.
-                  if (!isOpen) listAt.current = window.scrollY;
-                  from.current = one;
-                } else closing.current = true;
-                void load(next);
-              }}
-              marked={marked}
-              onCloser={(to) => {
-                stepped.current = true;
-                void load(to);
-              }}
-              around={around}
-            />
-          )}
-          {steps && <StepOn block={steps} onOpen={step} />}
+          <Blocks
+            shown={shown}
+            view={view}
+            pick={pick}
+            led={led !== undefined}
+            onCloser={(to) => {
+              stepped.current = true;
+              void load(to);
+            }}
+            around={around}
+          />
         </>
       )}
     </div>
@@ -512,49 +274,29 @@ export const NoFigures = ({ error, onAgain }: { error: string; onAgain?: () => v
   <Failure title="This couldn’t be added up" why={error} onAgain={onAgain} />
 );
 
-const OF: Partial<Record<Block["type"], string>> = { notices: "notices", asking: "asking", choice: "choice" };
-/** What explains a screen, or a closer look inside one: the kind of page, then its parts. */
-export const explains = (blocks: Block[], page: string | boolean) => {
-  const kind = page === false ? [] : [typeof page === "string" ? page : "figures", "rows"];
-  return [...new Set([...kind, ...blocks.flatMap(({ type }) => OF[type] ?? [])])];
-};
+const OF: Partial<Record<Block["type"], string>> = { notices: "notices" };
+/** What explains a screen: the kind of page, then its parts. */
+export const explains = (blocks: Block[], page = "figures") => [
+  ...new Set([page, "rows", ...blocks.flatMap(({ type }) => OF[type] ?? [])]),
+];
 
-/** A screen's blocks, the rows behind the one that was pressed, and what is left out. `pick` is set
- * for the closer look inside a screen, whose headings are one step down. */
-export function Blocks({
+/** A screen's blocks, the rows behind the one that was pressed, and what is left out. */
+function Blocks({
   shown,
   view,
   pick,
-  top = pick === null,
   led = false,
-  stale = false,
-  marked,
-  turned = null,
-  onTurn,
-  onSort,
-  onOpen,
-  onGather,
   onCloser,
   around,
 }: {
   shown: ScreenShown;
   view: NonNullable<ScreenShown["view"]>;
   pick: string | null;
-  top?: boolean; // the screen itself, and not a closer look inside it
   led?: boolean; // its first paragraph stands above the filters already
-  stale?: boolean; // something else was chosen, and is not here yet
-  marked?: ReadonlySet<string>; // rows of a sheet that were just changed
-  turned?: string | null; // the part of a long sheet that was asked for
-  onTurn?: (pick: string) => void;
-  onSort?: (pick: string) => void;
-  onOpen?: (one: string | null, pick: string) => void; // opens one row beside its list, or none
-  onGather?: (are: boolean) => void;
   onCloser?: (pick: string) => void; // opens a closer look, in place of all this
   around: Around;
 }) {
-  const { owner, asked, onAsked, onChanged, onAnswered, onReview } = around;
-  const Title = top ? "h3" : "h5";
-  const besides = view.blocks.find((block): block is Of<"opened"> => block.type === "opened")?.close.pick ?? null;
+  const { owner, asked, onReview } = around;
   return (
     <Unfolding pick={pick} shown={shown} around={around}>
     <div className="blocks">
@@ -566,9 +308,7 @@ export function Blocks({
         </div>
       )}
       {view.blocks.map((block, index) =>
-        block.type === "series" ? (
-          <Bars key={index} block={block} />
-        ) : block.type === "paragraph" && led && index === 0 ? null : block.type === "paragraph" ? (
+        block.type === "paragraph" && led && index === 0 ? null : block.type === "paragraph" ? (
           <Told key={`${shown.run_id} ${index}`} said={block.said} onPick={onCloser} onGo={around.onGo} />
         ) : block.type === "past" ? (
           <Past key={index} block={block} onGo={around.onGo && ((to) => around.onGo?.(to, block.question))} />
@@ -586,67 +326,21 @@ export function Blocks({
           <Offer key={index} block={block} model={around.pack.no_model === null} onLook={around.onLook}>
             <Told said={block.about.said} />
           </Offer>
-        ) : block.type === "lines" && block.heads ? (
-          <Lined key={index} block={block} heads={block.heads} model={around.pack.no_model === null} onLook={around.onLook} />
-        ) : block.type === "columns" ? (
-          <Standing key={index} block={block} title={view.title ? "h2" : "h3"} />
         ) : block.type === "listing" ? (
           <Parts key={index} block={block} />
-        ) : block.type === "lines" ? (
-          <Small key={index} block={block} model={around.pack.no_model === null} onLook={around.onLook} />
         ) : block.type === "notices" ? (
           <Looks
             key={index}
             block={block}
             owner={owner}
             asked={asked}
-           
             onReview={onReview}
-          />
-        ) : block.type === "asking" ? (
-          <OneQuestion
-            key={block.question}
-            block={block}
-            owner={owner}
-           
-            onAnswered={onAnswered}
-          />
-        ) : block.type === "differences" ? (
-          <Apart key={index} block={block} title={Title} />
-        ) : block.type === "choice" ? (
-          <Closer key={index} block={block} asOf={shown.run_id} around={around} />
-        ) : block.type === "sheet" ? (
-          <Sheet
-            key={`${index} ${block.rows_of || pick}`}
-            block={block}
-            at={pick ?? ""}
-            noModel={around.pack.no_model !== null}
-            owner={owner}
-            stale={stale}
-            marked={marked}
-            arrived={pick !== null && pick === turned}
-            onTurn={onTurn}
-            onSort={onSort}
-            onOpen={onOpen && ((to) => onOpen(to === besides ? null : to, to))}
-            beside={besides}
-            onGather={onGather}
-            onAsked={onAsked}
-            onChanged={onChanged}
-            onGo={around.onGo && ((to) => around.onGo?.(to, block.question))}
-          />
-        ) : block.type === "opened" ? (
-          <Opened
-            key={pick}
-            block={block}
-            owner={owner}
-            onClose={() => onOpen?.(null, block.close.pick)}
-            onGo={around.onGo && ((to) => around.onGo?.(to, block.question))}
           />
         ) : block.type === "adding" ? (
           owner && <Adding key={index} block={block} />
         ) : null,
       )}
-      <Ending limits={view.limits} about={explains(view.blocks, top)} />
+      <Ending limits={view.limits} about={explains(view.blocks)} />
     </div>
     </Unfolding>
   );
@@ -721,31 +415,6 @@ function Tile({ block }: { block: Of<"figure"> }) {
 /** How long a bar is, from 0 to 100. Money coming back can be more than money out: that is no bar. */
 export const share = (size: number, most: number) => (most > 0 ? Math.max(0, (size / most) * 100) : 0);
 
-function Bars({ block }: { block: Of<"series"> }) {
-  const most = Math.max(0, ...block.points.map((point) => point.size));
-  return (
-    <section>
-      <h3>{block.label}</h3>
-      <ol className="bars">
-        {block.points.map((point) => (
-          <li key={point.label} className={point.unfinished ? "unfinished" : undefined}>
-            <span>{point.label}</span>
-            <span className="bar" aria-hidden="true">
-              <span style={{ width: `${share(point.size, most)}%` }} />
-            </span>
-            <span className="amount">
-              {point.value}
-              {point.unfinished && " so far"}
-            </span>
-          </li>
-        ))}
-      </ol>
-      <p className="quiet">{block.note}</p>
-      <SeeRows question={block.question} wide />
-    </section>
-  );
-}
-
 function Parts({ block }: { block: Of<"listing"> }) {
   const most = Math.max(0, ...block.rows.map((row) => row.high ?? row.size));
   if (block.rows.some((row) => row.details.length > 0)) {
@@ -755,7 +424,6 @@ function Parts({ block }: { block: Of<"listing"> }) {
         <Described
           items={block.rows.map((row) => ({ ...row, question: row.question ?? block.question }))}
           top={most}
-         
         />
         <p className="quiet">{block.note}</p>
       </section>
@@ -823,103 +491,6 @@ function Described({
   );
 }
 
-/** What made one amount differ from another, each part with what it was made of. */
-function Apart({
-  block,
-  title: Title,
-}: {
-  block: Of<"differences">;
-  title: "h3" | "h5";
-}) {
-  return (
-    <section>
-      <Title>{block.label}</Title>
-      <Described items={block.items} top={block.top} />
-      <p className="quiet">{block.note}</p>
-      <SeeRows question={block.question} of={block.label} wide>
-        See how it was worked out
-      </SeeRows>
-    </section>
-  );
-}
-
-/** A list to pick one thing from, and the closer look at it. The server is asked only when the
- * button is pressed: moving through a list with the keyboard must not start anything. */
-function Closer({ block, asOf, around }: { block: Of<"choice">; asOf: string; around: Around }) {
-  const [chosen, setChosen] = useState<string | null>(null);
-  const [look, setLook] = useState<{ pick: string; shown: ScreenShown } | null>(null);
-  const [arrived, setArrived] = useState(0); // looks that were asked for, and not only refreshed
-  const result = useRef<HTMLDivElement>(null);
-  const newest = useRef(0);
-  const drawn = useRef(asOf);
-  const { busy, note, act } = useAction();
-  // A new month, or other data, may have taken the chosen one off the list.
-  const known = block.options.find((option) => option.pick === chosen) ?? block.options[0];
-
-  const load = (pick: string, asked: boolean) =>
-    act(async () => {
-      const mine = ++newest.current;
-      try {
-        const shown = await get<ScreenShown>(address(around.name, pick));
-        if (mine !== newest.current) return;
-        setLook({ pick, shown });
-        if (asked) setArrived((n) => n + 1);
-      } catch (error) {
-        if (mine !== newest.current) return; // a later one is on its way
-        setLook(null); // the old figures may no longer hold
-        throw error;
-      }
-    });
-  useEffect(() => {
-    if (drawn.current === asOf) return;
-    drawn.current = asOf; // the figures around this one were asked again, so ask these again too
-    if (look) void load(look.pick, false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [asOf]);
-  useEffect(() => {
-    if (arrived > 0) result.current?.focus();
-  }, [arrived]);
-
-  if (!known) return null;
-  const view = look?.shown.view ?? null;
-  return (
-    <section>
-      <h3>{block.label}</h3>
-      <p className="quiet">{block.note}</p>
-      <form
-        className="row"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void load(known.pick, true);
-        }}
-      >
-        <label className="inline">
-          <span>{block.prompt}</span>
-          <List name={block.prompt} value={known.pick} options={offered(block.options)} onChoose={setChosen} />
-        </label>
-        <Button className="small">{block.action}</Button>
-      </form>
-      <Message note={note} />
-      <p role="status" className="quiet">
-        <AddingUp small waiting={busy} />
-      </p>
-      {look && (
-        <div className="look">
-          <div ref={result} tabIndex={-1}>
-            {view ? <h4>{view.headline}</h4> : <NoFigures error={look.shown.error ?? "There is no answer."} />}
-          </div>
-          {view && (
-            <>
-              <p className="lead">{view.summary}</p>
-              <Blocks key={look.pick} shown={look.shown} view={view} pick={look.pick} around={around} />
-            </>
-          )}
-        </div>
-      )}
-    </section>
-  );
-}
-
 /** A chart's own numbers, for a person who can't see it or wants them exactly. */
 export function Numbers({ of, heads, rows }: { of: string; heads?: string[]; rows: string[][] }) {
   return (
@@ -949,114 +520,6 @@ export function Numbers({ of, heads, rows }: { of: string; heads?: string[]; row
         </tbody>
       </table>
     </details>
-  );
-}
-
-const WIDE = 300; // of a line's own drawing, which is then stretched to fit
-const HIGH = 56;
-
-type Point = Of<"lines">["lines"][number]["points"][number];
-
-const reached = (point: Point) => point.value + (point.unfinished ? " so far" : "");
-const inWords = (point: Point) => `${point.label}: ${reached(point)}`;
-
-/** A small line for each thing. Each has its own scale, from zero, so only its shape is compared. */
-export function Small({
-  block,
-  model = false,
-  onLook,
-}: {
-  block: Of<"lines">;
-  model?: boolean; // whether there is one to ask on this computer
-  onLook?: (pick: string) => Promise<void>;
-}) {
-  const { busy, note, act } = useAction();
-  const ask = onLook && block.action ? onLook : null;
-  return (
-    <section>
-      <div className="heading">
-        <h3>{block.label}</h3>
-        {ask && <Info about="line_year" />}
-        {ask && <By agent={model} />}
-      </div>
-      <p className="quiet">{block.note}</p>
-      <Message note={note} />
-      <ul className="small-lines">
-        {block.lines.map((line) => {
-          const first = line.points[0];
-          const last = line.points[line.points.length - 1];
-          const most = Math.max(0, ...line.points.map((point) => point.size));
-          const least = Math.min(0, ...line.points.map((point) => point.size));
-          const x = (at: number) => (line.points.length > 1 ? (at / (line.points.length - 1)) * WIDE : WIDE / 2);
-          const y = (size: number) => (most > least ? HIGH - 3 - ((size - least) / (most - least)) * (HIGH - 6) : HIGH / 2);
-          const at = line.points.map((point, index) => `${x(index)},${y(point.size)}`);
-          const whole = line.points.filter((point) => !point.unfinished).length;
-          return (
-            <li key={line.question}>
-              <div className="line-head">
-                <strong>{line.label}</strong>
-                <div className="both">
-                  {ask && line.pick !== null && (
-                    <Button
-                      className="small"
-                      busy={busy}
-                      aria-label={`${block.action}: ${line.label}`}
-                      onClick={() => void act(() => ask(line.pick as string))}
-                    >
-                      {block.action}
-                    </Button>
-                  )}
-                  <SeeRows question={line.question} of={line.label} />
-                </div>
-              </div>
-              <div className="plot">
-                <svg
-                  viewBox={`0 0 ${WIDE} ${HIGH}`}
-                  preserveAspectRatio="none"
-                  role="img"
-                  aria-label={line.points.map(inWords).join(", ")}
-                >
-                  <line className="zero" x1="0" x2={WIDE} y1={y(0)} y2={y(0)} />
-                  <polyline points={at.slice(0, whole).join(" ")} />
-                  {whole > 0 && whole < at.length && (
-                    <polyline className="so-far" points={at.slice(whole - 1).join(" ")} />
-                  )}
-                </svg>
-                <Readout
-                  count={line.points.length}
-                  slider={{
-                    label: `${line.label}, one point at a time`,
-                    said: (at) => inWords(line.points[at]!),
-                  }}
-                  left={(at) => (x(at) / WIDE) * 100}
-                  tops={(at) => [(y(line.points[at]!.size) / HIGH) * 100]}
-                >
-                  {(at) => (
-                    <p>
-                      <strong>{reached(line.points[at]!)}</strong> {line.points[at]!.label}
-                    </p>
-                  )}
-                </Readout>
-              </div>
-              <div className="ends">
-                <span>
-                  {first?.label}: {first?.value}
-                </span>
-                <span>
-                  {last?.label}: {last?.value}
-                  {last?.unfinished && " so far"}
-                </span>
-              </div>
-              {line.note && <p className="note">{line.note}</p>}
-              <Numbers
-                of={line.label}
-                rows={line.points.map((point) => [point.label, reached(point)])}
-              />
-            </li>
-          );
-        })}
-      </ul>
-    </section>
   );
 }
 
@@ -1114,45 +577,6 @@ export function Looks({
       </ul>
       <p className="quiet">{block.note}</p>
       {!owner && <p className="quiet">Only an owner can settle these.</p>}
-    </section>
-  );
-}
-
-/** Something only the person knows. The answers say all that they do, so pressing one approves it. */
-export function OneQuestion({
-  block,
-  owner,
-  onAnswered,
-}: {
-  block: Of<"asking">;
-  owner: boolean;
-  onAnswered: () => void;
-}) {
-  const { busy, note, act } = useAction();
-  const meant = useMeant(block.question);
-  const answer = (values: Record<string, string>) =>
-    void act(async () => {
-      const { proposal } = await post<{ proposal: string }>(`/api/forms/${block.form}`, { values });
-      await post<Outcome>(`/api/proposals/${proposal}/approve`); // a refusal throws, with its reason
-      onAnswered();
-    });
-  return (
-    <section>
-      <Heading>{block.label}</Heading>
-      <Message note={note} />
-      {block.detail.map((line) => (
-        <p key={line}>{line}</p>
-      ))}
-      <div className="row">
-        {owner && block.answers.map((one) => (
-          <Button key={one.label} busy={busy} onClick={() => meant() && answer(one.values)}>
-            {one.label}
-          </Button>
-        ))}
-        <SeeRows question={block.question} />
-      </div>
-      <p className="quiet">{block.note}</p>
-      {!owner && <p className="quiet">Only an owner can answer.</p>}
     </section>
   );
 }

@@ -14,7 +14,6 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from redoubt.injection import strip_controls
-from redoubt.surface.screen import Hears
 from redoubt.tools import ToolError
 
 if TYPE_CHECKING:  # agents.py imports this module
@@ -249,20 +248,13 @@ def unkept(pack: "PackSpec") -> list[str]:
     if (purpose := pack.purpose) is None:
         return ["the pack has no purpose"]
     inquirer = None if pack.surface is None else pack.surface.inquirer
-    asking = None if pack.surface is None else pack.surface.asking
 
     def goes_to(question: str) -> str:
-        """In the order of the page: the inquirer, then the sentence, then the reader."""
+        """In the order of the page: the inquirer, then the reader."""
         if purpose.limit_on(question) is not None:
             return "a limit"
         if inquirer is not None and inquirer.hears(question) is not None:
             return "a look"
-        if isinstance(asking, Hears):
-            heard = asking.hear(question)
-            if heard.pick is not None and not heard.declined:
-                return "rules"
-            if heard.final:
-                return "nobody"
         reader = pack.agents[0].reader if pack.agents else None
         found = None if reader is None else reader.read(question, {}).sql
         return "nobody" if found is None else "rules"

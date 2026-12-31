@@ -52,7 +52,7 @@ def test_no_two_names_differ_only_by_case() -> None:
         check=True,
     )
     files = listed.stdout.splitlines()
-    assert "web/src/Check.tsx" in files
+    assert "web/src/Past.tsx" in files
     assert clashes(files) == []
     assert clashes(["src/Check.tsx", "src/check.ts"]) == [{"src/Check", "src/check"}]
     assert clashes(["Docs/a.md", "docs/b.md"]) == [{"Docs", "docs"}]
@@ -76,8 +76,7 @@ def test_every_link_goes_to_our_own_docs_or_stays_on_the_page() -> None:
     assert (
         "const way = ({ name, parts }: View) => address({" in page and page.count("to={way}") == 2
     )
-    again = page.split("const again = (")[1].split("\n  };\n")[0]
-    assert again.count("return ") == again.count("return address({") == 2  # what {to(run)} gets
+    assert "const again = ({ id }: Run) => address({" in page  # what {to(run)} gets
     places = (WEB / "src" / "places.ts").read_text()
     assert 'const START = "#/";' in places
     assert 'return START + names.map((name) => encodeURIComponent(name ?? "")).join("/");' in places
@@ -173,10 +172,9 @@ def test_the_proof_explains_each_promise_and_each_kind_of_refusal() -> None:
 
 # The figures and steps that an "i" stands beside. What explains a page is in its closed line.
 BESIDE = {
-    *("inquiry", "line_year", "model_call", "route"),  # figures
+    *("inquiry", "model_call", "route"),  # figures
     *(
         "general",
-        "check",
         "file_layout",
         "folder",
         "follow_up",
@@ -184,7 +182,7 @@ BESIDE = {
         "queue",
         "reading",
     ),  # steps
-    *("sheet", "signature", "starting", "trace", "trouble", "typing"),
+    *("signature", "starting", "trace", "trouble"),
 }
 
 
@@ -251,13 +249,8 @@ def test_the_page_uses_the_links_between_traces() -> None:
     assert "[id, tries, fresh]" in trace  # a decided change is read again
 
 
-def test_each_chart_of_a_letter_has_its_numbers_in_a_table() -> None:
-    figures = (ROOT / "web/src/Figures.tsx").read_text()
-    for chart in ("Small",):
-        body = figures.split(f"export function {chart}(")[1].split("\n}\n")[0]
-        assert "<Numbers" in body, chart
-    for file in ("Past", "Lined"):  # the last 12 months: the columns, and the lines in a table
-        assert "<Numbers" in (ROOT / f"web/src/{file}.tsx").read_text(), file
+def test_a_chart_has_its_numbers_in_a_table() -> None:
+    assert "<Numbers" in (ROOT / "web/src/Past.tsx").read_text()
 
 
 def test_the_letter_gives_an_owner_the_buttons_on_its_rows_and_paragraphs() -> None:
@@ -319,7 +312,7 @@ def test_the_time_left_goes_by_the_rounds_and_not_by_the_loading() -> None:
 
 
 def test_every_wait_for_the_model_is_drawn_the_same_and_can_hold_still() -> None:
-    for name in ("Review", "Starting", "Typed"):
+    for name in ("Review", "Starting"):
         assert "<ModelProgress\n" in (WEB / "src" / f"{name}.tsx").read_text(), name
     styles = (WEB / "src" / "app" / "globals.css").read_text()
     still = re.sub(

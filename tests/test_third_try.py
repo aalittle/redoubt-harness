@@ -38,7 +38,6 @@ def test_every_answer_with_another_question_after_it_asks_whether_it_was_meant()
     assert "meant() && change(async () => {" in SOURCE["Review.tsx"]
     figures = SOURCE["Figures.tsx"]
     assert "meant() && void act(() => ask(item.form, item.values))" in figures
-    assert "meant() && answer(one.values)" in figures
 
 
 def test_a_key_that_is_held_down_is_one_press() -> None:

@@ -5,7 +5,6 @@
 export type Place = {
   screen: string;
   part: string | null;
-  asked?: string | null; // a question made of listed words, as the names of those words
   pick?: string | null; // what the lists of the view are set to
 };
 
@@ -25,16 +24,17 @@ const said = () =>
 
 export function read(): Place | null {
   if (!window.location.hash.startsWith(START)) return null;
-  const [screen = "", part, asked, pick] = said();
-  return screen ? { screen, part: part || null, asked: asked || null, pick: pick || null } : null;
+  const [screen = "", part, , pick] = said();
+  return screen ? { screen, part: part || null, pick: pick || null } : null;
 }
 
 // Who uses the page, as the start of their id. What a person chose has this after it in the address,
 // so that Back never opens it for someone else, also after a reload.
 let me = "";
 
-export const address = ({ screen, part, asked, pick }: Place) => {
-  const names = [screen, part, asked, pick, asked || pick ? me : null];
+// The third name is empty. Addresses from before 0.8 can have a question there, which nothing opens now.
+export const address = ({ screen, part, pick }: Place) => {
+  const names = [screen, part, null, pick, pick ? me : null];
   while (names.length > 1 && !names[names.length - 1]) names.pop();
   return START + names.map((name) => encodeURIComponent(name ?? "")).join("/");
 };
@@ -68,18 +68,18 @@ export const sent = () => {
 export const keep = (place: Place) => {
   const now = read();
   if (now ? now.part === place.part && now.pick !== place.pick : place.pick) {
-    remark({ ...place, asked: now?.asked ?? null });
+    remark(place);
   }
 };
 
-const plain = (place: Place): Place => ({ ...place, asked: null, pick: null });
+const plain = (place: Place): Place => ({ ...place, pick: null });
 
 /** The place that a link, Back or a reload led to, without what someone else chose there. What
  * nobody's name is on, such as an old bookmark, is this person's from now on. */
 export const found = (): Place | null => {
   const now = read();
   const whose = said()[4] ?? "";
-  if (!now || !me || whose === me || !(now.asked || now.pick)) return now;
+  if (!now || !me || whose === me || !now.pick) return now;
   const here = whose ? plain(now) : now;
   remark(here);
   return here;
@@ -94,5 +94,5 @@ export const belongs = (id: string | null): Place | null => {
   const now = found();
   if (!now || !was) return null;
   if (switched) return plain(now);
-  return now.asked === was.asked && now.pick === was.pick ? null : now;
+  return now.pick === was.pick ? null : now;
 };
