@@ -14,6 +14,8 @@ class GridColumn:
     about: str = ""  # a few words under the label, always shown
     means: str = ""  # all of it, behind "What the columns mean"
     amount: bool = False  # it stands at the right
+    # A row is a card on a narrow screen, with its fields in the opened row. This one is on the card
+    on_card: bool = False
 
 
 @dataclass(frozen=True)
