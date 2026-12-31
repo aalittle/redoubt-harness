@@ -66,7 +66,7 @@ def what_it_holds(settings: DbSettings, pack: PackDb, harness_kinds: Sequence[st
         if _has(conn, "public.chat"):
             about = "select count(*) from public.chat where app = %s"
             said = conn.execute(about, (pack.name,)).fetchone()
-        return Holds(len(tables), rows, *row, 0 if said is None else said[0])
+        return Holds(len(tables), rows, row[0], row[1], 0 if said is None else said[0])
 
 
 def unsettled(settings: DbSettings, pack: PackDb) -> str | None:

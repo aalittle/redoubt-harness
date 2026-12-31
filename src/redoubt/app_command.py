@@ -229,18 +229,10 @@ def _refuse_beside_a_gone_app(settings: DbSettings, packs: Sequence[PackDb]) -> 
 def _loaded(check: Callable[[], object]) -> list[PackDb]:
     """Every installed app, if they can all be used together."""
     packs = discover_packs()
-    registry, screens = Registry(), list[str]()
+    registry = Registry()
     for pack in packs:
         if pack.build is not None:
-            spec = pack.build()
-            registry.add_pack(spec)
-            if spec.surface is not None:
-                screens.append(pack.name)
-    if len(screens) > 1:
-        raise AppError(
-            f"{' and '.join(screens)} both have screens, and Redoubt shows one app. Remove one"
-            " first with `redoubt app remove NAME`, which also deletes its data"
-        )
+            registry.add_pack(pack.build())
     role_specs(packs)
     check()
     return packs

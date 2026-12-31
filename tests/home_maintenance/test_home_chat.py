@@ -406,7 +406,7 @@ def test_a_members_chats_are_out_of_reach_for_another(web: World) -> None:
     say(tab, "A question of the owner")
     (one,) = tab.http.get("/api/chats").json()["chats"]
     tab.become(viewer)
-    assert tab.http.get("/api/chats").json() == {"chats": []}
+    assert tab.http.get("/api/chats").json() == {"chats": [], "total": 0}
     assert tab.post("/api/chat/open", {"id": one["id"]}).status_code == 404
     assert tab.post("/api/chat/delete", {"id": one["id"]}).json() == {"deleted": 0}
     assert tab.post("/api/chat/delete", {"id": None}).json() == {"deleted": 0}

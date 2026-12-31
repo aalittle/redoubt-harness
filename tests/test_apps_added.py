@@ -265,17 +265,14 @@ def test_it_asks_first(
     assert ("boat" in added_apps()) is not goes_on
 
 
-def test_a_second_app_with_screens_is_refused(
+def test_a_second_app_with_screens_is_added_beside_the_first(
     home: DbSettings, pack_app: Pack, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    tables = FIRST.replace("ask", "raft").replace("oar", "paddle")
+    raft = pack_app("raft", role="redoubt_read_raft", schema="raft", sql=[tables])
     assert main(["app", "add", str(pack_app()), "--yes"]) == 0
-    before = ask(home, "select count(*) from pg_class")
-    assert main(["app", "add", str(pack_app("raft")), "--yes"]) == 1
-    said = capsys.readouterr().err
-    assert "boat and raft both have screens, and Redoubt shows one app" in said
-    assert "redoubt app remove NAME" in said
-    assert set(added_apps()) == {"boat"}
-    assert ask(home, "select count(*) from pg_class") == before
+    assert main(["app", "add", str(raft), "--yes"]) == 0
+    assert set(added_apps()) == {"boat", "raft"}
     audit_database(home, discover_packs())
 
 

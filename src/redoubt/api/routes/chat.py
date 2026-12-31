@@ -165,7 +165,7 @@ def say(here: Here, body: ChatBody, request: Request) -> dict[str, Any]:
 
     def begin() -> None:
         turns.append(turn)
-        here.chatting = member.id
+        here.looking.chatting = (here.services.app, member.id)
 
     if not here.looking.start(work, begin):
         raise HTTPException(409, "the model is still busy with another question; try again soon")
@@ -177,8 +177,9 @@ def stop(here: Here, body: Body, request: Request) -> dict[str, Any]:
     with here.database() as conn:
         member = here.member_of(conn, request)
     turns = [] if (talk := here.chats.get(member.id)) is None else talk.turns
+    mine = (here.services.app, member.id)
     if not here.looking.stop(
-        lambda: here.chatting == member.id and bool(turns) and not turns[-1].ended
+        lambda: here.looking.chatting == mine and bool(turns) and not turns[-1].ended
     ):
         raise HTTPException(403, "only the person who asked may stop it")
     return {"stopping": True}
@@ -257,5 +258,6 @@ def _open(conn: Connection, here: Server, member: UUID) -> Talk:
 
 def _not_while_it_works(here: Server, member: UUID) -> None:
     """The turn is kept when it ends, and would come back into a chat that was deleted."""
-    if here.chatting == member and here.looking.now().state == "working":
+    mine = here.looking.chatting == (here.services.app, member)
+    if mine and here.looking.now().state == "working":
         raise HTTPException(409, "stop the answer first")

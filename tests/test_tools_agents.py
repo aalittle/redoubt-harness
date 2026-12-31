@@ -8,6 +8,7 @@ from fakes import EchoArgs, Ran, make_agent, make_pack, make_tools
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from redoubt.agents import AgentSpec, MemoryType, PackSpec, Registry, RegistryError, RoutingPolicy
+from redoubt.memory import memory_kind
 from redoubt.tools import Tool, ToolResult
 
 
@@ -155,6 +156,26 @@ def test_unknown_memory_types_are_refused() -> None:
         agent(memory_reads=frozenset({"preference"})),
         memory_types=[MemoryType("preference", shareable=True)],
     )
+
+
+def test_two_apps_can_not_have_a_type_of_note_with_one_name() -> None:
+    """An agent reads notes by the name of their type, so it would read the other app's."""
+    registry = Registry()
+    for name in ("p", "q"):
+        reads = agent(
+            name=f"{name}_agent",
+            pack=name,
+            tools=frozenset(),
+            memory_reads=frozenset({"preference"}),
+        )
+        types = [MemoryType("preference")]
+        kinds = [memory_kind(types)]
+        pack = PackSpec(name, name, agents=[reads], memory_types=types, proposal_kinds=kinds)
+        if name == "p":
+            registry.add_pack(pack)
+        else:
+            with pytest.raises(RegistryError, match="packs p and q both have memory types"):
+                registry.add_pack(pack)
 
 
 def test_api_route_needs_a_pack_with_synthetic_data() -> None:

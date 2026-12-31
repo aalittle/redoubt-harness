@@ -86,6 +86,7 @@ def agent(here: Here, request: Request) -> dict[str, Any]:
                 here.services.tests,
                 here.surface.inquirer,
                 here.services.model_about(),
+                here.services.suites,
             )
         )
 

@@ -472,6 +472,36 @@ def test_a_note_is_stored_as_one_plain_line(world: World) -> None:
     assert world.one("select content from memory_entry") == "show cents never"
 
 
+def test_two_apps_that_keep_notes_are_installed_together(world: World) -> None:
+    """Each declares the one way to write a note, and its own knows only its own types."""
+    recipe = MemoryType("recipe")
+    cook = replace(
+        world.agent("note_taker"),
+        name="cook",
+        pack="kitchen",
+        tools=frozenset(),
+        memory_reads=frozenset({"recipe"}),
+        memory_writes=frozenset({"recipe"}),
+    )
+    kitchen = PackSpec(
+        "kitchen",
+        "kitchen",
+        agents=[cook],
+        memory_types=[recipe],
+        proposal_kinds=[memory_kind([recipe])],
+    )
+    registry = Registry()
+    registry.add_pack(world.pack)
+    registry.add_pack(kitchen)
+    setup = memory_setup(world.pack, kitchen)
+    for name in ("preference", "recipe"):
+        agent = setup.agent_for(name, private=True)
+        added = world.memory("ann").add(registry.proposal_kinds, name, f"a {name}", agent)
+        assert added.status == "done", added.message
+    kept = {(entry.type, entry.text) for entry in world.memory("ann").list()}
+    assert kept == {("preference", "a preference"), ("recipe", "a recipe")}
+
+
 def test_a_household_kind_cannot_set_data_aside() -> None:
     kind = memory_kind(MEMORY_TYPES)
     with pytest.raises(ValueError, match="own data"):

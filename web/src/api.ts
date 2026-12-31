@@ -460,10 +460,16 @@ export function setToken(value: string) {
   csrf = value;
 }
 
+/** The page at /apps/NAME/ asks about that app. The one at / asks about the first. */
+export function addressOf(path: string, page: string) {
+  const app = /^\/apps\/([a-z0-9_]+)\/?$/.exec(page)?.[1];
+  return app ? path.replace(/^\/api\//, `/api/apps/${app}/`) : path;
+}
+
 async function send<T>(path: string, options: RequestInit, saves = false): Promise<T> {
   let reply: Response;
   try {
-    reply = await fetch(path, options);
+    reply = await fetch(addressOf(path, globalThis.location?.pathname ?? "/"), options);
   } catch (error) {
     // One that we gave up on ourselves says nothing about the server.
     if (options.signal?.aborted) throw error;

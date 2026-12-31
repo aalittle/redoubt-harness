@@ -35,7 +35,9 @@ export function Earlier({
     void act(load);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
-  useEffect(() => heading.current?.focus(), []);
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
   const remove = (id: string | null) =>
     act(async () => {
       try {

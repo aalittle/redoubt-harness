@@ -50,8 +50,10 @@ def visit(here: Here, request: Request) -> dict[str, Any]:
     it is a post: opening an address must change nothing."""
     with here.database() as conn:
         member = here.member_of(conn, request)
+        if here.surface.news is None:  # or an app that has some would think they saw it
+            return {"since": None, "items": []}
         this = look(conn, member.id)
-        if this.since is None or here.surface.news is None:
+        if this.since is None:
             return {"since": None, "items": []}
         items = here.surface.news.since(conn, member.id, this.since, this.started)
     found = {"since": this.since.isoformat(), "items": [asdict(item) for item in items]}
