@@ -136,12 +136,13 @@ def run_question(
     limits: Limits | None = None,
     stopped: Callable[[], bool] = lambda: False,
     earlier: Sequence[Message] = (),
+    about: dict[str, Any] | None = None,
 ) -> tuple[RunResult, Path]:
     """Let the agent's model answer, as this member. `conn` is for tokens and proposals. The
     model's SQL never runs on it. `provider` is the local model. `api` is the cloud one, and
     is used only if `use_api` says the person asked and the router finds that it may be.
     `data` makes it a job, and `done` goes with it: see run_agent. `limits` is for a job that
-    nobody waits on: without it, the run gets the usual ones. `stopped` and `earlier`: see
+    nobody waits on: without it, the run gets the usual ones. `stopped`, `earlier` and `about`: see
     run_agent."""
     run_id = uuid4()
     path = trace_path(root, run_id, now().date())
@@ -180,6 +181,7 @@ def run_question(
             end=access.end,
             stopped=stopped,
             earlier=earlier,
+            about=about,
         )
     return result, path
 

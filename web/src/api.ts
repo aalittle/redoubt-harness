@@ -210,6 +210,7 @@ export type GridRow = {
   kind: string;
   removable: boolean;
   later: boolean;
+  record: string; // where a query finds it
 };
 export type GridGroup = { label: string; about: string; note: string; note_later: string; counted: [string, string]; waits: boolean };
 /** Rows that a person puts in groups and in order, and edits in place. */

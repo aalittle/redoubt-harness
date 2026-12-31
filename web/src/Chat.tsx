@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { get, getQuietly, post, type Asked, type Outcome, type Proposal } from "./api";
 import { lands } from "./handback";
-import { Failure, Loading, Message, Question } from "./messages";
+import { Earlier } from "./Earlier";
+import { Failure, Loading, Message } from "./messages";
 import { Button } from "./parts";
 import { ModelProgress } from "./Progress";
 import { asText, plural, useAction } from "./shared";
+import type { Subject } from "./subject";
 
 const PATH = "/api/chat";
 const EVERY = 700; // milliseconds between looks while the model works
@@ -21,6 +23,7 @@ type Step = {
 };
 type Turn = {
   asked: string;
+  about: string; // the row or the page that it is about
   at: string;
   steps: Step[];
   answer: string;
@@ -34,6 +37,7 @@ type Turn = {
   working: boolean;
 };
 type Shown = {
+  id: string; // of the conversation that is open
   turns: Turn[];
   busy: boolean;
   no_model: string | null;
@@ -57,6 +61,10 @@ export function Chat({
   owner,
   fix,
   fresh,
+  page,
+  about,
+  onAbout,
+  onAsked,
   onHide,
   onSteps,
   onChanged,
@@ -66,6 +74,10 @@ export function Chat({
   owner: boolean;
   fix: string; // what to do when there is no model
   fresh: string; // changes when something elsewhere may have decided on a change
+  page: Subject | null; // the page that is open, if it can be asked about
+  about: Subject | null; // what the next question is about
+  onAbout: (about: Subject | null) => void;
+  onAsked: (about: Subject) => void; // it went with a question. Another can have been chosen since
   onHide: () => void;
   onSteps: (run: string) => void;
   onChanged: () => void;
@@ -73,7 +85,7 @@ export function Chat({
   const [shown, setShown] = useState<Shown | null>(null);
   const [text, setText] = useState("");
   const [stopping, setStopping] = useState(false);
-  const [leaving, setLeaving] = useState(false); // asked whether to forget the conversation
+  const [listing, setListing] = useState(false); // the earlier chats stand here instead
   const [told, setTold] = useState(""); // for a screen reader
   const { busy, note, act, clear } = useAction();
   const field = useRef<HTMLTextAreaElement>(null);
@@ -106,8 +118,18 @@ export function Chat({
   }, [working, fresh]);
 
   const worked = useRef(false);
+  const asked = useRef<Subject | null>(null); // what the last question was about
+  const back = useRef<Subject | null>(null); // put above the field again, and not by a press
   useEffect(() => {
     if (worked.current && !working && last) setTold(heard(last));
+    if (!working && last && asked.current) {
+      // A turn that came to nothing is not in the conversation, so the next question needs this again.
+      if (last.problem && !about) {
+        back.current = asked.current;
+        onAbout(asked.current);
+      }
+      asked.current = null;
+    }
     if (working) setTold("");
     worked.current = working;
   }, [working, last]);
@@ -121,15 +143,40 @@ export function Chat({
     box.scrollTop = box.scrollHeight;
     // Of a long answer the beginning is what they read first.
     if (answer && answer.offsetTop < box.scrollTop) box.scrollTop = answer.offsetTop - 12;
-  }, [turns.length, working, steps, open]);
+  }, [turns.length, working, steps, open, listing]);
 
-  const say = (typed: string) =>
+  // A row was put here from the page, and a question about it comes next.
+  useEffect(() => {
+    if (!about || about === back.current) return; // that one takes the keyboard from nobody
+    setListing(false);
+    const timer = window.setTimeout(() => field.current?.focus()); // the list stood in its place
+    return () => window.clearTimeout(timer);
+  }, [about]);
+
+  const say = (typed: string, on: Subject | null) =>
     act(async () => {
       atEnd.current = true;
-      await post(PATH, { text: typed }, false);
+      try {
+        await post(PATH, { text: typed, chat: shown?.id ?? null, about: on && { screen: on.screen, pick: on.pick, row: on.row } }, false);
+      } catch (error) {
+        await load().catch(() => undefined); // another tab can have opened another chat
+        throw error;
+      }
+      asked.current = on;
+      if (on) onAsked(on); // the questions after it have it from the conversation
       // Only once it was taken, so that a refusal loses nothing. An example isn't what stands there.
       setText((now) => (now === typed ? "" : now));
       await load();
+    });
+  /** Another conversation, and the keyboard in its field. */
+  const other = (what: "new" | "open", body: { id?: string }) =>
+    act(async () => {
+      await post(`${PATH}/${what}`, body, false);
+      asked.current = null;
+      atEnd.current = true;
+      await load();
+      setListing(false);
+      window.setTimeout(() => field.current?.focus());
     });
   const decide = (path: () => Promise<string>, action: "approve" | "reject") =>
     act(async () => {
@@ -142,10 +189,15 @@ export function Chat({
     });
   const undo = ({ form, change }: { form: string; change: string }) =>
     decide(async () => (await post<Asked>(`/api/forms/${form}`, { values: { change } })).proposal, "approve");
+  /** The button that was pressed goes away, and typing is what comes next. */
+  const choose = (what: Subject | null) => {
+    onAbout(what);
+    field.current?.focus();
+  };
   const none = shown?.no_model ?? null;
   const send = () => {
     if (text.trim() === "" || busy || working) return;
-    void say(text);
+    void say(text, about);
   };
 
   return (
@@ -155,13 +207,25 @@ export function Chat({
       aria-labelledby="chat-name"
       hidden={!open}
       onKeyDown={(event) => {
-        if (event.key === "Escape" && over && !leaving) onHide();
+        if (event.key === "Escape" && over && !event.defaultPrevented) onHide();
       }}
     >
       <div className="talk-top">
         <h2 id="chat-name">Chat</h2>
-        {turns.length > 0 && !leaving && (
-          <Button className="link" busy={busy} off={working ? "" : false} onClick={() => setLeaving(true)}>
+        <Button
+          className="link"
+          aria-expanded={listing}
+          busy={busy}
+          off={working ? "" : false}
+          onClick={() => {
+            clear();
+            setListing(!listing);
+          }}
+        >
+          Earlier chats
+        </Button>
+        {(turns.length > 0 || listing) && (
+          <Button className="link" busy={busy} off={working ? "" : false} onClick={() => void other("new", {})}>
             New chat
           </Button>
         )}
@@ -176,30 +240,11 @@ export function Chat({
           atEnd.current = box.scrollHeight - box.scrollTop - box.clientHeight < NEAR;
         }}
       >
-        {leaving && (
-          <Question
-            title="Forget this chat?"
-            act="Forget it"
-            keep="Keep it"
-            busy={busy}
-            onAct={() =>
-              void act(async () => {
-                await post(`${PATH}/new`, {}, false);
-                await load();
-                setLeaving(false);
-                field.current?.focus();
-              })
-            }
-            onKeep={() => {
-              setLeaving(false);
-              field.current?.focus();
-            }}
-          >
-            What it saved stays saved, and what waits for you stays in To do.
-          </Question>
+        {listing && (
+          <Earlier open={shown?.id ?? null} busy={busy} act={act} onOpen={(id) => void other("open", { id })} onGone={load} />
         )}
-        {shown === null && (busy ? <Loading what="Opening the chat." /> : <Button onClick={() => void act(load)}>Try again</Button>)}
-        {shown !== null && turns.length === 0 && (
+        {!listing && shown === null && (busy ? <Loading what="Opening the chat." /> : <Button onClick={() => void act(load)}>Try again</Button>)}
+        {!listing && shown !== null && turns.length === 0 && (
           <section className="talk-start">
             <h3>Ask anything.</h3>
             <p>
@@ -210,7 +255,7 @@ export function Chat({
               <ul>
                 {shown.examples.map((example) => (
                   <li key={example}>
-                    <Button className="link" busy={busy} onClick={() => void say(example)}>
+                    <Button className="link" busy={busy} onClick={() => void say(example, null)}>
                       {example}
                     </Button>
                   </li>
@@ -230,12 +275,13 @@ export function Chat({
             )}
           </section>
         )}
-        <ol className="turns">
+        <ol className="turns" hidden={listing}>
           {turns.map((turn) => (
             <li key={turn.at} {...lands(turn.at)}>
               <p className="said">
                 <span className="heard">You: </span>
                 {turn.asked}
+                {turn.about && <span className="quiet">About {turn.about}</span>}
               </p>
               {turn.steps.map((step, index) => (
                 <Did key={index} step={step} />
@@ -284,7 +330,7 @@ export function Chat({
               ))}
               {!turn.working && turn.run_id && (
                 <p className="quiet">
-                  {turn.answer && (turn.steps.some(({ table }) => table) ? "The model’s own words. Check them against the rows above. " : "The model’s own words. It looked nothing up. ")}
+                  {turn.answer && (turn.steps.some(({ table }) => table) ? "The model’s own words. Check them against the rows above. " : turn.about ? "The model’s own words, from what stands there. It looked nothing else up. " : "The model’s own words. It looked nothing up. ")}
                   <Button className="link" onClick={() => onSteps(turn.run_id as string)}>
                     See every step
                   </Button>
@@ -299,7 +345,7 @@ export function Chat({
       </p>
       <div className="talk-next">
         <Message note={note} />
-        {none !== null ? (
+        {listing ? null : none !== null ? (
           <p className="no-model">
             <strong>There is no model to chat with on this computer.</strong> The reason: {none}. {fix}
           </p>
@@ -311,6 +357,22 @@ export function Chat({
               send();
             }}
           >
+            {(about ?? page) && (
+              <p className="talk-about">
+                {about ? (
+                  <>
+                    <span>About {about.label}</span>
+                    <Button type="button" className="link" busy={busy} onClick={() => choose(null)}>
+                      Take it off<span className="heard">: {about.label}</span>
+                    </Button>
+                  </>
+                ) : (
+                  <Button type="button" className="link" busy={busy} onClick={() => choose(page)}>
+                    Ask about this page
+                  </Button>
+                )}
+              </p>
+            )}
             <label>
               <span>{turns.length === 0 ? "Your question" : "What next?"}</span>
               <textarea

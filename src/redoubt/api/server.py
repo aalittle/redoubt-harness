@@ -19,7 +19,7 @@ from redoubt.api.services import Services
 from redoubt.api.session import LIFETIME, Session, read_session
 from redoubt.approvals import Connection
 from redoubt.ask import Caller, OnPurpose, ask_purpose, identify
-from redoubt.chat import Turn
+from redoubt.chats import Talk
 from redoubt.db.bootstrap import APP_ROLE
 from redoubt.members import Member, list_members
 from redoubt.providers.base import NOT_DOWNLOADED, ModelProvider, Unreachable
@@ -59,8 +59,8 @@ class Server:
         # now. The key is the app, the member and what they picked.
         self.looking = OneModel() if first is None else first.looking
         self.looks: dict[tuple[str, UUID, str], Looked] = {} if first is None else first.looks
-        # Each member's conversation with this app.
-        self.chats: dict[UUID, list[Turn]] = {}
+        # The conversation with this app that each member has open.
+        self.chats: dict[UUID, Talk] = {}
 
     def is_elsewhere(self, app: str) -> bool:
         """Does another app here have this name? A question put to it is opened there. One of an

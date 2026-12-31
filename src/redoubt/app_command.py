@@ -338,6 +338,11 @@ def _warn(name: str, holds: Holds) -> None:
     if holds.waiting:
         print(f"{holds.waiting} proposed changes that nobody has decided on are deleted too.")
     print("A backup of all of Redoubt's data is saved first, and is not encrypted.")
+    if holds.chats:
+        print(
+            f"Members' chats about it are deleted for good ({holds.chats}). The backup doesn't have"
+        )
+        print("them, so they can't be brought back.")
     if holds.notes:
         print(f"Members' notes stay ({holds.notes}). Each member can see and erase their own with")
         print("`redoubt memory`. The backup doesn't have them.")

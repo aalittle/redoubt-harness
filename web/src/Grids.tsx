@@ -2,7 +2,7 @@
 // sent after the one before it. What the rows are about, and every word of theirs, comes from the pack.
 
 import {
-  useCallback, useEffect, useLayoutEffect, useRef, useState,
+  useCallback, useContext, useEffect, useLayoutEffect, useRef, useState,
   type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject,
 } from "react";
 import type { Grid, GridCell, GridGroup, GridRow } from "./api";
@@ -11,6 +11,7 @@ import { Empty, Message, type Note } from "./messages";
 import { changed, has, nextOf, stays, stepped, type Change, type Place } from "./ordering";
 import { Button, Field, List } from "./parts";
 import { Fields, filled, useAction } from "./shared";
+import { AsksAbout } from "./subject";
 
 const PAUSE = 700; // ms after the last arrow key, so that five of them are one change
 const NARROW = 860; // px. Under this, each row is a card
@@ -702,6 +703,7 @@ function Opened({ narrow = false, ...about }: About & { narrow?: boolean }) {
         <Cell row={row.id} cell={cell} label={cell.label} owner={owner} typed={typed} onEdit={onEdit} />
       </Labeled>
     ));
+  const ask = useContext(AsksAbout);
   const cut = row.more.findIndex(({ long }) => long) + 1;
   const heads = [...new Set(row.said.map(([head]) => head))];
   return (
@@ -745,6 +747,11 @@ function Opened({ narrow = false, ...about }: About & { narrow?: boolean }) {
       </div>
       <div className="row">
         <Button className="small" onClick={onOpen}>Close</Button>
+        {ask && (
+          <Button className="small" aria-label={`Ask about this: ${row.name}`} onClick={() => ask(row)}>
+            Ask about this
+          </Button>
+        )}
         {owner && <span className="quiet">Each change is saved when you leave the field.</span>}
         {owner && grid.removes && row.removable && (
           <Button className="link grid-remove" aria-label={`${grid.removes_label}: ${row.name}`} onClick={(event) => once(event) && onRemove()}>

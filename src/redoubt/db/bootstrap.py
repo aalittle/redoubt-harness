@@ -40,6 +40,8 @@ HARNESS_TABLES = frozenset(
         "budget_cap",
         "budget_ledger",
         "capability_token",
+        "chat",
+        "chat_turn",
         "household",
         "import_batch",
         "installed_app",

@@ -26,7 +26,8 @@ def test_only_the_second_button_of_a_question_does_it() -> None:
 def test_escape_still_works_after_a_click_beside_the_buttons() -> None:
     """The second click of a double click lands there. The keyboard stays in the question."""
     group = QUESTION.split('role="group"')[1].split("<p ")[0]
-    assert "tabIndex={-1}" in group and 'event.key === "Escape" && !busy) onKeep()' in group
+    assert "tabIndex={-1}" in group and 'event.key !== "Escape" || busy) return' in group
+    assert "onKeep();" in group
 
 
 def test_a_note_is_erased_in_one_place_only() -> None:

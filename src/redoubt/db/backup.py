@@ -25,9 +25,13 @@ from redoubt.db.settings import SUPERUSER, DbSettings
 Connection = psycopg.Connection[TupleRow]
 FORMAT = 1
 ABOUT = "backup.json"
-# The notes, and the log of them, which would name notes that are not there. The other two say how
-# this database was set up, and the one that a backup goes into has its own.
-LEFT_OUT = ("memory_entry", "memory_change", "schema_migrations", "installed_app")
+# The notes and the chats, each for one member alone, and the log of the notes, which would name
+# notes that are not there. The other two say how this database was set up, and the one that a
+# backup goes into has its own.
+LEFT_OUT = (
+    *("memory_entry", "memory_change", "chat", "chat_turn"),
+    *("schema_migrations", "installed_app"),
+)
 
 
 class BackupError(Exception):
