@@ -37,6 +37,7 @@ from home_maintenance.agent import (
     why_unfinished,
 )
 from home_maintenance.costs import ABOUT_COST, PERIODS, Period, add_up, open_repairs
+from home_maintenance.drafting import draft, said_of
 from home_maintenance.house import NOTES_READ, Finding, Job, Look, Note, Repair, as_data, day, id_of
 from home_maintenance.reminders import Connection
 from redoubt.app import (
@@ -59,6 +60,7 @@ from redoubt.app import (
     run_question,
     sort_question,
 )
+from redoubt.app.screens import Adding
 
 AGENT = "house_adviser"
 EXPLAINER = "house_explainer"
@@ -230,6 +232,9 @@ class Study(Look):
     why: str = ""  # in the model's words
     short: str = ""  # its answer in a sentence, when it is general knowledge
     general: General = field(default_factory=lambda: General(()))
+    asks_what_is_missing: bool = False  # so that each point is work for the list
+    # The forms that add its points to the list, by the point. An owner alone gets any.
+    drafts: dict[int, Adding] = field(default_factory=dict[int, Adding])
     cannot: bool = False
     listed: tuple[Job | Repair, ...] = ()  # what a model would have weighed, when none did
     notes: tuple[Note, ...] = ()
@@ -310,6 +315,15 @@ class Study(Look):
         self.facts = tuple(known[one] for one in dict.fromkeys(facts) if one in known)
         self.ended = True
 
+    def draft_jobs(self) -> None:
+        """A form for each point that is work which repeats. If they asked what is missing, each
+        point is work."""
+        made = [
+            draft(one, self.items(), repeats=self.asks_what_is_missing)
+            for one in self.general.points
+        ]
+        self.drafts = {at: one for at, one in enumerate(made) if one is not None}
+
     def give_up(self, missing: str) -> None:
         self.why = self._sentence(missing)
         self.cannot = self.ended = True
@@ -389,13 +403,18 @@ def adviser_tools(study: Study | None, asked: str = "") -> list[AnyTool]:
         on().settle(args.facts, args.why, args.jobs)
         return ToolResult({"done": True}, summary="answered")
 
-    def explain(_: ToolContext, args: ExplainArgs) -> ToolResult:
+    def explain(context: ToolContext, args: ExplainArgs) -> ToolResult:
         new = args.asks_what_is_missing
         points = [one.says for one in args.points if not (new and one.in_the_log)]
         # What the log has already is not missing from it, and the first line may name that too.
         short = args.short if len(points) == len(args.points) else IN_GENERAL
+        on().asks_what_is_missing = new
         on().explain(asked, short, points, *(([], []) if new else (args.jobs, args.facts)))
-        return ToolResult({"done": True}, summary="answered from general knowledge")
+        said = "answered from general knowledge"
+        if context.role == "owner":
+            on().draft_jobs()
+            said += "".join(f". Point {at + 1}: {said_of(one)}" for at, one in on().drafts.items())
+        return ToolResult({"done": True}, summary=said)
 
     def cannot_answer(_: ToolContext, args: CannotArgs) -> ToolResult:
         on().give_up(args.missing)

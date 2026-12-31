@@ -834,7 +834,8 @@ button.part .what { text-decoration: underline; text-decoration-color: var(--qui
 .looked :is(.heading, .progress, .note) { margin: 0; }
 .looked > .note.empty { display: none; }
 .came { display: grid; gap: 16px; }
-.came:focus, .why:focus { outline: none; }
+.drafted { display: grid; gap: 12px; padding: 12px 0; }
+.came:focus, .why:focus, .drafted:focus { outline: none; }
 .answer-card { display: grid; gap: 12px; padding: 20px 24px; border: 1px solid var(--quiet); border-radius: 8px; }
 .answer-card .heading { flex-wrap: wrap; gap: 8px 12px; }
 .inquirer { display: grid; gap: 16px; }

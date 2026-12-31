@@ -166,8 +166,18 @@ class Purpose:
         )
 
     def examples(self, owner: bool = True) -> list[tuple[Kind, list[str]]]:
-        """Each kind, with its examples as a person can ask them. Only an owner may propose a
-        change, so nobody else is offered one."""
+        """Each kind once, with its examples as a person can ask them. Two agents or two changes of
+        one kind are one group: a person doesn't need to know who answers. Only an owner may
+        propose a change, so nobody else is offered one."""
+        grouped: dict[type[Kind], tuple[Kind, list[str]]] = {}
+        for kind, examples in self.filled():
+            if isinstance(kind, Act) and not owner:
+                continue
+            grouped.setdefault(type(kind), (kind, []))[1].extend(examples)
+        return list(grouped.values())
+
+    def filled(self) -> list[tuple[Kind, list[str]]]:
+        """What each entry of `answers` gives, for `unkept`."""
         names: Mapping[str, str] = {}
         if any(_NAME.search(one) for kind in self.answers for one in kind.examples):
             try:
@@ -176,8 +186,6 @@ class Purpose:
                 names = {}
         filled: list[tuple[Kind, list[str]]] = []
         for kind in self.answers:
-            if isinstance(kind, Act) and not owner:
-                continue
             here = [
                 _NAME.sub(lambda name: strip_controls(names[name[1]]), one)
                 for one in kind.examples
@@ -275,7 +283,7 @@ def unkept(pack: "PackSpec") -> list[str]:
         return "nobody" if found is None else "rules"
 
     wrong: list[str] = []
-    filled = {id(kind): examples for kind, examples in purpose.examples()}
+    filled = {id(kind): examples for kind, examples in purpose.filled()}
     for kind in purpose.answers:
         if len(filled.get(id(kind), [])) < len(kind.examples):
             wrong.append(f"{type(kind).__name__}: an example has a name that is not in the records")

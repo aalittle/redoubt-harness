@@ -9,6 +9,7 @@ import psycopg
 from home_maintenance.adviser import CANNOT, GAS, Advice, Study, advise, by_rule
 from home_maintenance.agent import Answer, fixed_order, look_at, nothing, unranked, with_agent
 from home_maintenance.demo import load_house
+from home_maintenance.drafting import asked_to_add
 from home_maintenance.house import House, Look, as_read_role, day
 from home_maintenance.reminders import Connection
 from redoubt.app import (
@@ -110,6 +111,10 @@ def _ask(conn: Connection, args: argparse.Namespace) -> int:
     told = ask_purpose(args.question, pack.purpose, pack.name, root, caller=caller)
     if told is not None and pack.purpose is not None:  # as the page does, before any agent
         return report_purpose(told, pack.purpose, caller.role, sys.stdout)
+
+    if asked_to_add(args.question) is not None:
+        print("Nothing was added. Ask this on the page, under Ask: it fills in the job for you.")
+        return 2
 
     def study() -> Study:
         return Study(House.read(lambda sql: as_read_role(settings, sql), date.today()))
