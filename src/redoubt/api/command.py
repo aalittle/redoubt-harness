@@ -202,6 +202,7 @@ def _services_for(base: "Services", pack: PackDb, spec: PackSpec) -> "Services":
         pack=shown,
         app=spec.name,
         purpose=spec.purpose,
+        suites=[*(pack.evals or {})],
         no_app=None,
     )
 

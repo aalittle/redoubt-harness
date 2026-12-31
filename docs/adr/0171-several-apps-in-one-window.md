@@ -12,9 +12,9 @@ Status: accepted, Dec 31, 2026 (#112). Changes point 9 of [ADR 0146](0146-add-an
 2. **The endpoints are written once and don't know of this.** `src/redoubt/api/apps.py` takes the name off the address after the guard, and `Here` gives each endpoint the server of that app. It does so only under `/api/`, and what is left is under `/api/` too. So no address goes around a check that the guard makes for the API.
 3. **`GET /api/apps` lists them**: the name, what each is called, and its theme.
 4. **What there is one of is shared**: the household and its people, the changes that wait, a member's notes, the model, the log and the keys. The agent looks into one thing or answers one turn of a chat at a time, whichever app asked.
-5. **Everything else is the app's own**: its screens, queue, forms, files, reader, purpose, first list and chat. A chat across apps is a later step.
+5. **Everything else is the app's own**: its screens, queue, forms, files, reader, purpose, test scores, first list and chat. A chat across apps is a later step.
 6. **A question belongs to the app that was asked.** The list of questions leaves out those of the other apps that are here. Its steps open under every name, for the member who asked. Only its own app answers it again or takes a correction, because another reader would read the same words in its own way. Questions to an app that is gone stay in every list.
-7. **Two apps can't have a type of note with the same name.** An agent reads notes by the name of their type, so it would read the other app's. Both apps are named in the refusal.
+7. **Two apps can't have a type of note with the same name.** An agent reads notes by the name of their type, so it would read the other app's. Both apps are named in the refusal. Apps with other types share the one way to write a note, which knows the types of all.
 8. **Only an app that shows what changed notes a visit.** Otherwise opening one app would hide the news of another.
 
 ## Rejected
@@ -28,4 +28,5 @@ Status: accepted, Dec 31, 2026 (#112). Changes point 9 of [ADR 0146](0146-add-an
 
 - The page has no way to go from one app to the other yet, except its address.
 - There is one bookmark for each member of when they last looked (ADR 0035). Two apps that both show what changed still share it (#116).
+- The folder of files is one for all apps, and a file that was added to one is hidden in another (#120).
 - An app's code runs in the same process as the others and can reach all of it, as ADR 0146 says. This keeps apps apart for the person, and not from each other.

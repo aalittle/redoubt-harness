@@ -49,6 +49,17 @@ def test_the_scores_of_one_suite_are_only_from_a_run_with_a_model(tmp_path: Path
     assert latest_tests(tmp_path, "none")["latest"] is None
 
 
+def test_an_app_shows_the_scores_of_its_own_suites(tmp_path: Path) -> None:
+    of = {"measures": "m", "result": "1", "goal": "", "passed": None}
+    both = [{**of, "suite": "beds"}, {**of, "suite": "house"}]
+    saved(tmp_path, "a.json", "2026-12-01T00:00:00+00:00", scores=both)
+    saved(tmp_path, "b.json", "2026-12-02T00:00:00+00:00", scores=both[1:])
+    latest = latest_tests(tmp_path, suites=["beds", "words"])["latest"]
+    assert latest["started"].startswith("2026-12-01")
+    assert [score["suite"] for score in latest["scores"]] == ["beds"]
+    assert latest_tests(tmp_path, suites=[])["latest"] is None
+
+
 def test_the_cloud_limit_says_what_is_true_now(built_settings: DbSettings) -> None:
     with built_settings.connect(APP_ROLE) as conn, conn.transaction():
         member = create_household(conn, "Home", "ann", "real")
