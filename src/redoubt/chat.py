@@ -408,8 +408,9 @@ GO_ON_IN_ONE = (
 
 def _push(turn: Turn, reply: str, others: Sequence[Other]) -> tuple[str, str]:
     """What to say to a model that stopped too early, and why for the person. "" if it did not."""
-    if any(step.kind == "check" and not step.error for step in turn.steps):
-        return "", ""  # also "nothing is late" is an answer
+    tried = [step for step in turn.steps if step.kind in ("query", "check")]
+    if tried and tried[-1].kind == "check" and not tried[-1].error:
+        return "", ""  # also "nothing is late" is an answer. Not if a query failed after it
     looked = [step for step in turn.steps if step.kind == "query"]
     if not looked:
         # What it knows without the records begins with these words, as INSTRUCTIONS ask. That

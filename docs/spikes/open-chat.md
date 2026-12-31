@@ -77,7 +77,7 @@ By kind, the second version got 9 of 10 of what Ask is made for, 10 of 17 to loo
 - **Right only without:** the cost of this year, where it now asks which part of the house is meant. The average cost of the gutters, and the first half of this year, both for the wrong period. The yearly chimney check, where it asks for the risk. Which late job can wait, and the month with the highest costs, both with two queries that the database refused.
 - The most expensive job is still $1097.
 
-The middle answer took 29 seconds, and the longest 153, while other work ran on the same machine.
+The middle answer took 29 seconds, and the longest 153, while other work ran on the same machine. After this run, a review found that the check of one thing left out what its repairs cost, who does them and by when. That was mended, and not scored again.
 
 ## With a second app ticked
 

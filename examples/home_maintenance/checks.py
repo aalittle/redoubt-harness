@@ -42,15 +42,28 @@ def _table(columns: Sequence[str], rows: Sequence[Sequence[str]]) -> Table:
     return Table(tuple(columns), tuple(tuple(row) for row in rows))
 
 
+def _words(text: str) -> set[str]:
+    """Whole words, each without the s of a plural. So a dishwasher is not the washer."""
+    return {word.removesuffix("s") for word in text.casefold().split()}
+
+
+def _planned(one: Job | Repair) -> dict[str, str]:
+    """Who does it, and the day that somebody chose for it."""
+    who = {"us": "us", "hired": "somebody hired"}.get(one.who, one.who)
+    return {
+        **({"who_does_it": who} if who else {}),
+        **({"reminder_on": day(one.remind_on)} if one.remind_on else {}),
+    }
+
+
 def _named(house: House, asked: str) -> str:
     """The item as the log spells it. A model says "the smoke alarm" for Smoke alarms."""
     plain = asked.casefold().removeprefix("the ").strip()
+    words = _words(plain)
     items = list(dict.fromkeys([*house.items(), *(note.item for note in house.notes)]))
     same = [item for item in items if item.casefold() == plain]
     near = same or [
-        item
-        for item in items
-        if plain and (plain.rstrip("s") in item.casefold() or item.casefold().rstrip("s") in plain)
+        item for item in items if words and (words <= _words(item) or _words(item) <= words)
     ]
     if len(near) == 1:
         return near[0]
@@ -69,6 +82,8 @@ def _job(job: Job, today: date) -> dict[str, Any]:
         "every_days": job.every,
         "last_done": "never, as far as anybody wrote down" if last is None else day(last),
         "risk_if_it_waits": job.risk,
+        **({"place": job.place} if job.place else {}),
+        **_planned(job),
         **({"details": job.details} if job.details else {}),
         **({"priority": job.priority} if job.priority else {}),
     }
@@ -85,6 +100,8 @@ def _repair(one: Repair, today: date) -> dict[str, Any]:
         "fixed": "no, it is open",
         "noticed": "nobody knows when" if one.noticed_on is None else day(one.noticed_on),
         "estimate": "none" if one.estimate is None else dollars(one.estimate),
+        **({"do_by": day(one.do_by)} if one.do_by else {}),
+        **_planned(one),
         **({"details": one.details} if one.details else {}),
         **({"priority": one.priority} if one.priority else {}),
     }
@@ -131,10 +148,22 @@ def checks(run: Run, today: Callable[[], date]) -> Sequence[Check[Any]]:
         notes = [note for note in here.notes if note.item == item][::-1]
         repairs = [one for one in here.repairs if one.item == item]
         work = [(day(on), name, "" if cost is None else dollars(cost)) for on, name, cost in done]
+        fixed = [one for one in repairs if one.fixed]
+        paid = [*(cost for *_, cost in done), *(one.cost for one in fixed)]
+        in_all = dollars(sum((cost for cost in paid if cost is not None), Decimal()))
+        if missing := paid.count(None):
+            in_all += f", and {missing} more with no cost in the log"
         rows = [
             *((when, f"Done: {name}", cost) for when, name, cost in work),
             *((day(note.on), f"Noticed: {note.said}", "") for note in notes),
-            *(("", f"{'Fixed' if one.fixed else 'To repair'}: {one.name}", "") for one in repairs),
+            *(
+                (
+                    "" if one.fixed_on is None else day(one.fixed_on),
+                    f"{'Fixed' if one.fixed else 'To repair'}: {one.name}",
+                    "" if one.cost is None else dollars(one.cost),
+                )
+                for one in repairs
+            ),
         ]
         return ToolResult(
             {
@@ -144,9 +173,7 @@ def checks(run: Run, today: Callable[[], date]) -> Sequence[Check[Any]]:
                     {"on": when, "job": name, "cost": cost or "nobody wrote it down"}
                     for when, name, cost in work
                 ],
-                "paid_for_all_of_that_work": dollars(
-                    sum((cost or Decimal() for *_, cost in done), Decimal())
-                ),
+                "paid_in_all_with_repairs": in_all,
                 "what_people_noticed_newest_first": [
                     {"on": day(note.on), "said": note.said} for note in notes
                 ],

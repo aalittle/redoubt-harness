@@ -650,10 +650,40 @@ def test_all_about_one_thing(web: World, asked: str) -> None:
     assert "Noticed: The puddle is back, and there is rust on the valve." in what
     told = str(model.requests[1].messages[-1])
     assert "$145.00" in told and "Furnace" not in told
-    assert (
-        "'paid_for_all_of_that_work': '$145.00'" in told
-        or '"paid_for_all_of_that_work": "$145.00"' in told
+
+
+def told_about(web: World, item: str) -> str:
+    tab, model = browser(web, check("about_item", item=item), answer("So."))
+    say(tab, "What about it?")
+    return str(model.requests[1].messages[-1])
+
+
+def test_all_about_one_thing_adds_up_its_repairs_too(web: World) -> None:
+    assert "$145.00" in told_about(web, "Water heater").split("paid_in_all_with_repairs")[1][:20]
+    item = web.value("select id from item where name = 'Water heater'")
+    web.conn.execute(
+        "insert into repair (item_id, name, fixed_on, cost_cents, fixed)"
+        " values (%s, 'The valve', current_date, 30000, true)",
+        (item,),
     )
+    paid = told_about(web, "Water heater").split("paid_in_all_with_repairs")[1]
+    assert "$445.00" in paid[:20]
+
+
+def test_all_about_one_thing_has_who_does_it_and_by_when(web: World) -> None:
+    item = web.value("select id from item where name = 'Water heater'")
+    web.conn.execute(
+        "insert into repair (item_id, name, do_by, do_by_span, who)"
+        " values (%s, 'The valve', '2030-05-31', 'month', 'hired')",
+        (item,),
+    )
+    told = told_about(web, "Water heater")
+    assert "May 31, 2030" in told and "somebody hired" in told and "Basement" in told
+
+
+@pytest.mark.parametrize("asked", ["Reheater", "water heating"])
+def test_a_thing_with_nearly_the_same_name_is_not_taken_for_another(web: World, asked: str) -> None:
+    assert "No single item has that name" in told_about(web, asked)
 
 
 def test_a_thing_that_is_not_there_is_said_with_those_that_are(web: World) -> None:
@@ -672,11 +702,22 @@ def test_what_next_year_costs_is_the_sum_of_its_parts(web: World) -> None:
     assert len(parts) > 3 and f"${sum(parts):,.2f}" in told
 
 
+OFFER = "Would you like me to list the jobs?"
+
+
+def test_a_query_that_fails_after_a_check_is_followed_up(web: World) -> None:
+    bad = look("select nothing from home.jobs")
+    script = [check("what_is_due"), bad, answer("That query failed."), answer("The furnace.")]
+    tab, _ = browser(web, *script)
+    turn = say(tab, "What is late, and which cost the most?")
+    assert [step["kind"] for step in turn["steps"]] == ["check", "query", "again"]
+
+
 def test_a_check_that_found_nothing_is_an_answer(web: World) -> None:
     web.conn.execute("delete from work")
     web.conn.execute("delete from job")
-    tab, model = browser(web, check("what_is_due"), answer("Nothing is late."))
-    assert say(tab, "What is late?")["answer"] == "Nothing is late."
+    tab, model = browser(web, check("what_is_due"), answer(f"Nothing is late. {OFFER}"))
+    assert say(tab, "What is late?")["answer"] == f"Nothing is late. {OFFER}"
     assert len(model.requests) == 1 + 1
 
 
