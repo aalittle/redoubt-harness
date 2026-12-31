@@ -1750,14 +1750,15 @@ def test_work_that_was_saved_is_not_called_undone_when_its_trace_fails(
         assert world.value("select count(*) from import_batch") == before + 1
 
 
+@pytest.mark.parametrize("at", ["/api", "/api/apps/garden"])
 def test_an_unexpected_failure_leaves_its_type_and_nothing_else(
-    world: World, owner: Browser, monkeypatch: pytest.MonkeyPatch
+    world: World, owner: Browser, monkeypatch: pytest.MonkeyPatch, at: str
 ) -> None:
     def broken(*_: Any) -> None:
         raise KeyError("SECRET merchant")
 
     monkeypatch.setattr("redoubt.api.routes.changes.list_pending", broken)
-    reply = owner.http.get("/api/proposals")
+    reply = owner.http.get(f"{at}/proposals")
     assert reply.status_code == 500
     (error,) = errors(world)
     assert (error.where, error.message) == ("GET /api/proposals", "unexpected KeyError")

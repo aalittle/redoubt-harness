@@ -35,7 +35,8 @@ class OfAnApp:
                 await error_reply(404, "no such app")(scope, receive, send)
                 return
             path = f"/api/{rest}"
-            scope = {**scope, "path": path, "raw_path": path.encode(), APP: name}
+            # In place: what reports a failure is outside this, and reads the route from it.
+            scope.update({"path": path, "raw_path": path.encode(), APP: name})
         await self.app(scope, receive, send)
 
 
