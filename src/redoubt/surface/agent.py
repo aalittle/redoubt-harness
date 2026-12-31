@@ -12,6 +12,7 @@ from redoubt.providers.base import ModelProvider
 from redoubt.surface.base import Connection
 from redoubt.surface.figures import Opens, Option
 from redoubt.surface.screen import plain_numbers
+from redoubt.surface.sheets import Adding
 
 if TYPE_CHECKING:  # agents.py imports this package
     from redoubt.agents import PackSpec
@@ -38,6 +39,15 @@ class Cause:
 
 
 @dataclass(frozen=True)
+class Drafted:
+    """A form that code filled in from an answer. It changes nothing: a person looks at it, and can
+    change it, and what they send is a proposal like any other."""
+
+    adding: Adding
+    point: int | None = None  # which of `general` it came from. None: the question itself
+
+
+@dataclass(frozen=True)
 class Found:
     """What came of it. The sizes of the causes and of `left` make up the whole bar."""
 
@@ -60,6 +70,9 @@ class Found:
     general: Sequence[str] = ()
     missing: str = ""  # what was left out of it
     instead: str = ""  # a better question, when the app can't answer this one
+    # Forms filled in from this answer, each for a change that a person can ask for. Only an owner
+    # may, so an app gives nobody else any.
+    drafts: Sequence[Drafted] = ()
 
 
 @dataclass(frozen=True)

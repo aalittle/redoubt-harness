@@ -7,6 +7,8 @@ export type Member = { id: string; name: string; role: string };
 export type Session = { members: Member[]; member: Member | null; csrf: string };
 /** A heading in a long list of options, and the options under it. */
 export type OptionSection = { label: string; options: string[] };
+/** A form that adds one more. */
+export type AddingBlock = { label: string; form: string; fields: Field[]; does: string; note: string };
 export type Field = {
   name: string;
   label: string;
@@ -180,7 +182,7 @@ export type Block =
     }
   | { type: "paragraph"; said: (string | Fact)[]; start: string; title: boolean; ways: Way[] }
   | { type: "filters"; words: Word[] }
-  | { type: "adding"; label: string; form: string; fields: Field[]; does: string; note: string }
+  | ({ type: "adding" } & AddingBlock)
   | ({ type: "grid" } & Grid)
   | { type: "suggestions"; label: string; items: Suggested[]; state: Said; none: string }
   | { type: "inquiry"; label: string; about: Said; pick: string; action: string; here: boolean };
@@ -277,6 +279,7 @@ export type Looked = {
     general: string[]; // what the model knows in general, in its own words. The headline is then its own too
     missing: string; // what was left out of it
     instead: string; // a better question, where the app has no answer to this one
+    drafts: { adding: AddingBlock; point: number | null }[]; // forms filled in from the answer
   } | null;
   stopped: boolean;
   problem: string;

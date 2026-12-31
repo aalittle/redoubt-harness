@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { ended, get, post, type Answer as Answered, type Block, type Followed, type Looked } from "./api";
+import { ended, get, post, type Answer as Answered, type AddingBlock, type Block, type Followed, type Looked } from "./api";
 import { By, Failure, Loading, Message } from "./messages";
 import { Button, Field, List, picks } from "./parts";
 import { ModelProgress } from "./Progress";
 import { Heading, Info, plural, useAction, when } from "./shared";
 import type { Target } from "./Ask";
+import { Add } from "./Taught";
+import { useAsk } from "./AtOnce";
 
 const EVERY = 1000; // milliseconds between looks at how the agent is doing
 const SOON = 300; // before the first one: rules have answered by then, so no progress flashes by
@@ -183,6 +185,7 @@ export function Looking({
     );
   }
   const { found, steps } = shown;
+  const typed = found?.drafts.find(({ point }) => point === null);
   const start = (label: string) => (
     <Button className={found ? undefined : "main"} busy={busy} onClick={() => look.begin(() => onLook(pick))}>
       {label}
@@ -212,6 +215,11 @@ export function Looking({
       <div ref={answer} tabIndex={-1} className="came">
         {found?.instead ? (
           <Refused found={found} busy={busy} onAsk={(text) => void askInstead(text)} />
+        ) : found && typed ? (
+          <section className="answer-card">
+            <h3>{found.headline}</h3>
+            <Filled key={found.run_id} adding={typed.adding} main />
+          </section>
         ) : (
           found && <Answer found={found} detail={shown.detail} guess={shown.guess} />
         )}
@@ -224,7 +232,7 @@ export function Looking({
         )}
         {!working && (
           <div className="row">
-            {!found?.instead && start(shown.at === null ? "Find out why" : found ? "Look again" : "Start again")}
+            {!found?.instead && !typed && start(shown.at === null ? "Find out why" : found ? "Look again" : "Start again")}
             {found && (
               <Button className="link" onClick={() => onSteps({ id: found.run_id })}>
                 See every step
@@ -237,7 +245,7 @@ export function Looking({
             )}
           </div>
         )}
-        {found && !found.instead && shown.at !== null && (
+        {found && !found.instead && !typed && shown.at !== null && (
           <p className="quiet">
             From {when(shown.at)}. If your data changed after that, look again. Nothing was changed.
           </p>
@@ -299,12 +307,86 @@ export function InGeneral({ found }: { found: Found }) {
       </div>
       <p>This is not from your records, and nothing checked it. It can be wrong, so check it before you act on it.</p>
       <ul>
-        {found.general.map((point) => (
-          <li key={point}>{point}</li>
+        {found.general.map((point, at) => (
+          <li key={point}>
+            {point}
+            {found.drafts
+              .filter((draft) => draft.point === at)
+              .map(({ adding }) => (
+                <FromPoint key={at} adding={adding} point={point} />
+              ))}
+          </li>
         ))}
       </ul>
       {found.missing && <p className="quiet">{found.missing}</p>}
     </section>
+  );
+}
+
+/** A form that code filled in. What is sent waits in To do, and the form goes, so that it isn't sent twice. */
+function Filled({ adding, main, onClose }: { adding: AddingBlock; main: boolean; onClose?: () => void }) {
+  const ask = useAsk();
+  const { busy, note, act } = useAction();
+  const [said, setSaid] = useState("");
+  const told = useRef<HTMLParagraphElement>(null);
+  const form = useRef<HTMLDivElement>(null);
+  const pressed = onClose !== undefined;
+  useEffect(() => {
+    if (pressed) form.current?.focus(); // the button that opened it is gone
+  }, [pressed]);
+  useEffect(() => {
+    if (said) told.current?.focus();
+  }, [said]);
+  if (said) {
+    return (
+      <p ref={told} tabIndex={-1} role="status" className="drafted">
+        <strong>{said}</strong>
+      </p>
+    );
+  }
+  return (
+    <div ref={form} tabIndex={-1} className="drafted" role="group" aria-label={adding.label}>
+      <Message note={note} />
+      {adding.note && <p>{adding.note}</p>}
+      <Add
+        label={adding.label}
+        fields={adding.fields}
+        does={adding.does}
+        busy={busy}
+        main={main}
+        onAdd={(values) => void act(async () => setSaid((await ask(adding.form, values, true)) ? "Sent. It waits for approval in To do, and is on the list after that." : "Saved."))}
+      />
+      {onClose && (
+        <Button className="link" onClick={onClose}>
+          Close
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** Work that the model named, one press away from the form that adds it. */
+function FromPoint({ adding, point }: { adding: AddingBlock; point: string }) {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  if (open) {
+    return (
+      <Filled
+        adding={adding}
+        main={false}
+        onClose={() => {
+          setOpen(false);
+          requestAnimationFrame(() => button.current?.focus());
+        }}
+      />
+    );
+  }
+  return (
+    <div className="row">
+      <Button ref={button} className="small" aria-label={`${adding.label}: ${point}`} onClick={() => setOpen(true)}>
+        {adding.label}
+      </Button>
+    </div>
   );
 }
 

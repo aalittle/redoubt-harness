@@ -21,6 +21,7 @@ from home_maintenance.log import (
     DETAILS,
     DONE,
     FIXED,
+    LONGEST_GAP,
     MOST,
     PLACES,
     PRIORITIES,
@@ -57,7 +58,6 @@ NOBODY = "Not decided"
 NO_DAY = "No date"
 SEASONS = {5: "Spring", 8: "Summer", 11: "Fall"}  # by the month each ends in
 TABLES = {"R": "repair", "J": "job", "W": "work"}
-LONGEST_GAP = 3650  # days between two times
 ROW = r"^[RJW][1-9][0-9]{0,8}$"
 DIGITS = 200  # of a place in the list. A model's SQL can read 1,000
 GONE = "This isn't in the log any more. Load the page again"

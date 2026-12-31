@@ -22,7 +22,7 @@ Contents:
 
 ## 1. Python stack and why
 
-Each choice favours "few dependencies, easy to read" over "most features". Pin exact versions in `uv.lock`.
+Each choice favours "few dependencies, easy to read" over "most features". Pin exact versions in `uv.lock`. `.github/workflows/dependencies.yml` looks up every pinned package, for Python and for the page, in the public lists of known security problems, each week and when a lock file changes.
 
 | Need | Choice | Why this, not the alternative |
 |---|---|---|
@@ -722,7 +722,7 @@ Test list for `tests/test_query_isolation.py`, every test calling the production
 
 **No pack has such a tool yet.** An agent that wrote programs was tried and removed; ADR 0024 says why.
 
-`tests/test_sandbox.py` holds the hostile programs.
+`tests/test_sandbox.py` holds the hostile programs. They need a Mac, so CI skips them. `.github/workflows/sandbox.yml` runs them on two versions of macOS when a pull request changes the sandbox or what calls it, and each Monday, because GitHub's Macs get updates.
 
 ## 7. Injection defense
 
@@ -807,6 +807,8 @@ The page keeps its place in the address, after the `#` (`web/src/places.ts`), so
 **What an app answers** ([ADR 0157](adr/0157-an-app-says-what-it-answers.md)). `PackSpec.purpose` holds a `Purpose` (`src/redoubt/purpose.py`): a description, the kinds of question with examples (`LookUp`, `Judge`, `Advise`, `Act`), and limits. The registry checks it at startup, and `unkept(pack)` tries each example for an app's tests. `redoubt purpose` does the same from the terminal, for whoever builds an app, and ends with 1 if one goes elsewhere. `/api/ask` and `redoubt ask` both call `ask_purpose` before anything else gets the question. A limit is refused with its reason, "What can you do?" gets the whole statement, and both are runs with a trace. Code compares the words with those that the app wrote, so a limit asked in another way goes on as before. A question with corrections, and a question about an answer (`/api/look/follow`), are not compared. An app with no `Purpose` shows `Wording.example` and `Wording.examples` in one list.
 
 **Who gets an open question** ([ADR 0158](adr/0158-a-model-sorts-what-no-rule-can-read.md)). The limits come first, by their words, and then the app's rules. For what is left, the app calls `sort_question` (`src/redoubt/sorting.py`). The model on this computer picks one of the agents that `Purpose` names under `Judge` and `Advise`, or a limit. Each agent is described by its `gets`, or by its own description. The run is by `question_sorter`, with one tool, two steps at most and 60 seconds. If it makes no choice, the first agent under `Judge` gets the question. A question of more than one part, as in "I smell gas. Which plumber should I call?", can't be refused by the model, and neither can one with a word from `Purpose.urgent`: code leaves the limits out of its choices, and the trace says why. `limited()` is the answer for a limit, and `Found.instead` is its better question, which the page shows as a button.
+
+**Drafts from an answer** ([ADR 0159](adr/0159-code-drafts-a-change-from-an-answer.md)). `Found.drafts` holds forms that the app's code filled in from an answer, each a `Drafted` with an `Adding` and the point of `Found.general` that it came from, or none if the question itself asked for it. The page draws a button under that point, which opens the form. Nothing is stored for a draft. What a person sends goes to `/api/forms/{name}` like any other form, so it is a proposal, and only an owner's approval writes it. An app gives a viewer no drafts.
 
 **General knowledge in an answer** ([ADR 0156](adr/0156-general-knowledge-beside-the-records.md)). `Found.general` holds what the model said in its own words, one point per line, and `Found.missing` says what was left out. The page draws them first, under a label and a line that says nothing checked them, and then what the records say. An app gets both from `general_knowledge(points, asked)` (`src/redoubt/general.py`), which leaves out a point with money, a date, a link, or a figure about the person's own records. It is a check of words, so it catches the common ways and not all.
 

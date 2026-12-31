@@ -4,6 +4,7 @@ from collections.abc import Callable, Mapping
 
 from home_maintenance.adviser import AGENT, EXPLAINER
 from home_maintenance.agent import QUESTION
+from home_maintenance.log import JOB
 from home_maintenance.reminders import REMIND
 from redoubt.app import Act, Advise, Judge, Limit, LookUp, Purpose, ToolResult
 
@@ -56,6 +57,7 @@ def purpose(run: Callable[[str], ToolResult]) -> Purpose:
                 " ready for a season, what people forget, and what the list of jobs leaves out.",
             ),
             Act(by=REMIND.name, examples=[QUESTION]),
+            Act(by=JOB, examples=["Add a yearly chimney check"]),
         ],
         limits=[
             Limit(
