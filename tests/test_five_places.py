@@ -143,6 +143,8 @@ def test_nothing_that_sticks_to_the_window_is_under_the_places() -> None:
     """The row along the bottom of a phone covers what is at the bottom of the window."""
     bottoms = re.findall(r"position: sticky;[^}]*?bottom: ([^;]+);", STYLES)
     assert set(bottoms) <= {"var(--under)"}
+    # The chat covers the places too where it lies over the page, and only there.
+    assert "  .talk { position: fixed; z-index: 30; inset: 0 0 0 auto;" in STYLES
     assert "bottom: calc(var(--under) + 16px)" in STYLES  # the message with Undo
     assert ".page { min-width: 0; padding-bottom: calc(var(--under) + 64px); }" in STYLES
     whole = re.findall(r"100vw[^;]*", STYLES.split(":root { --beside: 216px; }")[1])

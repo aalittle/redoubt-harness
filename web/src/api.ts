@@ -119,6 +119,8 @@ export type Pack = {
   model_fix: string;
   /** Why there is nothing to import or ask about, or null when an app offers screens. */
   no_app: string | null;
+  /** Whether the app adds anything to the chat. */
+  chat: boolean;
 };
 /** What waits for a person, all of it. `count` is null when a part can't be told. */
 /** `last`: who settled the last of it, once the count is 0. */
@@ -469,7 +471,11 @@ async function send<T>(path: string, options: RequestInit, saves = false): Promi
     found(next(trouble, saves ? "unsure" : "stopped"));
     throw new Failed("The server did not answer. Is `redoubt web` still running?", 0, saves, saves ? "unsure" : "stopped");
   }
-  const body = await reply.json().catch(() => ({ error: "The server failed. See its terminal." }));
+  const body = await reply.json().catch((error: unknown) => {
+    // Given up on while it came in. The reply was fine, so this would pass for one.
+    if (options.signal?.aborted) throw error;
+    return { error: "The server failed. See its terminal." };
+  });
   if (reply.ok) {
     read = new Date();
     found(next(trouble, null));

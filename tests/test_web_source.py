@@ -61,8 +61,19 @@ def test_no_two_names_differ_only_by_case() -> None:
 def test_the_page_never_renders_data_as_markup() -> None:
     assert len(SOURCES) >= 8
     for path in SOURCES:
-        assert forbidden_in(path.read_text()) == [], path
+        kept = ["localStorage"] * 2 if path.name == "beside.ts" else []
+        assert forbidden_in(path.read_text()) == kept, path
     assert forbidden_in("<p dangerouslySetInnerHTML={x} />") == ["dangerouslySetInnerHTML"]
+
+
+def test_the_browser_keeps_only_whether_the_chat_is_hidden() -> None:
+    """Records stay on the server. This is one of two words, and no more can be kept beside it."""
+    source = (WEB / "src" / "beside.ts").read_text()
+    assert re.findall(r"localStorage\.[^;]*", source) == [
+        'localStorage.getItem(KEPT) !== "hidden"',
+        'localStorage.setItem(KEPT, open ? "shown" : "hidden")',
+    ]
+    assert 'const KEPT = "redoubt.chat";' in source
 
 
 def test_every_link_goes_to_our_own_docs_or_stays_on_the_page() -> None:

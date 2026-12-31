@@ -15,6 +15,7 @@ from redoubt.agents import (
     MemoryType,
     PackSpec,
     RoutingPolicy,
+    Undo,
 )
 from redoubt.approvals import (
     ApplyContext,
@@ -250,6 +251,7 @@ __all__ = [
     "ToolResultEvent",
     "TraceError",
     "TraceWriter",
+    "Undo",
     "Written",
     "add_server_options",
     "already_saved",

@@ -90,6 +90,7 @@
   --sides: clamp(16px, 4vw, 48px); /* the space beside a page */
   --beside: 0px; /* what the places take of the window: here at the left */
   --under: 0px; /* and here at the bottom */
+  --chat: 0px; /* and the chat at the right */
   --moment-bars: 500ms;
   --moment-month-closes: 800ms;
 }
@@ -117,7 +118,7 @@ main:focus { outline: none; }
 .skip:focus { top: 10px; }
 
 /* Controls */
-button, input { font: 400 15px/1.47 var(--plain); color: var(--ink); }
+button, input, textarea { font: 400 15px/1.47 var(--plain); color: var(--ink); }
 input { accent-color: var(--act); }
 label, .by { font-family: var(--plain); } /* also between the words of the letter */
 button {
@@ -217,7 +218,7 @@ pre { margin: 0; padding: 16px 20px; border: 1px solid var(--line); border-radiu
 [role="status"].note:not(.empty) { position: sticky; top: 16px; z-index: 6; }
 [role="status"].note.low { min-height: 52px; margin: 0 16px 16px; }
 [role="status"].note.low:not(.empty) { top: auto; bottom: calc(var(--under) + 16px); }
-.saves { position: fixed; inset: auto 16px calc(var(--under) + 16px) calc(var(--beside) + 16px); z-index: 6; max-width: 720px; margin: 0 auto; }
+.saves { position: fixed; inset: auto calc(var(--chat) + 16px) calc(var(--under) + 16px) calc(var(--beside) + 16px); z-index: 6; max-width: 720px; margin: 0 auto; }
 .saves:focus { outline: none; }
 .saves > .note { margin: 8px 0 0; }
 /* What the keyboard goes to is not left behind them, and an older message isn't either. */
@@ -293,6 +294,56 @@ html:has(.saves > .note) [role="status"].note.low:not(.empty) { position: static
   .five .count { position: absolute; top: 0; right: -8px; }
 }
 
+/* The chat, beside every page, or over it where there is no room. src/beside.ts has the same width. */
+.talk { display: flex; flex-direction: column; background: var(--ground); font: 15px/1.47 var(--plain); }
+.talk :is(h2, h3, p, ul, ol, dl) { margin: 0; }
+.talk h2 { flex: 1; font: 500 18px/1.45 var(--words); }
+.talk h3 { font: 500 18px/1.45 var(--words); letter-spacing: 0; }
+.talk .link { font-size: 15px; }
+.talk-top { display: flex; align-items: center; gap: 4px 20px; padding: 8px 20px; border-bottom: 1px solid var(--line); }
+.talk-said { position: relative; flex: 1; min-height: 0; padding: 20px; overflow-y: auto; overscroll-behavior: contain; }
+.talk-start { display: grid; gap: 12px; }
+.talk-start ul { display: grid; gap: 4px; justify-items: start; padding: 0; list-style: none; }
+.talk-start details ul { display: grid; gap: 8px; padding: 8px 0 0 20px; list-style: disc; }
+.talk summary { min-height: 32px; align-content: center; cursor: pointer; overflow-wrap: anywhere; }
+.turns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 0; list-style: none; }
+.turns > li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.turns > li:focus { outline: none; }
+.said { justify-self: end; max-width: 88%; padding: 8px 16px; border-radius: 8px; background: var(--tick); white-space: pre-wrap; overflow-wrap: anywhere; }
+.replied { font: 18px/1.45 var(--words); white-space: pre-wrap; overflow-wrap: anywhere; }
+.did { padding-left: 12px; border-left: 3px solid var(--line); color: var(--ink); overflow-wrap: anywhere; }
+.did > pre { margin: 8px 0; padding: 12px; }
+.did :is(th, td) { overflow-wrap: break-word; } /* the table scrolls, and no word is cut */
+.settled { display: flex; justify-content: space-between; align-items: center; gap: 16px; overflow-wrap: anywhere; }
+.talk-waits { padding: 16px; border-left: 3px solid var(--need-bar); border-radius: 4px; background: var(--need); overflow-wrap: anywhere; }
+.talk-waits > dl { margin: 8px 0 16px; }
+.talk-waits > .row { margin: 0; }
+.talk-next { padding: 12px 20px 16px; border-top: 1px solid var(--line); }
+.talk-next > .note:not(.empty) { position: static; margin: 0 0 12px; }
+.talk .typed { display: flex; gap: 12px; }
+.talk .typed label { flex: 1; min-width: 0; }
+.talk textarea { display: block; width: 100%; max-height: 160px; padding: 8px 12px; border: 1px solid var(--quiet); border-radius: 4px; background: var(--field); resize: none; field-sizing: content; min-height: 60px; }
+.cap { display: inline-block; text-decoration: underline; text-decoration-color: var(--act); text-underline-offset: 0.17em; }
+#show-chat { color: inherit; }
+.talk p > .link { min-height: 24px; }
+@media (min-width: 960px) { #show-chat { width: 100%; padding: 0 12px; } }
+@media (min-width: 1280px) {
+  :root:has(.talk:not([hidden])) { --chat: 400px; }
+  .desk { grid-template-columns: var(--beside) minmax(0, 1fr) var(--chat); }
+  .talk { position: sticky; top: 0; height: 100vh; border-left: 1px solid var(--line); }
+}
+@media (min-width: 1280px) and (max-width: 1499px) { /* the page has one column less */
+  :root:has(.talk:not([hidden])) :is(.read-as, .went-in, .asking, .kinds, .beside-adding, .pair) { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 1279px) {
+  .talk { position: fixed; z-index: 30; inset: 0 0 0 auto; width: min(480px, 100%); border-left: 1px solid var(--quiet); }
+}
+@media (max-width: 959px) {
+  .talk { width: 100%; border-left: 0; }
+  .side .long { display: none; }
+  .cap::first-letter { text-transform: uppercase; }
+}
+
 /* The three promises, on People and permissions. Every state has its own shape: ring with a tick, disc
    with a number, square with a bar, disc with a cross, and a diamond with a question mark for "can't
    confirm". */
@@ -326,7 +377,7 @@ html:has(.saves > .note) [role="status"].note.low:not(.empty) { position: static
 .found li > div > span { font-size: 15px; }
 
 /* Import and Review: bands across the page. */
-.band { --middle: calc((100vw - var(--beside)) / 2 - 544px); padding: 32px max(var(--sides), var(--middle)); }
+.band { --middle: calc((100vw - var(--beside) - var(--chat)) / 2 - 544px); padding: 32px max(var(--sides), var(--middle)); }
 .band > p { margin-bottom: 12px; font-weight: 600; max-width: 780px; }
 .band .heading h2 { font-size: 36px; }
 .band:focus { outline: none; } /* a card in it shows that it has the keyboard, and all of it needn't */
@@ -879,7 +930,7 @@ button.grid-name:hover:not([aria-disabled]) { background: none; text-decoration:
 .paper .band .card { max-width: none; }
 .paper .lines > li:has(.both) { flex-wrap: wrap; }
 @media (min-width: 900px) {
-  .paper.wide { --wide: min(1180px, calc(100vw - var(--beside) - 64px)); margin-inline: calc((100% - var(--wide)) / 2); }
+  .paper.wide { --wide: min(1180px, calc(100vw - var(--beside) - var(--chat) - 64px)); margin-inline: calc((100% - var(--wide)) / 2); }
 }
 .letter > .note:not(.empty) { margin-inline: var(--sides); }
 

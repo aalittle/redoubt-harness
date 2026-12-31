@@ -92,6 +92,7 @@ def test_a_page_has_one_main_button() -> None:
     main = {name: source.count('"main"') for name, source in VIEWS.items() if '"main"' in source}
     main["page.tsx"] -= 1  # the element's own id
     apart = {
+        "Chat.tsx": "main={over && turn.change === waits}",  # to save a change, or else Send
         "Grids.tsx": "owner && first && !adding && (",  # the button that opens a form, or the form
         "Import.tsx": "if (question) {",  # which file it is, or a question about it
         "Inquiry.tsx": 'className={found ? undefined : "main"}',  # or the next question

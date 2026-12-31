@@ -69,7 +69,7 @@ from redoubt.trace import (
 )
 
 NOT_RUN = "not run: one change or one answer at a time. Call it again if it is still needed"
-Became = Literal["awaiting_approval", "saved", "not saved"]
+Became = Literal["awaiting_approval", "saved", "not saved", "undone"]
 StopReason = Literal[
     "answered", "awaiting_approval", "budget_exhausted", "limit_reached", "stopped", "error"
 ]

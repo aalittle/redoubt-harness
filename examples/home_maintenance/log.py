@@ -99,7 +99,7 @@ def _add_note(conn: Connection, context: ApplyContext, payload: Noticed) -> Sequ
     ).fetchone()
     if row is None:
         raise ApplyError(f"{payload.item} is not in the log any more")
-    return [Change("noticed", str(row[0]), None, payload.model_dump(mode="json"))]
+    return [Change("noticed", str(row[0]), None, row_of(conn, "noticed", row[0]))]
 
 
 def _say_done(conn: Connection, payload: WorkDone) -> Sequence[tuple[str, str]]:
@@ -205,8 +205,7 @@ def _add_job(conn: Connection, context: ApplyContext, payload: NewJob) -> Sequen
         (item, payload.name, payload.every_days, payload.risk),
     ).fetchone()
     assert row is not None
-    after = payload.model_dump(mode="json", exclude={"last_done"})
-    changes.append(Change("job", str(row[0]), None, after))
+    changes.append(Change("job", str(row[0]), None, row_of(conn, "job", row[0])))
     if payload.last_done is not None:
         done = WorkDone(job_id=row[0], done_on=payload.last_done)
         changes += _add_work(conn, context, done)
