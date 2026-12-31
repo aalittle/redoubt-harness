@@ -19,7 +19,7 @@ export function Finding({ word, onFind }: { word: Word; onFind: (part: string) =
     <form
       role="search"
       aria-label={word.name}
-      className="typed"
+      className="find-field"
       onSubmit={(event) => {
         event.preventDefault();
         onFind(asPart(text));

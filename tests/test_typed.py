@@ -5,6 +5,7 @@ import json
 import subprocess
 from base64 import urlsafe_b64encode
 from pathlib import Path
+from unicodedata import category
 
 import nodejs_wheel
 import pytest
@@ -70,6 +71,14 @@ def test_what_is_typed_arrives_as_it_was_typed(text: str, arrives: str) -> None:
 )
 def test_what_the_page_would_not_send_is_refused(part: str) -> None:
     assert typed_in(part) is None
+
+
+def test_a_letter_that_is_newer_than_this_python_is_let_through() -> None:
+    """A browser gets new letters every year, and this Python keeps the ones it was made with."""
+    new = next(chr(at) for at in range(0x1FAE9, 0x1FB00) if category(chr(at)) == "Cn")
+    assert typed_in(typed("Name", new).chosen) == new
+    for unseen in ("\ue000", "a\u00a0b", "a\u2028b", "\u200b", "\x7f"):
+        assert typed_in(urlsafe_b64encode(unseen.encode()).decode().rstrip("=")) is None, unseen
 
 
 def test_a_field_reaches_the_page_beside_the_lists() -> None:

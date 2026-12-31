@@ -5,6 +5,7 @@ from base64 import urlsafe_b64decode, urlsafe_b64encode
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
+from unicodedata import category
 
 from redoubt.reading import Reading
 
@@ -161,6 +162,7 @@ class Paragraph:
 
 
 LONGEST_TYPED = 100  # characters, in a field of `Filters`
+_UNSEEN = {"Cc", "Cf", "Co", "Cs", "Zl", "Zp"}  # controls, line ends and others that show nothing
 
 
 def typed_part(text: str) -> str:
@@ -177,7 +179,9 @@ def typed_in(part: str) -> str | None:
         text = urlsafe_b64decode(part + "=" * (-len(part) % 4)).decode()
     except ValueError:  # it is no base64, or no text
         return None
-    fits = text.isprintable() and text == " ".join(text.split()) and len(text) <= LONGEST_TYPED
+    # Not `isprintable`: a browser can know letters that this Python's tables don't have yet.
+    seen = not any(category(one) in _UNSEEN for one in text)
+    fits = seen and text == " ".join(text.split()) and len(text) <= LONGEST_TYPED
     return text if fits and typed_part(text) == part else None
 
 
