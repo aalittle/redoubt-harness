@@ -12,11 +12,13 @@ import pytest
 from garden.screens import GardenScreen
 
 from redoubt.surface import (
+    Adding,
     FormField,
     Grid,
     GridColumn,
     GridGroup,
     GridRow,
+    Opens,
     ScreenView,
     SurfaceError,
     Together,
@@ -28,6 +30,7 @@ NODE = Path(nodejs_wheel.__file__).parent / "bin" / "node"
 GRIDS = (WEB / "Grids.tsx").read_text()
 PARTS = ("Rows", "Cell")
 SEVERAL = ("Rows", "Several")
+FORMS = ("Adder", "Opened")
 CARD = ("Card", "Opened")
 
 # A waits for a group. B, C and D are in Now, and E is in Next.
@@ -150,6 +153,26 @@ def test_only_rows_that_are_shown_are_changed_together() -> None:
     assert "await inLine(() => ask(together.form, { rows: ids.join" in bar
     assert bar.index("await inLine(") < bar.index("onDone(ids);")
     assert "onDone={(ids) => tick(ids, false)}" in rows
+
+
+def test_an_opened_row_offers_forms_and_ways() -> None:
+    parts = Adding("Split it", "split", [FormField("shelf", "Shelf")], "Split", "")
+    rows = [GridRow("P1", "Basil", forms=["split"], ways=[("Its shelf", Opens("shelves", "top"))])]
+    block = json.loads(json.dumps(grid(rows=rows, groups=[], forms=[parts])))
+    assert block["rows"][0]["forms"] == [block["forms"][0]["form"]] == ["split"]
+    assert block["rows"][0]["ways"] == [["Its shelf", {"screen": "shelves", "pick": "top"}]]
+    with pytest.raises(SurfaceError, match="doesn't have: P1"):
+        grid(rows=rows, groups=[])
+
+
+def test_a_form_in_a_row_says_which_row_and_gives_the_keyboard_back() -> None:
+    adder, opened = (GRIDS[GRIDS.index(f"function {n}(") :].split("\n}\n")[0] for n in FORMS)
+    assert "...(row !== undefined && { row })" in adder
+    assert "await inLine(() => ask(adding.form" in adder  # with the row's other changes
+    assert (
+        "row={row.id} inLine={inLine} onClose={close}" in opened
+        and '[data-form="${asks}"]' in opened
+    )
 
 
 def test_a_grid_with_few_columns_and_no_order_stays_a_table_longer() -> None:

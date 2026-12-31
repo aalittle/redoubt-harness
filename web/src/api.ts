@@ -212,12 +212,15 @@ export type GridRow = {
   kind: string;
   removable: boolean;
   later: boolean;
+  forms: string[]; // of `Grid.forms`
+  ways: [string, Opens][];
   record: string; // where a query finds it
 };
 export type GridGroup = { label: string; about: string; note: string; note_later: string; counted: [string, string]; waits: boolean };
 /** Rows that a person puts in groups and in order, and edits in place. */
 export type Grid = {
   label: string;
+  questions: string[]; // that its rows came from
   columns: { name: string; label: string; about: string; means: string; amount: boolean; on_card: boolean }[];
   rows: GridRow[];
   groups: GridGroup[];
@@ -233,6 +236,7 @@ export type Grid = {
   removes: string;
   removes_label: string;
   adding: { label: string; form: string; fields: Field[]; does: string; note: string } | null;
+  forms: NonNullable<Grid["adding"]>[]; // what an opened row can offer
   together: { form: string; fields: Field[] } | null;
 };
 export type ScreenQuestion = {

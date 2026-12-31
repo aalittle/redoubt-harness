@@ -876,6 +876,7 @@ button.grid-tab { min-height: 44px; padding: 0; border: 0; border-bottom: 3px so
 button.grid-tab[aria-pressed="true"] { border-color: var(--act); color: var(--ink); font-weight: 600; }
 .grid-add { padding: 20px 24px; border-radius: 8px; background: var(--tick); }
 .grid-add .row { margin: 0; }
+.grid-opened .grid-add { padding: 16px 0 0; }
 .grid-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 0 16px; }
 .grid-fields :is(input, .list) { width: 100%; }
 .grid-rows { display: grid; gap: 16px; }

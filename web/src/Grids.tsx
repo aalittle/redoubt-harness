@@ -5,7 +5,7 @@ import {
   useCallback, useContext, useEffect, useLayoutEffect, useRef, useState,
   type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject,
 } from "react";
-import type { Grid, GridCell, GridGroup, GridRow } from "./api";
+import type { Grid, GridCell, GridGroup, GridRow, Opens } from "./api";
 import { useAsk } from "./AtOnce";
 import { Empty, Message, type Note } from "./messages";
 import { changed, has, nextOf, stays, stepped, type Change, type Place } from "./ordering";
@@ -30,7 +30,7 @@ const small = (grid: Grid) => !grid.places && across(grid) <= FEW.columns;
 const why = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /** The grids of one screen, each a tab, and the way to add a row to the first. */
-export function Grids({ grids, owner }: { grids: Grid[]; owner: boolean }) {
+export function Grids({ grids, owner, onGo }: { grids: Grid[]; owner: boolean; onGo?: (to: Opens, question: string) => void }) {
   const [tab, setTab] = useState(0);
   const [adding, setAdding] = useState(false);
   const known = useRef<Set<string> | null>(null); // the rows there were before one was added
@@ -76,7 +76,7 @@ export function Grids({ grids, owner }: { grids: Grid[]; owner: boolean }) {
           onAdded={() => setAdding(false)}
         />
       )}
-      <Rows key={grid.label} grid={grid} owner={owner} known={known} />
+      <Rows key={grid.label} grid={grid} owner={owner} known={known} onGo={onGo && ((to) => onGo(to, grid.questions[0] ?? ""))} />
     </div>
   );
 }
@@ -86,18 +86,22 @@ function Adder({
   onClose,
   onSend,
   onAdded,
+  row,
+  inLine = (work) => work(),
 }: {
   adding: NonNullable<Grid["adding"]>;
   onClose: () => void;
   onSend: (sent: boolean) => void; // false: it was refused
   onAdded: () => void;
+  row?: string; // the one that it is about, if it stands in one
+  inLine?: InLine; // with the row's other changes
 }) {
   const ask = useAsk();
   const { busy, note, act } = useAction();
   const [values, setValues] = useState<Record<string, string>>({});
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    form.current?.querySelector("input")?.focus();
+    form.current?.querySelector<HTMLElement>("input, .list button")?.focus();
   }, []);
   return (
     <form
@@ -111,7 +115,7 @@ function Adder({
         onSend(true);
         void act(async () => {
           try {
-            await ask(adding.form, filled(adding.fields, values), true);
+            await inLine(() => ask(adding.form, { ...filled(adding.fields, values), ...(row !== undefined && { row }) }, true));
           } catch (error) {
             onSend(false);
             throw error;
@@ -197,7 +201,7 @@ function useTyped() {
   return { of: (at: string) => all[at] ?? AS_IT_WAS, put, sent: sent.current };
 }
 
-function Rows({ grid, owner, known }: { grid: Grid; owner: boolean; known: RefObject<Set<string> | null> }) {
+function Rows({ grid, owner, known, onGo }: { grid: Grid; owner: boolean; known: RefObject<Set<string> | null>; onGo?: (to: Opens) => void }) {
   const { without, show, drop, send, save, inLine } = useSaving(grid.rows);
   const all = without();
   const typed = useTyped();
@@ -293,6 +297,10 @@ function Rows({ grid, owner, known }: { grid: Grid; owner: boolean; known: RefOb
       throw error;
     });
   };
+  const soon: InLine = (work) => {
+    flush();
+    return inLine(work);
+  };
   const leave = (row: string, form: string) => {
     flush();
     setNote(null);
@@ -317,6 +325,8 @@ function Rows({ grid, owner, known }: { grid: Grid; owner: boolean; known: RefOb
     row,
     grid,
     owner,
+    onGo,
+    inLine: soon,
     ticked: ticks.has(row.id),
     onTick: (on) => tick([row.id], on),
     open: open === row.id,
@@ -431,10 +441,7 @@ function Rows({ grid, owner, known }: { grid: Grid; owner: boolean; known: RefOb
         <Several
           together={grid.together}
           rows={ticked}
-          inLine={(work) => {
-            flush();
-            return inLine(work);
-          }}
+          inLine={soon}
           onDone={(ids) => tick(ids, false)}
           onUntick={() => {
             want.current = `${ticked[0]?.id} tick`; // the bar goes, with the button that had the keyboard
@@ -562,6 +569,8 @@ type About = {
   row: GridRow;
   grid: Grid;
   owner: boolean;
+  onGo?: (to: Opens) => void; // another screen about it
+  inLine: InLine;
   ticked: boolean;
   onTick: (on: boolean) => void;
   open: boolean;
@@ -840,7 +849,7 @@ function Cell({
 /** All there is about a row. The first fields, up to the one with room for more than a line, stand
  * beside the others. */
 function Opened({ narrow = false, ...about }: About & { narrow?: boolean }) {
-  const { row, grid, owner, onEdit, typed, onOpen, onStep, onTop, isTop, isLast, onRemove } = about;
+  const { row, grid, owner, onGo, inLine, onEdit, typed, onOpen, onStep, onTop, isTop, isLast, onRemove } = about;
   const fields = (cells: GridCell[]) =>
     cells.map((cell) => (
       <Labeled key={cell.name} label={cell.label}>
@@ -848,6 +857,13 @@ function Opened({ narrow = false, ...about }: About & { narrow?: boolean }) {
       </Labeled>
     ));
   const ask = useContext(AsksAbout);
+  const [asks, setAsks] = useState(""); // the form that is open
+  const buttons = useRef<HTMLDivElement>(null);
+  const form = grid.forms.find((one) => one.form === asks);
+  const close = () => {
+    setAsks("");
+    window.setTimeout(() => buttons.current?.querySelector<HTMLElement>(`[data-form="${asks}"]`)?.focus());
+  };
   const cut = row.more.findIndex(({ long }) => long) + 1;
   const heads = [...new Set(row.said.map(([head]) => head))];
   return (
@@ -889,8 +905,26 @@ function Opened({ narrow = false, ...about }: About & { narrow?: boolean }) {
           )}
         </div>
       </div>
-      <div className="row">
+      {owner && form && <Adder key={form.form} adding={form} row={row.id} inLine={inLine} onClose={close} onSend={() => undefined} onAdded={close} />}
+      <div ref={buttons} className="row">
         <Button className="small" onClick={onOpen}>Close</Button>
+        {owner && grid.forms.filter((one) => row.forms.includes(one.form)).map((one) => (
+          <Button
+            key={one.form}
+            className="small"
+            data-form={one.form}
+            aria-label={`${one.label}: ${row.name}`}
+            aria-expanded={asks === one.form}
+            onClick={() => (asks === one.form ? close() : setAsks(one.form))}
+          >
+            {one.label}
+          </Button>
+        ))}
+        {onGo && row.ways.map(([label, to]) => (
+          <Button key={label} className="small" aria-label={`${label}: ${row.name}`} onClick={() => onGo(to)}>
+            {label}
+          </Button>
+        ))}
         {ask && (
           <Button className="small" aria-label={`Ask about this: ${row.name}`} onClick={() => ask(row)}>
             Ask about this

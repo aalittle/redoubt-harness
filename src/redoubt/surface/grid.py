@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from redoubt.surface.figures import Opens
 from redoubt.surface.forms import FormField
 from redoubt.surface.sheets import Adding
 
@@ -46,6 +47,9 @@ class GridRow:
     kind: str = ""  # one of `Grid.kinds`
     later: bool = False  # left out until the person asks for these
     removable: bool = False  # opening it shows the grid's `removes`
+    # Those of `Grid.forms` that opening it offers, for what takes more than one answer
+    forms: Sequence[str] = ()
+    ways: Sequence[tuple[str, Opens]] = ()  # other screens about it, each in words for the button
     # Where a query finds it, such as "home.jobs, id 3". The chat is told when it is asked about it
     record: str = ""
 
@@ -102,4 +106,6 @@ class Grid:
     removes: str = ""  # a press in an opened row that takes it out for good, and its words
     removes_label: str = ""
     adding: Adding | None = None
+    # What an opened row can offer. The form also gets `row`. It is saved on the press, with Undo.
+    forms: Sequence[Adding] = ()
     together: Together | None = None  # a tick box on each row, to change several at once
