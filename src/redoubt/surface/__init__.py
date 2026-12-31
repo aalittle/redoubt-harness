@@ -69,6 +69,7 @@ from redoubt.surface.grid import (
     GridColumn,
     GridGroup,
     GridRow,
+    Together,
 )
 from redoubt.surface.imports import (
     FileAdded,
@@ -190,6 +191,7 @@ __all__ = [
     "Tally",
     "Taught",
     "Theme",
+    "Together",
     "Told",
     "TrackRecord",
     "Way",

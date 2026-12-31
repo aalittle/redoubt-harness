@@ -12,12 +12,14 @@ import pytest
 from garden.screens import GardenScreen
 
 from redoubt.surface import (
+    FormField,
     Grid,
     GridColumn,
     GridGroup,
     GridRow,
     ScreenView,
     SurfaceError,
+    Together,
     screen_json,
 )
 
@@ -25,6 +27,7 @@ WEB = Path(__file__).resolve().parents[1] / "web" / "src"
 NODE = Path(nodejs_wheel.__file__).parent / "bin" / "node"
 GRIDS = (WEB / "Grids.tsx").read_text()
 PARTS = ("Rows", "Cell")
+SEVERAL = ("Rows", "Several")
 
 # A waits for a group. B, C and D are in Now, and E is in Next.
 ROWS = [
@@ -128,6 +131,28 @@ def test_a_grid_reaches_the_page_whole() -> None:
     block = json.loads(json.dumps(grid()))
     assert block["type"] == "grid"
     assert [row["name"] for row in block["rows"]] == ["Basil", "Mint"]
+
+
+def test_what_can_be_changed_for_several_rows_reaches_the_page() -> None:
+    fields = [FormField("shelf", "Shelf", options=("Top", "Low"))]
+    together = json.loads(json.dumps(grid(together=Together("shelves", fields))))["together"]
+    assert (together["form"], together["fields"][0]["options"]) == ("shelves", ["Top", "Low"])
+    with pytest.raises(ValueError, match="something to change"):
+        Together("shelves", [])
+
+
+def test_only_rows_that_are_shown_are_changed_together() -> None:
+    rows, bar = (GRIDS[GRIDS.index(f"function {n}(") :].split("\n}\n")[0] for n in SEVERAL)
+    assert "const ticked = shown.filter(({ id }) => ticks.has(id));" in rows
+    assert "rows={ticked}" in rows and "rows.map(({ id }) => id)" in bar
+    # What was changed before is saved first, and the ticks go only once this one was.
+    assert (
+        bar.index("await before();") < bar.index("await ask(together.form") < bar.index("onDone();")
+    )
+
+
+def test_an_edit_says_what_the_person_saw() -> None:
+    assert "grid.edits, { row, field, value, was })" in GRIDS
 
 
 @pytest.mark.parametrize(

@@ -231,6 +231,7 @@ export type Grid = {
   removes: string;
   removes_label: string;
   adding: { label: string; form: string; fields: Field[]; does: string; note: string } | null;
+  together: { form: string; fields: Field[] } | null;
 };
 export type ScreenQuestion = {
   id: string;
