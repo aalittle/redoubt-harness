@@ -1,0 +1,33 @@
+name: Try the new packages with a model
+on: { pull_request: { paths: [.github/workflows/try-packages.yml] } }
+permissions: { contents: read }
+jobs:
+  try:
+    runs-on: macos-26
+    timeout-minutes: 20
+    env: { UV_PYTHON_PREFERENCE: only-managed }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with: { version: "0.12.3" }
+      - run: |
+          uv sync --locked --quiet
+          uv pip list 2>/dev/null | grep -E '^(mlx|transformers|filelock|tokenizers|huggingface)'
+          uv run --locked hf download lmstudio-community/gemma-4-E4B-it-MLX-4bit --exclude '*.safetensors' --local-dir "$RUNNER_TEMP/gemma"
+          uv run --locked hf download mlx-community/c4ai-command-r7b-12-2024-4bit --exclude '*.safetensors' --local-dir "$RUNNER_TEMP/r7b"
+          uv run --locked hf download mlx-community/Qwen2.5-0.5B-Instruct-4bit --local-dir "$RUNNER_TEMP/small"
+      - name: the tests that need a real tokenizer
+        if: ${{ !cancelled() }}
+        run: |
+          export REDOUBT_GEMMA_DIR="$RUNNER_TEMP/gemma" REDOUBT_MODEL_DIR="$RUNNER_TEMP/r7b"
+          uv run --locked pytest -q tests/test_gemma_template.py tests/test_r7b_golden.py tests/test_injection.py tests/test_mlx_provider.py
+      - name: a small model answers
+        if: ${{ !cancelled() }}
+        run: |
+          uv run --locked python -c "
+          import sys, mlx_lm
+          model, tok = mlx_lm.load(sys.argv[1])
+          p = tok.apply_chat_template([{'role':'user','content':'Name a color.'}], add_generation_prompt=True)
+          print('ANSWER', ''.join(r.text for r in mlx_lm.stream_generate(model, tok, p, max_tokens=20)))
+          " "$RUNNER_TEMP/small"
