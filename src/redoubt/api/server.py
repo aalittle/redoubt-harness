@@ -17,7 +17,7 @@ from redoubt.api.log import ServerLog
 from redoubt.api.services import Services
 from redoubt.api.session import LIFETIME, Session, read_session
 from redoubt.approvals import Connection
-from redoubt.ask import Caller, identify
+from redoubt.ask import Caller, OnPurpose, ask_purpose, identify
 from redoubt.db.bootstrap import APP_ROLE
 from redoubt.members import Member, list_members
 from redoubt.providers.base import ModelProvider
@@ -108,6 +108,14 @@ class Server:
         response.set_cookie(
             COOKIE, value, max_age=LIFETIME, httponly=True, samesite="strict", path="/"
         )
+
+    # --- what the app says about itself ---
+
+    def on_purpose(self, text: str, caller: Caller) -> OnPurpose | None:
+        """The answer, if it asks what the app can do or meets a limit. Asked before anything else
+        gets the question."""
+        here = self.services
+        return ask_purpose(text, here.purpose, here.app, here.trace_root, caller=caller)
 
     # --- a question for the agent ---
 

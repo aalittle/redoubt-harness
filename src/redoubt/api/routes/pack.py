@@ -25,8 +25,8 @@ routes = APIRouter()
 def pack(here: Here, request: Request) -> dict[str, Any]:
     importer = here.surface.importer
     with here.database() as conn:
-        if list_members(conn):
-            here.member_of(conn, request)
+        # Before there is a household, nobody is asked who they are.
+        member = here.member_of(conn, request) if list_members(conn) else None
         result = {
             "called": here.surface.called,
             "queue": None if here.surface.queue is None else {"title": here.surface.queue.title},
@@ -60,6 +60,9 @@ def pack(here: Here, request: Request) -> dict[str, Any]:
             if here.surface.inquirer is None
             else {"title": here.surface.inquirer.title},
             "wording": asdict(here.surface.wording),
+            "purpose": None
+            if here.services.purpose is None
+            else here.services.purpose.as_data(member is not None and member.role == "owner"),
             "columns": {name: asdict(column) for name, column in here.surface.columns.items()},
             "no_model": here.services.no_model(),
             "model_fix": here.services.model_fix(),

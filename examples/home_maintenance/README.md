@@ -50,6 +50,8 @@ Ask "What is the most important thing to fix next?" or "How expensive will the m
 
 A plain question, such as "What is late?", is answered at once by a rule, with or without a model. A rule answers only if it knows every word of the question.
 
+Ask "What can you do?" to see the kinds of question, what each answer rests on, and what the app has no answer to, such as a fair price. That is written once, in `purpose.py`. A test asks every example in it.
+
 Nobody wrote down how much a repair matters, so without a model code ranks none of them, and says so. The estimates of open repairs have a sum of their own. They are not in what a year will cost, because no day is planned.
 
 Code adds up every amount. The answer lists each job behind it, and what is not in it, such as work with no cost in the log and repairs that nobody planned.
@@ -63,6 +65,7 @@ A house that you loaded before this was added has no costs in it. They come in a
 | `demo.py` | The made-up house. Six things, seven jobs, and what people noticed. |
 | `migrations/` | The app's tables, and the views that questions may read. |
 | `house.py` | Every calculation. No model runs here. |
+| `purpose.py` | What the app answers, and what it won't. |
 | `agent.py` | The agent's instructions and tools, and the same checks in a fixed order. |
 | `reminders.py` | The one change the agent can propose. It is made once a person approves. |
 | `log.py` | The four forms that a person fills in, and the changes they propose. |

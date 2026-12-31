@@ -84,8 +84,6 @@ ADD = "add"
 NO_MODEL = "There is no model to ask on this computer, so the checks ran in a fixed order."
 OPEN = "ask:"  # before a question in the person's own words
 LONGEST_PICK = 300
-MATTERS = "What is the most important thing to fix next?"
-YEAR = "How expensive will the maintenance be next year?"
 GET_MODEL = "Settings says how to get one"
 # What an answer's columns are called on the page.
 COLUMNS = {
@@ -592,17 +590,8 @@ def build_surface(run: Run, today: Callable[[], date], reader: HouseReader) -> P
         follow_ups=False,
         columns=COLUMNS,
         wording=Wording(
-            example="What is late?",
             guarded="reminder",
             ask="Ask about the house",
             guess="In its own words. Code did not check it.",
-            examples=(
-                QUESTION,
-                MATTERS,
-                YEAR,
-                "When was the furnace last done?",
-                "What was noticed?",
-                "Which repairs are open?",
-            ),
         ),
     )

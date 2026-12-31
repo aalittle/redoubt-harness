@@ -17,7 +17,7 @@ import { useAction } from "../shared";
 import { Named } from "../SeeRows";
 import { Starting } from "../Starting";
 import type { Target, Wanted } from "../Ask";
-import { LOOKS } from "../asking";
+import { LOOKS, PURPOSE } from "../asking";
 import { usePlace } from "../usePlace";
 import type { Given } from "../Typed";
 import { Banner, useTrouble } from "../Banner";
@@ -161,7 +161,7 @@ export default function Page() {
   /** Where a question that was asked before opens again. */
   const again = ({ id, opens, missing }: Run) => {
     if (opens?.startsWith(LOOKS)) return address({ screen: LETTER, part: lookAt(opens.slice(LOOKS.length)), asked });
-    return address({ screen: LETTER, part: STEPS, asked: missing.length > 0 ? null : opens, pick: id });
+    return address({ screen: LETTER, part: STEPS, asked: missing.length > 0 || opens === PURPOSE ? null : opens, pick: id });
   };
   const onPage = `${place?.screen} ${place?.part}`;
   useEffect(() => {

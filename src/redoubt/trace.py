@@ -227,6 +227,7 @@ class ReadingEvent(_Event):
     # Where a question is answered when it isn't here: the `pick` of a sentence, or what the agent
     # looks into, after "look:". It opens the answer again, worked out anew.
     opens: str | None = None
+    instead: str | None = None  # a question that is answered, where this one meets a limit
 
 
 class Notice(_Event):

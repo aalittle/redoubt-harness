@@ -2,6 +2,10 @@
 import type { Run } from "./api";
 
 export const LOOKS = "look:"; // what the agent looks into comes after it
+export const PURPOSE = "purpose"; // it asked what the app can do
+
+/** A run that opens no sentence: the agent looked into it, or it was about the app itself. */
+export const noSentence = (opens: string | null | undefined) => opens === PURPOSE || (opens?.startsWith(LOOKS) ?? false);
 
 /** It was declined for good: nothing can answer it, and `missing` says why. */
 export const over = ({ missing }: Pick<Run, "missing">) => missing.length > 0;
@@ -40,6 +44,7 @@ const ENDINGS: Record<string, string> = {
 /** How it ended, without any amount: one is only shown again once it is worked out again. */
 export const how = (run: Pick<Run, "opens" | "kind" | "stop_reason" | "again" | "surface">): string => {
   if (run.opens?.startsWith(LOOKS)) return "The agent chose what to check.";
+  if (run.opens === PURPOSE) return "You asked what Redoubt can do.";
   const ending = run.stop_reason === null ? "It did not finish." : (ENDINGS[run.stop_reason] ?? "Finished.");
   // A model that answered at the terminal wrote its own query.
   const words = run.kind === "job" || (!run.again && run.opens === null) ? ending.replace("Added up by code.", "Finished.") : ending;

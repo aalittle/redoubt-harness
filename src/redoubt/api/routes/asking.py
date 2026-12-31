@@ -22,6 +22,8 @@ def ask(here: Here, body: AskBody, request: Request) -> dict[str, Any]:
     with here.database() as conn:
         member = here.member_of(conn, request)
         caller = here.caller_of(conn, member)
+    if not body.corrections and (told := here.on_purpose(body.question, caller)) is not None:
+        return {"inquiry": None, "told": str(told.run_id)}  # the page opens that run
     # Before it is read: a reader of amounts would only say that it can't tell why.
     if not body.corrections and (asked := here.inquiry_in(body.question)) is not None:
         here.log.sent_on(member, asked["pick"])
