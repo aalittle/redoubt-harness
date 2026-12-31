@@ -640,6 +640,8 @@ def _asked_score(who: str, some: Sequence[tuple[Asked, Advice]], kind: str) -> S
 
 
 def _rests(advice: Advice) -> str:
+    if advice.limit is not None:
+        return f"it meets the limit: {advice.limit.question}"
     if advice.study.listed:
         return "no answer"
     if advice.unfinished or advice.study.cannot:

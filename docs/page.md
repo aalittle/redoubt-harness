@@ -22,7 +22,7 @@ A `Suggestions` block, in the app's own fixed order, in `PackSurface.to_do`. Red
 
 ## What an agent found
 
-The model on this computer chooses which findings answer the question, and which checks to run. The ones marked only Calculated always run. Code runs each check, writes every sentence and works out every amount. What no finding explains is always shown. It only reads.
+The model on this computer chooses which findings answer the question, and which checks to run. A check without the label "Chosen by the model" always runs. Code runs each check, writes every sentence and works out every amount. What no finding explains is always shown. It only reads.
 
 An `Inquiry` block. The agent picks findings by their id, and code writes the sentences and works out the amounts.
 

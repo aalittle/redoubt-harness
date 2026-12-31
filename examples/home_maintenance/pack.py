@@ -4,7 +4,7 @@ from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 
-from home_maintenance.adviser import adviser_tools, house_adviser, house_explainer, house_sorter
+from home_maintenance.adviser import adviser_tools, house_adviser, house_explainer
 from home_maintenance.agent import PACK, home_agent, tools_for
 from home_maintenance.asking import HouseReader
 from home_maintenance.deciding import KINDS as DECIDED
@@ -49,7 +49,7 @@ def build_pack(
         name=PACK,
         read_schema="ask",
         tools=[*tools_for(None), *adviser_tools(None)],
-        agents=[house_reader, home_agent(), house_adviser(), house_sorter(), house_explainer()],
+        agents=[house_reader, home_agent(), house_adviser(), house_explainer()],
         proposal_kinds=(REMIND, *ADDED.values(), *DECIDED.values()),
         surface=build_surface(run, today, reader),
         purpose=purpose(run),

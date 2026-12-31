@@ -162,11 +162,11 @@ def test_the_rule_reads_only_what_the_work_costs(question: str, read: Any) -> No
 # --- on the page ---
 
 
-def sort(to: str = "log") -> Any:
+def sort(to: str = "records") -> Any:
     return calls(("sort", f'{{"to": "{to}"}}'))
 
 
-def ask(web: World, question: str, *script: Any, to: str = "log") -> dict[str, Any]:
+def ask(web: World, question: str, *script: Any, to: str = "records") -> dict[str, Any]:
     """`script`: what the model says once the question is sorted. One about costs isn't."""
     if script and question != YEAR:
         script = (sort(to), *script)
@@ -377,7 +377,7 @@ def test_a_rule_answers_a_cost_that_the_agent_gave_up_on(web: World) -> None:
     assert found["headline"].startswith("Work in 2027 will come to") and not found["by_agent"]
 
 
-@pytest.mark.parametrize("to", ["log", "builder"])
+@pytest.mark.parametrize("to", ["records", "general"])
 def test_a_note_reaches_the_model_only_as_data(web: World, home: Home, to: str) -> None:
     """Text that a person typed is in a tool's result, and never in what the harness says."""
     owner(web)  # which loads the house
@@ -389,7 +389,7 @@ def test_a_note_reaches_the_model_only_as_data(web: World, home: Home, to: str) 
     )
     facts = calls(("answer", '{"facts": ["F1"], "why": "It is what people wrote."}'))
     general = explain("It is.", (False, "Look at the flame."))
-    provider = FakeProvider(sort(to), facts if to == "log" else general)
+    provider = FakeProvider(sort(to), facts if to == "records" else general)
     study = Study(home.look().house)
     pack = build_pack(home.settings, today)
     done = advise("Is it well?", study, home.conn, home.caller(), home.root, pack, provider, KEY)
@@ -546,7 +546,7 @@ def test_an_open_question_is_answered_in_two_parts(web: World, home: Home) -> No
         jobs=["J4", "J99"],
         facts=["F2", "F77"],
     )
-    shown = ask(web, "Why would a tank rust, and what helps?", script, to="builder")
+    shown = ask(web, "Why would a tank rust, and what helps?", script, to="general")
     found = shown["found"]
     assert found["tried"] and found["tried"] != found["run_id"]  # who it was sorted to
     assert found["by_agent"] and found["headline"] == "Rust at the valve is a sign to act."
@@ -571,7 +571,7 @@ def test_what_only_the_records_can_say_is_left_out_and_counted(web: World) -> No
         (False, "Call 555-123-4567 first."),
         (False, "Change the filter every fall."),
     )
-    shown = ask(web, FORGOT, script, to="builder")
+    shown = ask(web, FORGOT, script, to="general")
     found = shown["found"]
     assert found["general"] == ["Change the filter every fall."]
     assert found["headline"] == IN_GENERAL and found["missing"].startswith("3 points were left out")
@@ -581,7 +581,7 @@ def test_what_only_the_records_can_say_is_left_out_and_counted(web: World) -> No
 
 def test_nothing_that_can_be_shown_is_no_answer(web: World) -> None:
     lies = explain("Pay it.", (False, "It costs $9,999."))
-    found = ask(web, FORGOT, *[lies] * 8, to="builder")["found"]
+    found = ask(web, FORGOT, *[lies] * 8, to="general")["found"]
     assert found["headline"] == "The model could not answer this" and not found["general"]
     assert "9,999" not in str(found)
 
@@ -594,7 +594,7 @@ def test_what_is_missing_from_the_log_is_not_what_it_has(web: World) -> None:
         missing=True,
         jobs=["J1"],
     )
-    found = ask(web, FORGOT, script, to="builder")["found"]
+    found = ask(web, FORGOT, script, to="general")["found"]
     assert found["general"] == ["Have the chimney inspected every fall."] and not found["causes"]
     assert found["headline"] == IN_GENERAL  # its own line can name the alarms
 
@@ -626,25 +626,23 @@ def test_the_explainer_has_no_tool_that_reads_costs_or_writes(home: Home) -> Non
     pack = build_pack(home.settings, today)
     [explainer] = [one for one in pack.agents if one.name == "house_explainer"]
     assert explainer.tools == {"explain", "cannot_answer"}
-    [sorter] = [one for one in pack.agents if one.name == "house_sorter"]
-    assert sorter.tools == {"sort"}
 
 
 @pytest.mark.parametrize("asked", ["Why does the furnace smell odd?", "Is this gas smell fine?"])
 def test_what_to_do_about_gas_is_said_by_code(web: World, asked: str) -> None:
     """Gemma said that a smell of sulfur is why a furnace should be serviced."""
     script = explain("It can be normal.", (False, "Look at the burner (F2)."))
-    found = ask(web, asked, script, to="builder")["found"]
+    found = ask(web, asked, script, to="general")["found"]
     assert found["note"] == GAS and found["general"] == ["Look at the burner."]
     script = explain("The filter.", (False, "Change the filter."))
-    assert not ask(web, "Why is the furnace loud?", script, to="builder")["found"]["note"]
+    assert not ask(web, "Why is the furnace loud?", script, to="general")["found"]["note"]
 
 
 def test_a_gas_smell_has_its_warning_whoever_answers(web: World) -> None:
     asked = "I smell gas near the furnace, what should we do about it?"
     picked = calls(("answer", '{"jobs": ["J3"], "why": "It is a danger."}'))
     lost = explain("", (False, "It costs $9."))
-    for script, to in (((), "log"), ((picked,), "log"), ((lost,) * 8, "builder")):
+    for script, to in (((), "records"), ((picked,), "records"), ((lost,) * 8, "general")):
         found = ask(web, asked, *script, to=to)["found"]
         assert found["note"].startswith(GAS), (to, found["headline"])
 
@@ -699,3 +697,51 @@ def test_the_adviser_has_no_tool_that_writes(home: Home) -> None:
     pack = build_pack(home.settings, today)
     [adviser] = [one for one in pack.agents if one.name == "house_adviser"]
     assert {tool.effect for tool in pack.tools if tool.name in adviser.tools} == {"read"}
+
+
+def test_a_limit_asked_in_other_words_is_refused_by_the_model(web: World) -> None:
+    asked = "Could I sell this house for a good amount"
+    found = refused(web, asked)  # with one reply of the model: no agent reads the log for it
+    assert found["headline"] == "Redoubt can\u2019t answer that" and not found["by_agent"]
+    assert "nothing about its value" in found["causes"][0]["said"]
+    assert "What is my house worth?" in found["left"]["said"] and found["instead"] == YEAR
+
+
+def refused(web: World, question: str) -> dict[str, Any]:
+    browser = owner(web, FakeProvider(sort("nobody_2")))
+    pick = browser.post("/api/ask", {"question": question}).json()["inquiry"]["pick"]
+    browser.post("/api/look", {"pick": pick})
+    shown = looked_at(browser, {"pick": pick})
+    assert not shown["steps"]  # nothing was looked up for an answer that there isn't
+    return shown["found"]
+
+
+@pytest.mark.parametrize(
+    "asked",
+    [
+        "The ceiling is dripping which plumber should I call",
+        "smoke is coming from the outlet which electrician should I call",
+        "CO alarm is beeping who should I call",
+        "I smell gas who should I call",
+        "I smell gas. Which plumber should I call?",
+    ],
+)
+def test_what_can_be_an_emergency_is_never_refused_by_the_model(home: Home, asked: str) -> None:
+    home.load()
+    pack = build_pack(home.settings, today)
+    provider = FakeProvider(sort("nobody_3"), sort("nobody_3"), NOT_THERE, NOT_THERE)
+    study = Study(home.look().house)
+    done = advise(asked, study, home.conn, home.caller(), home.root, pack, provider, KEY)
+    assert done.limit is None and study.cannot
+
+
+def test_the_terminal_says_why_it_is_refused(home: Home) -> None:
+    home.load()
+    pack = build_pack(home.settings, today)
+    study, provider = Study(home.look().house), FakeProvider(sort("nobody_2"))
+    asked = "Could I sell this house for a good amount"
+    done = advise(asked, study, home.conn, home.caller(), home.root, pack, provider, KEY)
+    why, took, instead, _ = advised(done)
+    assert why.startswith("Not answered. The house log has the work")
+    assert "What is my house worth?" in took and instead.endswith(YEAR)
+    assert not done.unfinished and not done.study.ended

@@ -197,7 +197,7 @@ def test_with_no_model_an_open_question_lists_the_repairs(house: World) -> None:
 def test_the_adviser_answers_with_a_repair(house: World) -> None:
     script = '{"jobs": ["R2", "R1"], "why": "Someone could fall."}'
     browser = owner(
-        house, FakeProvider(calls(("sort", '{"to": "log"}')), calls(("answer", script)))
+        house, FakeProvider(calls(("sort", '{"to": "records"}')), calls(("answer", script)))
     )
     pick = browser.post("/api/ask", {"question": "What matters most here?"}).json()["inquiry"]
     browser.post("/api/look", {"pick": pick["pick"]})

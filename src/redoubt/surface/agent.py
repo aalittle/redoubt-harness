@@ -59,6 +59,7 @@ class Found:
     # apart from the records. With it, `headline` is the model's too.
     general: Sequence[str] = ()
     missing: str = ""  # what was left out of it
+    instead: str = ""  # a better question, when the app can't answer this one
 
 
 @dataclass(frozen=True)

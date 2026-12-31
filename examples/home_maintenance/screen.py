@@ -58,6 +58,7 @@ from redoubt.app import (
     ReadingField,
     ToolError,
     ToolResult,
+    limited,
 )
 from redoubt.app.screens import (
     Adding,
@@ -394,6 +395,8 @@ class HouseInquirer:
                 on.master_key,
                 stopped=on.stopped,
             )
+            if tried.limit is not None:
+                return limited(tried.limit, tried.run_id, " ".join(tried.notices))
             if not tried.unfinished:
                 return _advised(tried, " ".join(tried.notices))
             if on.stopped():

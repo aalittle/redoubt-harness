@@ -55,7 +55,7 @@ Each change is saved at once, with **Undo**. A house that you loaded before this
 Ask "What is the most important thing to fix next?" or "How expensive will the maintenance be this year?" on the page, under **Ask**.
 
 - **With a model,** an agent gets every job, every open repair and every note, and can look up more, such as the costs of a year. It weighs them, and answers with a job, a repair or the facts. It says in one sentence why they answer the question. That sentence is marked as its own. Code refuses it if it finds a figure in it, and leaves it out the second time.
-- **If the log alone can't answer it,** as in "What are we forgetting to maintain?", another agent answers from what the model knows about houses. A small first agent sorts the questions between the two. That has its own part of the answer, "What the model knows in general", because nothing checked it and it can be wrong. It may say how often to do something. Code leaves out a point with an amount of money, a date, or a figure about your own records, and says how many it left out. What your log says stays apart, and code writes that.
+- **If the log alone can't answer it,** as in "What are we forgetting to maintain?", another agent answers from what the model knows about houses. The harness has a model sort the questions between the two first. It also knows the questions that the app has no answer to, so "What could I sell the house for?" is refused with a reason and a better question. General knowledge has its own part of the answer, "What the model knows in general", because nothing checked it and it can be wrong. It may say how often to do something. Code leaves out a point with an amount of money, a date, or a figure about your own records, and says how many it left out. What your log says stays apart, and code writes that.
 - **If the model can't answer,** the page says so in one sentence. What the log has is folded away under it.
 - **With no model,** a rule answers questions about what the work costs. For any other open question the page lists the facts, and says that nothing weighed them. The steps page says why no model answered: none was on, or how it failed.
 
@@ -86,7 +86,7 @@ A house that you loaded before this was added has no costs in it. They come in a
 | `cost_screen.py` | The Costs page: what was paid each month, and what it went to. |
 | `todo_screen.py` | Late work and coming work, as To do shows them. |
 | `costs.py` | What the work cost, and what the work ahead will come to. |
-| `adviser.py` | The three small agents for open questions, and the rule that answers without a model. |
+| `adviser.py` | The two agents for open questions, and the rule that answers without a model. |
 | `asking.py` | Questions such as "What is late?", read by rules. |
 | `score.py` | 31 made-up houses and 42 questions with a known answer, to measure the agents. |
 | `command.py` | `redoubt house load`, `house first` and `house ask`. |

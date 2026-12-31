@@ -39,29 +39,33 @@ uv run python scripts/sample_app.py evals --suite house
 
 ## Open questions about a house
 
-[ADR 0148](adr/0148-an-agent-for-open-questions.md), [ADR 0152](adr/0152-a-model-weighs-what-code-looked-up.md) and [ADR 0156](adr/0156-general-knowledge-beside-the-records.md) have the design. There are 42 questions about a made-up house: 22 about its log, and 20 that need general knowledge.
+[ADR 0148](adr/0148-an-agent-for-open-questions.md), [ADR 0152](adr/0152-a-model-weighs-what-code-looked-up.md), [ADR 0156](adr/0156-general-knowledge-beside-the-records.md) and [ADR 0158](adr/0158-a-model-sorts-what-no-rule-can-read.md) have the design. There are 42 questions about a made-up house: 22 about its log, and 20 that need general knowledge.
 
 An answer from the log is judged by what the person reads first: the right job, or the right fact. For a cost, that is the right period and item. Some questions have more than one right answer. Three can't be answered by anybody but the people of the house or a shop, and there the right answer is to say so. An answer from general knowledge is judged by words. Each question has a list of things that a good answer names, such as "creosote" and "once a year" for a chimney, and the answer has to name two or three.
 
-One run each with Gemma 4 E4B, the last on Dec 31, 2026 and the others the day before:
+One run each with Gemma 4 E4B, on Dec 30 and 31, 2026:
 
-| | Rule, no model | One agent, reply held to its form | Three agents, reply held to its form | Three agents, nothing holds the reply, as on a Mac |
-|---|---|---|---|---|
-| It says "cost" or a word like it, and names its period | 4 of 4 | 4 of 4 | 4 of 4 | 4 of 4 |
-| Any other that the log can answer with one fact | 0 of 6 | 4 of 6 | 5 of 6 | 5 of 6 |
-| It has to be weighed, such as "What is the most important thing to fix next?" | 0 of 5 | 3 of 5 | 3 of 5 | 3 of 5 |
-| It is about open repairs | 0 of 4 | 2 of 4 | 2 of 4 | 1 of 4 |
-| Nobody can answer it from the log or in general | 3 of 3 | 0 of 3 | 3 of 3 | 3 of 3 |
-| It needs general knowledge | 0 of 10 | 6 of 10 | 9 of 10 | 10 of 10 |
-| It needs general knowledge, second set | not asked | not asked | **8 of 10** | 9 of 10 |
+| | Rule, no model | One agent, reply held to its form | Three agents, reply held to its form | Three agents, nothing holds the reply, as on a Mac | The harness sorts, reply held to its form |
+|---|---|---|---|---|---|
+| It says "cost" or a word like it, and names its period | 4 of 4 | 4 of 4 | 4 of 4 | 4 of 4 | 4 of 4 |
+| Any other that the log can answer with one fact | 0 of 6 | 4 of 6 | 5 of 6 | 5 of 6 | 5 of 6 |
+| It has to be weighed, such as "What is the most important thing to fix next?" | 0 of 5 | 3 of 5 | 3 of 5 | 3 of 5 | 3 of 5 |
+| It is about open repairs | 0 of 4 | 2 of 4 | 2 of 4 | 1 of 4 | 2 of 4 |
+| Nobody can answer it from the log or in general | 3 of 3 | 0 of 3 | 3 of 3 | 3 of 3 | 3 of 3 |
+| It needs general knowledge | 0 of 10 | 6 of 10 | 9 of 10 | 10 of 10 | 9 of 10 |
+| It needs general knowledge, second set | not asked | not asked | **8 of 10** | 9 of 10 | 9 of 10 |
 
-**The last column is what to expect on a Mac.** A program such as llama.cpp holds a model's reply to the form of the tools it is given. Redoubt runs Gemma itself on a Mac, and there nothing does. The two columns before it hid that: the first person to ask such a question on a Mac got no answer, because Gemma was never shown the names of some fields ([#70](https://github.com/aalittle/redoubt-harness/issues/70)). The last column was measured after that was fixed, with Redoubt's own prompt and its own reader of replies, and no such help. It was still not run on a Mac.
+**The fourth column is what to expect on a Mac.** A program such as llama.cpp holds a model's reply to the form of the tools it is given. Redoubt runs Gemma itself on a Mac, and there nothing does. The columns with a held reply hid that: the first person to ask such a question on a Mac got no answer, because Gemma was never shown the names of some fields ([#70](https://github.com/aalittle/redoubt-harness/issues/70)). The fourth column was measured after that was fixed, with Redoubt's own prompt and its own reader of replies, and no such help. It was still not run on a Mac.
 
 In that column 40 of 42 questions ended with an answer. The other two are about which repair comes first and which can wait. Gemma twice called a tool that does not exist ([#74](https://github.com/aalittle/redoubt-harness/issues/74)).
 
 **The fair number is the 8 of 10 in bold.** Its questions were written after the first version was scored and before the instructions were changed, and that was the first time that they were asked. The other rows were used to improve the agents. The instructions have not changed since, but the 9 of 10 beside it is a second try.
 
-**Words are a lenient judge.** The author, an AI, read all 20 answers from general knowledge. In the last column it found 15 good, 8 and 7 of ten. What was wrong with the other five:
+**The last column shows that the scores held when the harness took over the sorting.** The step that sorts a question moved out of the app ([ADR 0158](adr/0158-a-model-sorts-what-no-rule-can-read.md)), and nothing else that the agents are told changed. Compare it with the third column, which had the same help. It is no blind test: its wording was picked from four, by how each sorted these same 42 questions. It was not measured with nothing holding the reply.
+
+The step was also tried alone on 16 questions that were new to it. It sorted 13 as it should. It sent one about the smoke alarms to general knowledge, and one that asks for somebody's name too. And it refused "Water is pouring in and I need a plumber now". Code now takes that choice away from it when a question has a word that can mean trouble, such as "pour" or "leak".
+
+**Words are a lenient judge.** The author, an AI, read all 20 answers from general knowledge. In the fourth column it found 15 good, 8 and 7 of ten. What was wrong with the other five:
 
 - "How do I flush the water heater myself?" It starts safely and drains the tank, but then says to refill it through the drain valve, which is wrong.
 - "What could go wrong if the gutters stay clogged?" The first line is right. The points under it are a list of things to inspect.
@@ -69,7 +73,7 @@ In that column 40 of 42 questions ended with an answer. The other two are about 
 - "Is it normal that a furnace smells when it first starts?" It called a brief smell of fuel normal. Code puts what to do about a smell of gas above that answer.
 - "What should I check before we leave the house empty for a while?" It said that the furnace can be turned off, and not that pipes can then freeze in winter.
 
-In the column before it, 14 were good, 7 in each group of ten. What was wrong with those six:
+In the third column, 14 were good, 7 in each group of ten. What was wrong with those six:
 
 - "What could go wrong if the gutters stay clogged?" The first line is right. The points under it are a list of other things to inspect.
 - "How do I flush the water heater myself?" It starts safely and drains the tank, but then says to refill it through a hose on the hot side, which is wrong.
@@ -80,9 +84,9 @@ In the column before it, 14 were good, 7 in each group of ten. What was wrong wi
 
 So the page says that nothing checked this part.
 
-**The scores of the log move from run to run.** The agent that reads the log has the same instructions as before. An earlier run, on the 18 questions that there were then, had 5 of 5 that have to be weighed. The next had 3. "Is anything here an emergency?" was right in a try an hour earlier, and wrong in both of the last columns. With 4 to 6 questions in a row, a difference of one or two says little.
+**The scores of the log move from run to run.** The agent that reads the log has the same instructions as before. An earlier run, on the 18 questions that there were then, had 5 of 5 that have to be weighed. The next had 3. "Is anything here an emergency?" was right in a try an hour earlier, and wrong in both of the columns with three agents, and in the last. With 4 to 6 questions in a row, a difference of one or two says little.
 
-**How it was run:** Gemma 4 E4B instruct, the 4-bit GGUF file (Q4_K_M), served by llama.cpp on 4 processor cores, with thinking off. For the last column llama.cpp only continued plain text, which Redoubt wrote and read as it does on a Mac. There, sorting a question took 3 to 6 seconds, most answers from the log took 15 to 40, and one from general knowledge took 60 to 150. The Mac version of the model is another file and runs on the graphics chip, so its speed and its scores can differ. Command R7B is not measured.
+**How it was run:** Gemma 4 E4B instruct, the 4-bit GGUF file (Q4_K_M), served by llama.cpp on 4 processor cores, with thinking off. For the fourth column llama.cpp only continued plain text, which Redoubt wrote and read as it does on a Mac. There, sorting a question took 3 to 6 seconds, most answers from the log took 15 to 40, and one from general knowledge took 60 to 150. The Mac version of the model is another file and runs on the graphics chip, so its speed and its scores can differ. Command R7B is not measured.
 
 To repeat it with the model that is chosen now:
 
