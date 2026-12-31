@@ -10,8 +10,11 @@ from redoubt.app import ChatPart, ToolResult
 TABLES = {
     "ask.jobs": "regular work that comes back, one row for each job. Columns: id, item (the thing"
     " in the house, such as 'Furnace'), place, job (what to do), every_days, risk if it waits"
-    " ('danger', 'damage', 'cost' or 'comfort'), last_done (date), remind_on, details, priority,"
-    " who. A job is due on last_done + every_days, and late if that is before today",
+    " ('danger', 'damage', 'cost' or 'comfort'), last_done (date, null if it was never"
+    " done or nobody knows), remind_on, details, priority,"
+    " who. A job is due on last_done + every_days, and late if that is before today. One with no"
+    " last_done is due now, so look for it too: last_done IS NULL OR last_done + every_days <"
+    " current_date",
     "ask.work": "each time a job was done, one row for each time. Columns: id, job_id, item, job,"
     " done_on (date), cost (dollars, null if nobody wrote it down)",
     "ask.noticed": "what people saw, in their own words. What is wrong with a thing often stands"
