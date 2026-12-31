@@ -278,8 +278,8 @@ export function Looking({
             <By agent />
             <p>
               The model on this computer.{" "}
-              {found && !fromRecords(found) ? (
-                "It wrote the whole answer."
+              {found && found.general.length > 0 && !showsRecords(found) ? (
+                wroteFirst(found) ? "It wrote the whole answer." : "It wrote the general knowledge."
               ) : (
                 <>
                   It chose {steps.some((step) => step.chosen) && "the checks that have this label, and "}which findings
@@ -303,8 +303,9 @@ export function Looking({
   );
 }
 
-/** Whether your records had a part in the answer. An explanation of a word has none. */
-const fromRecords = (found: Found) => found.causes.length > 0 || found.left.said !== "";
+/** Whether to show what your records say. An explanation of a word rests on none of them. */
+export const showsRecords = (found: Found) =>
+  found.general.length === 0 || found.causes.length > 0 || found.left.said !== "";
 
 /** Whether the first line is the model's own words. */
 export const wroteFirst = (found: Found) => found.general.length > 0 && !found.records_first;
@@ -662,7 +663,7 @@ function Answer({ found, detail, guess }: { found: Found; detail: string; guess:
   ];
   const all = parts.reduce((sum, part) => sum + part.size, 0);
   const own = found.general.length > 0;
-  const said = (!own || fromRecords(found)) && (
+  const said = showsRecords(found) && (
     <>
       {own && <h4>What your records say</h4>}
       <Causes parts={parts} found={found} detail={detail} guess={guess} />

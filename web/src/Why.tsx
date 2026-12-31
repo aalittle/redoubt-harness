@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from "react";
 import { post, type Block, type Looked } from "./api";
-import { AtWork, Causes, InGeneral, More, useLook, wroteFirst } from "./Inquiry";
+import { AtWork, Causes, InGeneral, More, showsRecords, useLook, wroteFirst } from "./Inquiry";
 import { By, Failure, Message } from "./messages";
 import { Button } from "./parts";
 import { when } from "./shared";
@@ -53,7 +53,7 @@ export function Why({
     </Button>
   );
   const taken = steps.length === 1 ? "The step it took" : `The ${steps.length} steps it took`;
-  const said = found && (
+  const said = found && showsRecords(found) && (
     <>
       {found.general.length > 0 && <h4>What your records say</h4>}
       <Causes parts={[...found.causes, found.left].map((part) => ({ ...part, paint: "" }))} found={found} detail={shown?.detail ?? ""} guess={shown?.guess ?? ""} />
