@@ -534,9 +534,9 @@ def test_a_house_from_before_keeps_everything(fresh_settings: DbSettings, tmp_pa
         "insert into job (item_id, name, every_days, risk) values (1, 'Seal it', 700, 'damage')",
         "insert into work (job_id, done_on, cost_cents) values (1, '2025-06-01', 9000)",
         "insert into repair (item_id, name, details, noticed_on, estimate_cents)"
-        " select 1, 'Board ' || n, 'Soft', '2026-05-01', 100 * n from generate_series(1, 35) n",
+        " select 1, 'Board ' || n, 'Soft', '2026-05-01', 100 * n from generate_series(1, 60) n",
         "insert into repair (item_id, name, fixed, fixed_on, cost_cents)"
-        " select 1, 'Nail ' || n, true, '2026-06-01', 500 from generate_series(1, 15) n",
+        " select 1, 'Nail ' || n, true, '2026-06-01', 500 from generate_series(1, 20) n",
     )
     tables = {
         "item": "*",
@@ -557,7 +557,7 @@ def test_a_house_from_before_keeps_everything(fresh_settings: DbSettings, tmp_pa
         for one in fill:
             conn.execute(one.encode())
     had = read()
-    assert len(had["repair"]) == 50
+    assert len(had["repair"]) == 80
     run_migrations(fresh_settings, [DB])
     assert read() == had
     with fresh_settings.connect(APP_ROLE, autocommit=True) as conn:

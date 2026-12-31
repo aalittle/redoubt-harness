@@ -4,7 +4,7 @@ Status: accepted, Dec 31, 2026 (#76). It replaces point 2 of [ADR 0154](0154-rep
 
 ## Context
 
-A repair had no field for how much it matters, because nobody had written that down. So a list of 35 repairs had no order, and only a model could say what comes first. A repair could be added and marked as fixed, and nothing about it could be changed in between. ADR 0151 removed the table for editing many rows, because Redoubt Home had no work for it. Now it has.
+A repair had no field for how much it matters, because nobody had written that down. So a long list of repairs had no order, and only a model could say what comes first. A repair could be added and marked as fixed, and nothing about it could be changed in between. ADR 0151 removed the table for editing many rows, because Redoubt Home had no work for it. Now it has.
 
 ## Decision
 
@@ -19,7 +19,7 @@ A repair had no field for how much it matters, because nobody had written that d
 
 ## Rejected
 
-- **Letting the model suggest a priority for each row.** Its first choice for a real list was a minor one. A person goes through 35 rows with 35 presses, and knows the house.
+- **Letting the model suggest a priority for each row.** A model doesn't know the house. A person does, and one press for each row is enough.
 - **Each edit waits in To do.** Ten edits would then be ten approvals of what the same person typed a minute before.
 - **A Save button for the whole list.** What was typed would be lost with the window, and one refused value would hold back the rest.
 - **Whole numbers for the order.** One move would then write every row under it.
