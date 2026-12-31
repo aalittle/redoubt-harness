@@ -1,7 +1,9 @@
 """Two apps with screens in one Redoubt, through `redoubt web` itself: the sample app and the
 garden that the harness's tests use (#112, ADR 0171)."""
 
-from collections.abc import Iterator
+import json
+import time
+from collections.abc import Callable, Iterator
 from dataclasses import replace
 from datetime import UTC, datetime
 from importlib.metadata import EntryPoint
@@ -12,6 +14,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from databases import template_database
+from fakes import FakeProvider, answer, calls
 from fastapi.testclient import TestClient
 from garden.pack import DB as GARDEN
 from garden.pack import build_pack as build_garden
@@ -28,7 +31,8 @@ from redoubt.chats import Talk
 from redoubt.cli import main
 from redoubt.db.bootstrap import APP_ROLE
 from redoubt.db.packs import ENTRY_POINT_GROUP, PackDb
-from redoubt.db.settings import DbSettings
+from redoubt.db.settings import SUPERUSER, DbSettings
+from redoubt.messages import AssistantMessage
 
 IN_HOUSE, IN_GARDEN = "/api/apps/home_maintenance", "/api/apps/garden"
 QUESTION = "What is late?"
@@ -83,6 +87,33 @@ def server(home: Home, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Guard
 @pytest.fixture
 def owner(server: Guard) -> Browser:
     return Browser(server)
+
+
+@pytest.fixture
+def scripted(server: Guard, monkeypatch: pytest.MonkeyPatch) -> Callable[..., FakeProvider]:
+    """A model that says these things, for both apps."""
+
+    def put(*script: AssistantMessage) -> FakeProvider:
+        model = FakeProvider(*script)
+        monkeypatch.setattr("redoubt.api.server.Server.to_look", lambda _: model)
+        return model
+
+    return put
+
+
+def sql(tool: str, text: str) -> AssistantMessage:
+    return calls((tool, json.dumps({"looking_for": "a test", "sql": text})))
+
+
+def chat_in_house(tab: Browser, text: str, *others: str) -> dict[str, Any]:
+    reply = tab.post(f"{IN_HOUSE}/chat", {"text": text, "others": list(others)})
+    assert reply.status_code == 200, reply.text
+    for _ in range(400):
+        shown = tab.http.get(f"{IN_HOUSE}/chat").json()
+        if not shown["busy"]:
+            return shown["turns"][-1]
+        time.sleep(0.02)
+    raise AssertionError("the chat did not get there")
 
 
 def called(browser: Browser, at: str) -> str:
@@ -246,3 +277,99 @@ def test_the_tables_of_both_are_in_one_database(built_settings: DbSettings) -> N
     with built_settings.connect(APP_ROLE, autocommit=True) as conn:
         for table in ("pack_garden.bed", "pack_home_maintenance.item"):
             assert conn.execute(f"select count(*) from {table}".encode()).fetchone() == (0,)
+
+
+def test_the_chat_looks_in_another_app_only_when_it_is_chosen(
+    owner: Browser, scripted: Callable[..., FakeProvider]
+) -> None:
+    shown = owner.http.get(f"{IN_HOUSE}/chat").json()
+    assert shown["others"] == [{"name": "garden", "called": "Allotment"}]
+    model = scripted(answer("One."), answer("Two."))
+    chat_in_house(owner, "How many beds are there?")
+    chat_in_house(owner, "How many beds are there?", "garden")
+    alone, both = (request for request in model.requests)
+    names = [{tool.function.name for tool in request.tools} for request in (alone, both)]
+    assert names[1] - names[0] == {"run_query_garden"} and "run_query" in names[0]
+    assert "ask.beds" not in str(alone.messages) and "ask.beds" in str(both.messages[0])
+
+
+def test_each_query_runs_as_the_read_role_of_its_own_app(
+    owner: Browser, scripted: Callable[..., FakeProvider]
+) -> None:
+    beds, jobs = "SELECT count(*) FROM ask.beds", "SELECT count(*) FROM home.jobs"
+    role = "SELECT current_user::text AS who"
+    scripted(
+        sql("run_query_garden", role),
+        sql("run_query", role),
+        sql("run_query_garden", beds),
+        sql("run_query", jobs),
+        answer("There are some."),
+    )
+    steps = chat_in_house(owner, "How many of each?", "garden")["steps"]
+    assert [step["app"] for step in steps] == ["Allotment", "", "Allotment", ""]
+    who = [step["table"]["rows"][0][0] for step in steps[:2]]
+    assert who == ["redoubt_ask", "redoubt_read_home_maintenance"]
+    # Kept, and read again, with the app that each query was put to.
+    kept = owner.http.get(f"{IN_HOUSE}/chats").json()["chats"][0]["id"]
+    owner.post(f"{IN_HOUSE}/chat/new")
+    owner.post(f"{IN_HOUSE}/chat/open", {"id": kept})
+    again = owner.http.get(f"{IN_HOUSE}/chat").json()["turns"][0]["steps"]
+    assert again == steps
+
+
+@pytest.mark.parametrize(
+    ("tool", "text"),
+    [
+        ("run_query", "SELECT count(*) FROM ask.beds"),
+        ("run_query_garden", "SELECT count(*) FROM home.jobs"),
+        ("run_query_garden", "SELECT (SELECT count(*) FROM ask.beds), count(*) FROM home.jobs"),
+    ],
+)
+def test_no_query_sees_two_apps(
+    owner: Browser, scripted: Callable[..., FakeProvider], tool: str, text: str
+) -> None:
+    scripted(sql(tool, text), answer("I can't tell."), answer("I can't tell."))
+    turn = chat_in_house(owner, "Both?", "garden")
+    [step] = [step for step in turn["steps"] if step["kind"] == "query"]
+    assert step["table"] is None and "permission" in step["error"]
+
+
+@pytest.mark.parametrize(
+    "text", ["SELECT nothing FROM ask.beds", "SELECT name FROM ask.beds WHERE name = 'nowhere'"]
+)
+def test_a_model_that_stopped_too_early_is_sent_back_to_the_same_app(
+    owner: Browser, scripted: Callable[..., FakeProvider], text: str
+) -> None:
+    model = scripted(sql("run_query_garden", text), answer("None."), answer("I can't tell."))
+    chat_in_house(owner, "Which bed is nowhere?", "garden")
+    said = str(model.requests[2].messages[-1])
+    assert "run_query_garden" in said and "run_query " not in said
+
+
+def test_an_offer_to_look_is_taken_up_in_either_app(
+    owner: Browser, scripted: Callable[..., FakeProvider]
+) -> None:
+    model = scripted(answer("Would you like me to look?"), answer("I can't tell."))
+    chat_in_house(owner, "Which beds are there?", "garden")
+    said = str(model.requests[1].messages[-1])
+    assert "run_query or run_query_garden" in said
+
+
+def test_what_is_kept_names_the_other_app(
+    owner: Browser, scripted: Callable[..., FakeProvider], built_settings: DbSettings
+) -> None:
+    """`redoubt app remove` finds the chats that hold an app's records by this."""
+    scripted(sql("run_query_garden", "SELECT count(*) FROM ask.beds"), answer("None."))
+    chat_in_house(owner, "How many beds?", "garden")
+    with built_settings.connect(SUPERUSER, autocommit=True) as conn:
+        steps = conn.execute(
+            "select t.came->'steps' from chat_turn t join chat c on c.id = t.chat_id"
+            " where c.app = 'home_maintenance'"
+        ).fetchall()
+    assert [step["app"] for (one,) in steps for step in one] == ["garden"]
+
+
+def test_a_chat_can_not_look_in_an_app_that_is_not_here(owner: Browser) -> None:
+    for name in ("cellar", "home_maintenance"):
+        reply = owner.post(f"{IN_HOUSE}/chat", {"text": "What is there?", "others": [name]})
+        assert reply.status_code == 409, reply.text
