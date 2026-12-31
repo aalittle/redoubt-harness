@@ -12,14 +12,16 @@ See docs/adr/0158-a-model-sorts-what-no-rule-can-read.md.
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal, cast
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import psycopg
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
+import redoubt
 from redoubt.agents import AgentSpec, PackSpec
 from redoubt.ask import Caller, run_question
 from redoubt.loop import Limits, RunResult
@@ -27,6 +29,15 @@ from redoubt.providers.base import ModelProvider
 from redoubt.purpose import Advise, Judge, Limit
 from redoubt.surface.agent import Cause, Found
 from redoubt.tools import Tool, ToolContext, ToolResult
+from redoubt.trace import (
+    RouteEvent,
+    RunEnd,
+    RunStart,
+    ToolCallEvent,
+    ToolResultEvent,
+    TraceWriter,
+    trace_path,
+)
 
 SORTER = "question_sorter"
 TO_SORT = Limits(max_steps=2, max_tool_calls_per_step=1, wall_clock_seconds=60.0)
@@ -51,8 +62,9 @@ class Sorted:
     run: RunResult | None = None  # None: there was only one to choose, and no model was asked
 
 
-def _choices(question: str, pack: PackSpec) -> dict[str, Judge | Advise | Limit]:
-    """What the model may say, and what each stands for. The records come first.
+def _choices(question: str, pack: PackSpec) -> tuple[dict[str, Judge | Advise | Limit], str]:
+    """What the model may say, and what each stands for. The records come first. Then why code left
+    the limits out, or nothing.
 
     It may refuse only a question of one part, with none of the app's urgent words in it. In "I
     smell gas. Which plumber should I call?" the first part matters more, and a small model passed
@@ -66,9 +78,39 @@ def _choices(question: str, pack: PackSpec) -> dict[str, Judge | Advise | Limit]
     if not named:
         raise ValueError(f"the purpose of pack {pack.name} names no agent that a model runs")
     text = re.sub(r"^\W+", "", question)
-    if _PARTS.search(text) or pack.purpose.sounds_urgent(text):
-        return named
-    return named | {f"nobody_{at}": one for at, one in enumerate(pack.purpose.limits, 1)}
+    if not pack.purpose.limits:
+        return named, ""
+    if pack.purpose.sounds_urgent(text):
+        return named, "left out: the question has an urgent word"
+    if _PARTS.search(text):
+        return named, "left out: the question has more than one part"
+    return named | {f"nobody_{at}": one for at, one in enumerate(pack.purpose.limits, 1)}, ""
+
+
+def _nothing_to_sort(
+    question: str, pack: PackSpec, root: Path, caller: Caller, by: str, why: str, eval_mode: bool
+) -> None:
+    """The trace of limits that were left out where no model runs, because one agent is left."""
+    run_id = uuid4()
+    with TraceWriter(trace_path(root, run_id, datetime.now(UTC).date()), run_id) as trace:
+        trace.emit(
+            RunStart,
+            session_id=caller.session_id,
+            membership_id=caller.membership_id,
+            role=caller.role,
+            surface=caller.surface,
+            agent=SORTER,
+            pack=pack.name,
+            user_input=question,
+            harness_version=redoubt.__version__,
+            eval_mode=eval_mode,
+            kind="job",
+        )
+        trace.emit(RouteEvent, route="rules", provider=SORTER, reason=f"only {by} can get it")
+        trace.emit(ToolCallEvent, call_id="limits", tool="limits", arguments="", effect="read")
+        trace.emit(ToolResultEvent, call_id="limits", ok=True, summary=why, duration_ms=0)
+        nothing = dict.fromkeys(("steps", "tokens_in", "tokens_out", "latency_ms"), 0)
+        trace.emit(RunEnd, stop_reason="answered", answer=None, tool_calls=1, **nothing)
 
 
 def _instructions(pack: PackSpec, named: Mapping[str, Judge | Advise | Limit]) -> str:
@@ -102,9 +144,11 @@ def sort_question(
 ) -> Sorted:
     """Let the model say who gets the question. `names`: what the app's records are about, such as
     the things in a house. If the model makes no choice, the first agent under `Judge` gets it."""
-    named = _choices(question, pack)
+    named, left_out = _choices(question, pack)
     first = next(one for one in named.values() if not isinstance(one, Limit))
     if len(named) == 1:
+        if left_out:
+            _nothing_to_sort(question, pack, root, caller, first.by, left_out, eval_mode)
         return Sorted(first)
     chosen: list[Judge | Advise | Limit] = []
 
@@ -150,6 +194,7 @@ def sort_question(
         caller=caller,
         master_key=master_key,
         data={"in the records": list(names)},
+        done=[("limits", left_out)] if left_out else (),
         limits=TO_SORT,
         eval_mode=eval_mode,
         stopped=stopped,
