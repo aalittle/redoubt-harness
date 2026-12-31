@@ -36,9 +36,11 @@ def looked_at(browser: Browser, pick: dict[str, str]) -> dict[str, Any]:
     return shown
 
 
-def owner(web: World, provider: ModelProvider | None = None) -> Browser:
+def owner(web: World, provider: ModelProvider | None = None, wrong: str | None = None) -> Browser:
+    """`wrong`: why that model can't be asked, when that is known."""
     pack = build_pack(web.settings, today)
-    browser = Browser(create_app(replace(web.services, local=provider, pack=lambda: pack)))
+    services = replace(web.services, local=provider, pack=lambda: pack, no_model=lambda: wrong)
+    browser = Browser(create_app(services))
     browser.become(str(web.owner()))
     return browser
 
