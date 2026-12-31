@@ -277,10 +277,17 @@ export function Looking({
           <div>
             <By agent />
             <p>
-              The model on this computer. It chose{" "}
-              {steps.some((step) => step.chosen) && "the checks that have this label, and "}which findings answer the
-              question.{found && found.general.length > 0 && " It wrote the first line and the general knowledge."} It can
-              be wrong.
+              The model on this computer.{" "}
+              {found && found.general.length > 0 && !showsRecords(found) ? (
+                wroteFirst(found) ? "It wrote the whole answer." : "It wrote the general knowledge."
+              ) : (
+                <>
+                  It chose {steps.some((step) => step.chosen) && "the checks that have this label, and "}which findings
+                  answer the question.
+                  {found && found.general.length > 0 && (found.records_first ? " It wrote the general knowledge." : " It wrote the first line and the general knowledge.")}
+                </>
+              )}{" "}
+              It can be wrong.
             </p>
           </div>
           <div>
@@ -295,6 +302,13 @@ export function Looking({
     </div>
   );
 }
+
+/** Whether to show what your records say. An explanation of a word rests on none of them. */
+export const showsRecords = (found: Found) =>
+  found.general.length === 0 || found.causes.length > 0 || found.left.said !== "";
+
+/** Whether the first line is the model's own words. */
+export const wroteFirst = (found: Found) => found.general.length > 0 && !found.records_first;
 
 /** What the model said in its own words, apart from the records and with its warning. */
 export function InGeneral({ found }: { found: Found }) {
@@ -649,10 +663,16 @@ function Answer({ found, detail, guess }: { found: Found; detail: string; guess:
   ];
   const all = parts.reduce((sum, part) => sum + part.size, 0);
   const own = found.general.length > 0;
+  const said = showsRecords(found) && (
+    <>
+      {own && <h4>What your records say</h4>}
+      <Causes parts={parts} found={found} detail={detail} guess={guess} />
+    </>
+  );
   return (
     <section className="answer-card">
       <div className="heading">
-        <By agent={found.by_agent} wrote={own} />
+        <By agent={found.by_agent} wrote={wroteFirst(found)} />
         <h3>{found.headline}</h3>
       </div>
       {found.by_agent && !own && <p>The agent picked what is listed here, and it can be wrong. Code worked out the rest.</p>}
@@ -667,9 +687,9 @@ function Answer({ found, detail, guess }: { found: Found; detail: string; guess:
           )}
         </div>
       )}
+      {found.records_first && said}
       <InGeneral found={found} />
-      {own && <h4>What your records say</h4>}
-      <Causes parts={parts} found={found} detail={detail} guess={guess} />
+      {!found.records_first && said}
       <p className="quiet">{found.basis}</p>
     </section>
   );

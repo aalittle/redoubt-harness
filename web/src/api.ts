@@ -279,8 +279,9 @@ export type Looked = {
     basis: string;
     note: string;
     tried: string | null; // the agent's own run, when it did not finish
-    general: string[]; // what the model knows in general, in its own words. The headline is then its own too
+    general: string[]; // what the model knows in general, in its own words. The headline is then its own too, unless `records_first`
     missing: string; // what was left out of it
+    records_first: boolean; // code wrote the headline, and the records are drawn before `general`
     instead: string; // a better question, where the app has no answer to this one
     drafts: { adding: AddingBlock; point: number | null }[]; // forms filled in from the answer
   } | null;
@@ -443,6 +444,8 @@ export const ended = () => tell("after");
 
 /** What is wrong with the whole page, for the banner. Every reply can start or end it. */
 let trouble: Trouble | null = null;
+/** What is wrong now, for a banner that is new: a watcher hears only of a change. */
+export const troubleNow = () => trouble;
 export const watchers = new Set<(trouble: Trouble | null) => void>();
 const found = (now: Trouble | null) => {
   if (now === trouble) return;
@@ -462,18 +465,57 @@ export function setToken(value: string) {
 }
 
 /** The page at /apps/NAME/ asks about that app. The one at / asks about the first. */
+export const appOf = (page: string) => /^\/apps\/([a-z0-9_]+)\/?$/.exec(page)?.[1] ?? null;
 export function addressOf(path: string, page: string) {
-  const app = /^\/apps\/([a-z0-9_]+)\/?$/.exec(page)?.[1];
+  const app = appOf(page);
   return app ? path.replace(/^\/api\//, `/api/apps/${app}/`) : path;
 }
 
+let page = globalThis.location?.pathname ?? "/"; // not read later: Back changes the address before the page follows
+let visit = 0;
+
+/** The page is another app's from here on. What the last one asked for still arrives, and nobody
+ * hears of it: whatever waited for a reply would go on in the wrong app. */
+export function enter(address: string) {
+  if (addressOf("/api/", address) === addressOf("/api/", page)) return;
+  page = address;
+  visit++;
+  open = 0; // what is still on its way is not waited for again
+}
+
+const LONGEST = 2000; // milliseconds. A file can take minutes, and nothing is asked after it
+let open = 0; // requests that somebody waits for, without those that only look again
+/** Done when nothing is on its way. One change can be two requests, and one can wait for another. */
+export async function quiet() {
+  const end = Date.now() + LONGEST;
+  do await new Promise((resolve) => setTimeout(resolve, 10));
+  while (open > 0 && Date.now() < end);
+}
+
 async function send<T>(path: string, options: RequestInit, saves = false): Promise<T> {
+  const mine = visit;
+  const late = () => mine !== visit;
+  const counts = options.signal ? 0 : 1;
+  open += counts;
+  try {
+    const reply = await asked<T>(path, options, saves, late);
+    return late() ? never<T>() : reply;
+  } catch (error) {
+    if (late()) return never<T>();
+    throw error;
+  } finally {
+    if (!late()) open -= counts;
+  }
+}
+const never = <T>() => new Promise<T>(() => undefined);
+
+async function asked<T>(path: string, options: RequestInit, saves: boolean, late: () => boolean): Promise<T> {
   let reply: Response;
   try {
-    reply = await fetch(addressOf(path, globalThis.location?.pathname ?? "/"), options);
+    reply = await fetch(addressOf(path, page), options);
   } catch (error) {
     // One that we gave up on ourselves says nothing about the server.
-    if (options.signal?.aborted) throw error;
+    if (options.signal?.aborted || late()) throw error;
     // It may have arrived, and only the reply been lost.
     found(next(trouble, saves ? "unsure" : "stopped"));
     throw new Failed("The server did not answer. Is `redoubt web` still running?", 0, saves, saves ? "unsure" : "stopped");
@@ -483,6 +525,7 @@ async function send<T>(path: string, options: RequestInit, saves = false): Promi
     if (options.signal?.aborted) throw error;
     return { error: "The server failed. See its terminal." };
   });
+  if (late()) return body as T; // which `send` keeps from everybody
   if (reply.ok) {
     read = new Date();
     found(next(trouble, null));

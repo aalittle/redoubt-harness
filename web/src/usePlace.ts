@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { found, remark, sent, step, type Place } from "./places";
 
 /** The place, or null for the start. `go` makes a step that Back can take back. `turns` counts the
@@ -7,7 +7,10 @@ import { found, remark, sent, step, type Place } from "./places";
 export function usePlace(): [Place | null, (place: Place) => void, number, (place: Place) => void] {
   const [place, setPlace] = useState<Place | null>(null);
   const [turns, setTurns] = useState(0);
+  // The page of another app has the address by then, and a late reply would send that one somewhere.
+  const gone = useRef(false);
   useEffect(() => {
+    gone.current = false;
     const look = () => {
       const turned = sent(); // first, because `found` can change the address
       const now = found();
@@ -17,14 +20,19 @@ export function usePlace(): [Place | null, (place: Place) => void, number, (plac
     };
     look();
     window.addEventListener("hashchange", look);
-    return () => window.removeEventListener("hashchange", look);
+    return () => {
+      gone.current = true;
+      window.removeEventListener("hashchange", look);
+    };
   }, []);
   const go = (next: Place) => {
+    if (gone.current) return;
     setPlace(next); // now, and not only when the browser says so
     step(next);
   };
   /** The same place, said otherwise. Back doesn't lead to how it was. */
   const stay = (next: Place) => {
+    if (gone.current) return;
     setPlace(next);
     remark(next);
   };
