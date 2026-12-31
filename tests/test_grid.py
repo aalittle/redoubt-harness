@@ -165,14 +165,25 @@ def test_an_opened_row_offers_forms_and_ways() -> None:
         grid(rows=rows, groups=[])
 
 
-def test_a_form_in_a_row_says_which_row_and_gives_the_keyboard_back() -> None:
+def test_a_form_in_a_row_says_which_row_and_is_saved_in_line() -> None:
     adder, opened = (GRIDS[GRIDS.index(f"function {n}(") :].split("\n}\n")[0] for n in FORMS)
     assert "...(row !== undefined && { row })" in adder
-    assert "await inLine(() => ask(adding.form" in adder  # with the row's other changes
-    assert (
-        "row={row.id} inLine={inLine} onClose={close}" in opened
-        and '[data-form="${asks}"]' in opened
+    assert "await inLine(() => ask(adding.form" in adder and "inLine={inLine}" in opened
+
+
+def test_what_is_typed_in_a_row_s_form_outlives_the_row_being_drawn_anew() -> None:
+    rows, adder, opened = (
+        GRIDS[GRIDS.index(f"function {n}(") :].split("\n}\n")[0] for n in ("Rows", *FORMS)
     )
+    assert "const [offers, setOffers] = useState" in rows
+    assert "useState" not in opened and "offer?.values ?? own" in adder
+    # Its buttons wait while it is saved, and a refusal is said also where the form is gone.
+    assert "busy={offers.now?.sending}" in opened and "&& !drawn) setNote(" in rows
+
+
+def test_a_row_with_only_forms_or_ways_can_be_opened() -> None:
+    assert "row.ways.length > 0 || (owner && row.forms.length > 0)" in GRIDS
+    assert "opens(row, owner) ? (" in GRIDS
 
 
 def test_a_grid_with_few_columns_and_no_order_stays_a_table_longer() -> None:
@@ -187,7 +198,7 @@ def test_a_column_says_whether_its_cell_is_on_a_card() -> None:
     assert [one["on_card"] for one in grid(columns=columns)["columns"]] == [False, True]
     card, opened = (GRIDS[GRIDS.index(f"function {n}(") :].split("\n}\n")[0] for n in CARD)
     # On the card or in the opened row, and never in both.
-    assert "column.on_card || row.more.length === 0" in card
+    assert "column.on_card || !opens(row, owner)" in card
     assert "filter((column) => !column.on_card)" in opened
 
 

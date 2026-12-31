@@ -87,26 +87,36 @@ function Adder({
   onSend,
   onAdded,
   row,
+  offer,
+  onType,
   inLine = (work) => work(),
 }: {
   adding: NonNullable<Grid["adding"]>;
   onClose: () => void;
-  onSend: (sent: boolean) => void; // false: it was refused
+  onSend: (sent: boolean, error?: unknown) => void; // false: it was refused
   onAdded: () => void;
   row?: string; // the one that it is about, if it stands in one
+  offer?: Offer; // what was typed and said until now, which is kept outside of it
+  onType?: (values: Record<string, string>) => void;
   inLine?: InLine; // with the row's other changes
 }) {
   const ask = useAsk();
-  const { busy, note, act } = useAction();
-  const [values, setValues] = useState<Record<string, string>>({});
+  const action = useAction();
+  const { act } = action;
+  const busy = action.busy || offer?.sending === true;
+  const note = action.note ?? (offer?.wrong ? { text: offer.wrong, bad: true } : null);
+  const [own, setOwn] = useState<Record<string, string>>({});
+  const values = offer?.values ?? own;
   const form = useRef<HTMLFormElement>(null);
+  const stands = row !== undefined; // in a row, which can be drawn anew while the keyboard is elsewhere
   useEffect(() => {
-    form.current?.querySelector<HTMLElement>("input, .list button")?.focus();
-  }, []);
+    if (!stands) form.current?.querySelector<HTMLElement>("input, .list button")?.focus();
+  }, [stands]);
   return (
     <form
       ref={form}
       className="grid-add"
+      data-spot={row && `${row} form`}
       aria-label={adding.label}
       onKeyDown={(event) => event.key === "Escape" && !busy && onClose()}
       onSubmit={(event) => {
@@ -117,7 +127,7 @@ function Adder({
           try {
             await inLine(() => ask(adding.form, { ...filled(adding.fields, values), ...(row !== undefined && { row }) }, true));
           } catch (error) {
-            onSend(false);
+            onSend(false, error);
             throw error;
           }
           onAdded();
@@ -125,7 +135,7 @@ function Adder({
       }}
     >
       <div className="grid-fields">
-        <Fields fields={adding.fields} values={values} onChange={setValues} />
+        <Fields fields={adding.fields} values={values} onChange={onType ?? setOwn} />
       </div>
       <div className="row">
         <Button className="main" busy={busy}>
@@ -140,6 +150,10 @@ function Adder({
     </form>
   );
 }
+
+/** The form that is open in a row. The rows keep it, because a row that goes to another group, or that
+ * becomes a card, is drawn anew. */
+type Offer = { form: string; values: Record<string, string>; sending: boolean; wrong: string };
 
 type Pending = { change: Change; saved: boolean };
 type InLine = (work: () => Promise<unknown>) => Promise<unknown>;
@@ -189,6 +203,16 @@ function useSaving(rows: GridRow[]) {
   return { without, show, drop, send, save, inLine };
 }
 
+const NOTHING_ASKED: Offer = { form: "", values: {}, sending: false, wrong: "" };
+type Offers = {
+  now?: Offer;
+  open: (form: string) => void;
+  close: () => void;
+  type: (values: Record<string, string>) => void;
+  onSend: (sending: boolean, error?: unknown) => void;
+  onSaved: () => void;
+};
+
 type Typed = { text: string | null; wrong: string; was: string | null }; // was: what stood there before
 const AS_IT_WAS: Typed = { text: null, wrong: "", was: null };
 
@@ -211,6 +235,7 @@ function Rows({ grid, owner, known, onGo }: { grid: Grid; owner: boolean; known:
   const [means, setMeans] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [ticks, setTicks] = useState<Set<string>>(new Set());
+  const [offers, setOffers] = useState<Record<string, Offer | undefined>>({});
   const [note, setNote] = useState<Note>(null);
   const [heard, setHeard] = useState("");
   const [narrow, setNarrow] = useState(false);
@@ -317,6 +342,42 @@ function Rows({ grid, owner, known, onGo }: { grid: Grid; owner: boolean; known:
   const whole = shown.length > 0 && ticked.length === shown.length;
   const tickAll = (on: boolean) => tick(shown.map(({ id }) => id), on);
 
+  const offered = useRef(""); // the row whose form was just saved
+  const seenNow = useRef(shown);
+  seenNow.current = shown;
+  useLayoutEffect(() => {
+    const row = offered.current;
+    offered.current = "";
+    if (!row || document.activeElement !== document.body) return;
+    // The rows that were read again have no place for the keyboard where it was.
+    const title = [...(box.current?.querySelectorAll<HTMLElement>("[data-spot]") ?? [])].find((one) => one.dataset.spot === `${row} title`);
+    const to = seenNow.current.some(({ id }) => id === row) ? title?.querySelector<HTMLElement>("button") : null;
+    (to ?? document.querySelector<HTMLElement>(".saves"))?.focus({ preventScroll: true });
+  }, [grid.rows]);
+  const put = (row: string, to: Partial<Offer>) => setOffers((now) => ({ ...now, [row]: { ...(now[row] ?? NOTHING_ASKED), ...to } }));
+  const offerOf = (row: GridRow): Offers => ({
+    now: offers[row.id],
+    open: (form) => {
+      want.current = `${row.id} form`;
+      put(row.id, { ...NOTHING_ASKED, form });
+    },
+    close: () => {
+      want.current = `${row.id} form ${offers[row.id]?.form}`;
+      setOffers((now) => ({ ...now, [row.id]: undefined }));
+    },
+    type: (values) => put(row.id, { values }),
+    onSend: (sending, error) => {
+      put(row.id, { sending, wrong: error === undefined ? "" : why(error) });
+      const drawn = [...(box.current?.querySelectorAll<HTMLElement>("form[data-spot]") ?? [])].some((one) => one.dataset.spot === `${row.id} form`);
+      if (error !== undefined && !drawn) setNote({ text: `${row.name}: that was not saved. ${why(error)}`, bad: true });
+    },
+    onSaved: () => {
+      if (box.current?.querySelector("form[data-spot]")?.contains(document.activeElement)) want.current = `${row.id} title`;
+      offered.current = row.id;
+      setOffers((now) => ({ ...now, [row.id]: undefined }));
+    },
+  });
+
   const groups = grid.groups.length > 0 ? grid.groups : [null];
   const parts = groups
     .map((group) => ({ group, rows: shown.filter((row) => group === null || row.group === group.label) }))
@@ -327,6 +388,7 @@ function Rows({ grid, owner, known, onGo }: { grid: Grid; owner: boolean; known:
     owner,
     onGo,
     inLine: soon,
+    offers: offerOf(row),
     ticked: ticks.has(row.id),
     onTick: (on) => tick([row.id], on),
     open: open === row.id,
@@ -571,6 +633,7 @@ type About = {
   owner: boolean;
   onGo?: (to: Opens) => void; // another screen about it
   inLine: InLine;
+  offers: Offers;
   ticked: boolean;
   onTick: (on: boolean) => void;
   open: boolean;
@@ -635,7 +698,7 @@ function Line({ last, ...about }: About & { last: boolean }) {
 
 /** The same on a narrow screen. */
 function Card(about: About) {
-  const { row, grid, open } = about;
+  const { row, grid, owner, open } = about;
   const group = grid.columns.find(({ name }) => name === "group");
   return (
     <li>
@@ -646,7 +709,7 @@ function Card(about: About) {
       {row.line && <p className="quiet">{row.line}</p>}
       <div className="grid-press">
         {group && <Value {...about} name="group" label={`${group.label}, ${row.name}`} />}
-        {grid.columns.slice(1).filter((column) => column !== group && (column.on_card || row.more.length === 0)).map((column) => (
+        {grid.columns.slice(1).filter((column) => column !== group && (column.on_card || !opens(row, owner))).map((column) => (
           <Labeled key={column.name} label={column.label}>
             <Value {...about} name={column.name} label={`${column.label}, ${row.name}`} />
           </Labeled>
@@ -675,10 +738,13 @@ const Labeled = ({ label, children }: { label: string; children: ReactNode }) =>
   </div>
 );
 
-function Name({ row, open, onOpen }: About) {
+/** Whether opening it shows anything. */
+const opens = (row: GridRow, owner: boolean) => row.more.length > 0 || row.ways.length > 0 || (owner && row.forms.length > 0);
+
+function Name({ row, owner, open, onOpen }: About) {
   return (
     <Spot at={`${row.id} title`}>
-      {row.more.length > 0 ? (
+      {opens(row, owner) ? (
         <Button className="grid-name" aria-expanded={open} onClick={onOpen}>
           {row.name}
         </Button>
@@ -849,7 +915,7 @@ function Cell({
 /** All there is about a row. The first fields, up to the one with room for more than a line, stand
  * beside the others. */
 function Opened({ narrow = false, ...about }: About & { narrow?: boolean }) {
-  const { row, grid, owner, onGo, inLine, onEdit, typed, onOpen, onStep, onTop, isTop, isLast, onRemove } = about;
+  const { row, grid, owner, onGo, inLine, offers, onEdit, typed, onOpen, onStep, onTop, isTop, isLast, onRemove } = about;
   const fields = (cells: GridCell[]) =>
     cells.map((cell) => (
       <Labeled key={cell.name} label={cell.label}>
@@ -857,13 +923,8 @@ function Opened({ narrow = false, ...about }: About & { narrow?: boolean }) {
       </Labeled>
     ));
   const ask = useContext(AsksAbout);
-  const [asks, setAsks] = useState(""); // the form that is open
-  const buttons = useRef<HTMLDivElement>(null);
-  const form = grid.forms.find((one) => one.form === asks);
-  const close = () => {
-    setAsks("");
-    window.setTimeout(() => buttons.current?.querySelector<HTMLElement>(`[data-form="${asks}"]`)?.focus());
-  };
+  const asks = offers.now?.form;
+  const form = grid.forms.find((one) => one.form === asks && row.forms.includes(one.form));
   const cut = row.more.findIndex(({ long }) => long) + 1;
   const heads = [...new Set(row.said.map(([head]) => head))];
   return (
@@ -905,20 +966,23 @@ function Opened({ narrow = false, ...about }: About & { narrow?: boolean }) {
           )}
         </div>
       </div>
-      {owner && form && <Adder key={form.form} adding={form} row={row.id} inLine={inLine} onClose={close} onSend={() => undefined} onAdded={close} />}
-      <div ref={buttons} className="row">
+      {owner && form && (
+        <Adder key={form.form} adding={form} row={row.id} offer={offers.now} inLine={inLine} onType={offers.type} onClose={offers.close} onSend={offers.onSend} onAdded={offers.onSaved} />
+      )}
+      <div className="row">
         <Button className="small" onClick={onOpen}>Close</Button>
         {owner && grid.forms.filter((one) => row.forms.includes(one.form)).map((one) => (
-          <Button
-            key={one.form}
-            className="small"
-            data-form={one.form}
-            aria-label={`${one.label}: ${row.name}`}
-            aria-expanded={asks === one.form}
-            onClick={() => (asks === one.form ? close() : setAsks(one.form))}
-          >
-            {one.label}
-          </Button>
+          <Spot key={one.form} at={`${row.id} form ${one.form}`}>
+            <Button
+              className="small"
+              busy={offers.now?.sending}
+              aria-label={`${one.label}: ${row.name}`}
+              aria-expanded={asks === one.form}
+              onClick={() => (asks === one.form ? offers.close() : offers.open(one.form))}
+            >
+              {one.label}
+            </Button>
+          </Spot>
         ))}
         {onGo && row.ways.map(([label, to]) => (
           <Button key={label} className="small" aria-label={`${label}: ${row.name}`} onClick={() => onGo(to)}>
