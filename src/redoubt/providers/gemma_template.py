@@ -29,6 +29,7 @@ from redoubt.providers.r7b_template import TemplateInput
 QUOTE = '<|"|>'
 THOUGHT = ("<|channel>", "<channel|>")
 CALL = ("<|tool_call>", "<tool_call|>")
+CALL_OPENS = f"{CALL[0]}call:"  # how a reply that is a call starts
 # Generation stops at these. mlx-lm leaves them out of the text, and another version may not.
 _ENDS = ("<turn|>", "<|tool_response>", "<eos>")
 

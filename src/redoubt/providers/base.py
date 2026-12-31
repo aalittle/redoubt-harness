@@ -39,6 +39,9 @@ class ChatRequest(BaseModel):
     seed: int | None = None
     max_tokens: int = 1024
     timeout_seconds: float | None = None  # how long the run has left; providers must honour it
+    # Only a call of a tool is any use, so a provider that can may have the reply start as one.
+    # The loop doesn't rely on it.
+    must_call: bool = False
 
 
 class Usage(BaseModel):
