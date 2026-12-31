@@ -7,10 +7,12 @@ import re
 from collections.abc import Callable, Collection, Mapping, Sequence
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
+from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from home_maintenance.house import day, dollars
+from home_maintenance.often import in_words, often
 from home_maintenance.reminders import Connection
 from redoubt.app import ApplyContext, ApplyError, Change, ProposalKind, household_id
 from redoubt.app.screens import Draft, FormField, SurfaceError
@@ -22,6 +24,9 @@ NOTE = "note"
 DONE = "work_done"
 REPAIR = "repair"
 FIXED = "repair_fixed"
+JOB = "job"
+RISKS = ("danger", "damage", "cost", "comfort")
+LONGEST_GAP = 20 * 365  # days between two times. More than this is a slip of the keyboard
 
 
 class Noticed(BaseModel):
@@ -56,6 +61,16 @@ class RepairFixed(BaseModel):
     repair_id: int
     fixed_on: date | None = None
     cost_cents: int | None = Field(default=None, ge=0, le=MOST)
+
+
+class NewJob(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    item: str = Field(min_length=1, max_length=80)
+    name: str = Field(min_length=1, max_length=80)
+    every_days: int = Field(ge=1, le=LONGEST_GAP)
+    risk: Literal["danger", "damage", "cost", "comfort"]
+    last_done: date | None = None
 
 
 def _known(cents: int | None) -> str:
@@ -122,21 +137,62 @@ def _say_repair(conn: Connection, payload: NewRepair) -> Sequence[tuple[str, str
     ]
 
 
+def _thing_or_new(conn: Connection, name: str) -> tuple[int, list[Change]]:
+    """A thing that is not in the log yet is added with what is about it."""
+    if (there := _thing(conn, name)) is not None:
+        return there[0], []
+    row = conn.execute(
+        "insert into item (household_id, name, place) values (%s, %s, '') returning id",
+        (household_id(conn), name),
+    ).fetchone()
+    assert row is not None  # it inserts one row, or raises
+    return row[0], [Change("item", str(row[0]), None, {"name": name, "place": ""})]
+
+
+def _same_job(conn: Connection, payload: NewJob) -> bool:
+    row = conn.execute(
+        "select from job j join item i on i.id = j.item_id"
+        " where lower(i.name) = lower(%s) and lower(j.name) = lower(%s)",
+        (payload.item, payload.name),
+    ).fetchone()
+    return row is not None
+
+
+def _say_job(conn: Connection, payload: NewJob) -> Sequence[tuple[str, str]]:
+    there = _thing(conn, payload.item)
+    never = "never, or not known, so it is due now"
+    return [
+        ("About", f"{payload.item}, new in the log" if there is None else there[1]),
+        ("Work", payload.name),
+        ("How often", in_words(payload.every_days)),
+        ("If it waits", payload.risk),
+        ("Last done", never if payload.last_done is None else day(payload.last_done)),
+    ]
+
+
+def _add_job(conn: Connection, context: ApplyContext, payload: NewJob) -> Sequence[Change]:
+    if _same_job(conn, payload):
+        raise ApplyError("this job is on the list already")
+    item, changes = _thing_or_new(conn, payload.item)
+    row = conn.execute(
+        "insert into job (item_id, name, every_days, risk) values (%s, %s, %s, %s) returning id",
+        (item, payload.name, payload.every_days, payload.risk),
+    ).fetchone()
+    assert row is not None
+    after = payload.model_dump(mode="json", exclude={"last_done"})
+    changes.append(Change("job", str(row[0]), None, after))
+    if payload.last_done is not None:
+        done = WorkDone(job_id=row[0], done_on=payload.last_done)
+        changes += _add_work(conn, context, done)
+    return changes
+
+
 def _add_repair(conn: Connection, context: ApplyContext, payload: NewRepair) -> Sequence[Change]:
-    """A thing that is not in the log yet is added with it."""
-    changes: list[Change] = []
-    row = _thing(conn, payload.item)
-    if row is None:
-        row = conn.execute(
-            "insert into item (household_id, name, place) values (%s, %s, '') returning id",
-            (household_id(conn), payload.item),
-        ).fetchone()
-        assert row is not None  # it inserts one row, or raises
-        changes.append(Change("item", str(row[0]), None, {"name": payload.item, "place": ""}))
+    item, changes = _thing_or_new(conn, payload.item)
     made = conn.execute(
         "insert into repair (item_id, name, details, noticed_on, estimate_cents)"
         " values (%s, %s, %s, %s, %s) returning id",
-        (row[0], payload.name, payload.details, payload.noticed_on, payload.estimate_cents),
+        (item, payload.name, payload.details, payload.noticed_on, payload.estimate_cents),
     ).fetchone()
     assert made is not None
     return [*changes, Change("repair", str(made[0]), None, payload.model_dump(mode="json"))]
@@ -175,6 +231,7 @@ KINDS = {
         ProposalKind(DONE, WorkDone, "household", _add_work, _say_done),
         ProposalKind(REPAIR, NewRepair, "household", _add_repair, _say_repair),
         ProposalKind(FIXED, RepairFixed, "household", _fix, _say_fixed),
+        ProposalKind(JOB, NewJob, "household", _add_job, _say_job),
     )
 }
 
@@ -254,6 +311,21 @@ def repair_fields() -> list[FormField]:
             "Leave it empty if you don't know.",
             required=False,
             example="400",
+        ),
+    ]
+
+
+def job_fields() -> list[FormField]:
+    return [
+        FormField("item", "About", example="Chimney"),
+        FormField("name", "Work", example="Have it swept"),
+        FormField("every", "How often", example="every 6 months"),
+        FormField("risk", "What is at risk if it waits", options=RISKS),
+        FormField(
+            "on",
+            "Day it was last done",
+            "Leave it empty if you don't know. The work is then due now.",
+            required=False,
         ),
     ]
 
@@ -363,6 +435,34 @@ class RepairForm:
         # A new thing is a row of its own, and the card says so.
         rows = 1 if _thing(conn, thing) else 2
         return Draft(REPAIR, payload, affected_rows=rows)
+
+
+class JobForm:
+    name = JOB
+    title = "Work that comes back"
+
+    def __init__(self, today: Callable[[], date]) -> None:
+        self._today = today
+
+    def fields(self, conn: Connection) -> Sequence[FormField]:
+        return job_fields()
+
+    def draft(self, conn: Connection, values: Mapping[str, str]) -> Draft:
+        found = often(values.get("every", ""))
+        if found is None or found[1].strip() or not 1 <= found[0] <= LONGEST_GAP:
+            raise SurfaceError("Type how often like this: every 6 months")
+        last = values.get("on", "").strip()
+        payload = NewJob(
+            item=_short(values, "item", 80, "what it is about"),
+            name=_short(values, "name", 80, "what the work is"),
+            every_days=found[0],
+            risk=cast(Any, _chosen(values, "risk", RISKS, "what is at risk")),
+            last_done=read_day(last, self._today()) if last else None,
+        )
+        if _same_job(conn, payload):
+            raise SurfaceError("This job is on the list already")
+        rows = 1 + (_thing(conn, payload.item) is None) + (payload.last_done is not None)
+        return Draft(JOB, payload.model_dump(mode="json"), affected_rows=rows)
 
 
 class FixedForm:

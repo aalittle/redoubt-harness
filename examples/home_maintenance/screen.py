@@ -1,7 +1,7 @@
 """What the app shows in the web page: the house, and the agent's answer. The harness draws it."""
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -14,11 +14,13 @@ from home_maintenance.agent import (
     fixed_order,
     look_at,
     nothing,
+    traced_rules,
     unranked,
     with_agent,
 )
 from home_maintenance.asking import HouseReader
 from home_maintenance.cost_screen import CostScreen
+from home_maintenance.drafting import ADDS, asked_to_add, draft, said_of
 from home_maintenance.house import (
     JOBS,
     NOTICED,
@@ -34,13 +36,16 @@ from home_maintenance.house import (
 from home_maintenance.log import (
     DONE,
     FIXED,
+    JOB,
     NOTE,
     REPAIR,
     FixedForm,
+    JobForm,
     NoteForm,
     RepairForm,
     WorkForm,
     fixed_fields,
+    job_fields,
     labels,
     note_fields,
     repair_fields,
@@ -64,6 +69,7 @@ from redoubt.app.screens import (
     Block,
     Cause,
     ColumnName,
+    Drafted,
     Fact,
     Found,
     Inquiry,
@@ -254,6 +260,7 @@ class AddScreen(HouseScreen):
         blocks: list[Block] = [
             Adding(NoteForm.title, NOTE, note_fields(house.items(), today), "Add the note", waits),
             Adding(RepairForm.title, REPAIR, repair_fields(), "Add the repair", waits),
+            Adding(JobForm.title, JOB, job_fields(), "Add the job", waits),
         ]
         if house.jobs:
             fields = work_fields([one.title for one in house.jobs], today)
@@ -305,8 +312,9 @@ class HouseInquirer:
         self._run, self._today, self._reader = run, today, reader
 
     def asks(self, pick: str) -> str | None:
-        if pick.startswith(OPEN) and len(pick) <= LONGEST_PICK:
-            return pick.removeprefix(OPEN) or None
+        for start in (OPEN, ADDS):
+            if pick.startswith(start) and len(pick) <= LONGEST_PICK:
+                return pick.removeprefix(start) or None
         return QUESTION if pick == FIRST else None
 
     def ways(self, pick: str) -> Sequence[Option]:
@@ -321,7 +329,10 @@ class HouseInquirer:
         end = ("fix first", "fixed first", "do first", "done first")
         if plain.startswith(start) and plain.endswith(end):
             return FIRST
-        pick = OPEN + " ".join(text.split())
+        said = " ".join(text.split())
+        if asked_to_add(text) is not None and len(ADDS + said) <= LONGEST_PICK:
+            return ADDS + said
+        pick = OPEN + said
         if len(plain.split()) < 3 or len(pick) > LONGEST_PICK:
             return None
         try:
@@ -346,6 +357,9 @@ class HouseInquirer:
             run = Given(conn, caller, trace_root, pack, provider, master_key, tell, stopped)
             return self._advise(pick.removeprefix(OPEN), run)
 
+        if pick.startswith(ADDS):
+            return self._add(pick.removeprefix(ADDS), caller, trace_root)
+
         def look(chosen: bool) -> Look:
             try:
                 one = look_at(self._run, self._today(), conn)
@@ -369,6 +383,32 @@ class HouseInquirer:
         why = f"The agent did not finish: {tried.unfinished}. The checks then ran in a fixed order."
         return _found(
             fixed_order(look(False), conn, caller, trace_root, instead_of=tried), why, tried
+        )
+
+    def _add(self, asked: str, caller: Caller, root: Path) -> Found:
+        """The form for a job that somebody typed. Code reads the words, and no model is asked."""
+        drafted = None
+        try:
+            with traced_rules(
+                asked, "house_list", caller, root, "it asks to add work", False
+            ) as run:
+                if caller.role == "owner":
+                    items = House.read(self._run, self._today()).items()
+                    drafted = draft(asked_to_add(asked) or "", items)
+                else:
+                    run.declined = "only an owner can add work"
+                run.check("draft_job", asked, lambda: said_of(drafted))
+        except ToolError as error:
+            raise SurfaceError(str(error)) from None
+        return Found(
+            run.id,
+            "Add this to your list?" if drafted else "Only an owner can add work to the list",
+            [],
+            Cause("Nothing is on the list yet", Decimal(0), ""),
+            [],
+            False,
+            "Code read this from your words.",
+            drafts=() if drafted is None else (Drafted(replace(drafted, label=JobForm.title)),),
         )
 
     def _advise(self, question: str, on: Given) -> Found | None:
@@ -578,6 +618,7 @@ def _advised(advice: Advice, note: str = "", tried: Advice | None = None) -> Fou
         note,
         tried=advice.before if tried is None else tried.run_id,
         general=study.general.points,
+        drafts=[Drafted(one, at) for at, one in study.drafts.items()],
         missing=study.general.missing,
     )
 
@@ -590,7 +631,13 @@ def build_surface(run: Run, today: Callable[[], date], reader: HouseReader) -> P
         to_do=TodoScreen(run, today, ADD),
         needs=HouseNeeds(run, today),
         screens=[AddScreen(run, today), CostScreen(run, today)],
-        forms=[NoteForm(today), WorkForm(today), RepairForm(today), FixedForm(today)],
+        forms=[
+            NoteForm(today),
+            WorkForm(today),
+            RepairForm(today),
+            FixedForm(today),
+            JobForm(today),
+        ],
         inquirer=HouseInquirer(run, today, reader),
         follow_ups=False,
         columns=COLUMNS,
