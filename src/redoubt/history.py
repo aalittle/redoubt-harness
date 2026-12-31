@@ -112,6 +112,15 @@ def still_applied(
     return row is not None
 
 
+def taken_back(conn: Connection, proposal: UUID, back: TakenBackBy) -> bool:
+    """Whether a person took back what this proposal did."""
+    row = conn.execute(
+        "select 1 from proposal where kind = %s and status = 'applied' and payload ->> %s = %s",
+        (back.kind, back.field, str(proposal)),
+    ).fetchone()
+    return row is not None
+
+
 def changes_of(conn: Connection, proposal: UUID) -> list[Change]:
     """Every row this proposal wrote, in the order it wrote them."""
     rows = conn.execute(

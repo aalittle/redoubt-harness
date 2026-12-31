@@ -3,9 +3,10 @@
 from collections.abc import Callable
 from pathlib import Path
 
+from home_maintenance.deciding import CAN_UNDO, TAKEN_BACK, UNDOES
 from home_maintenance.log import DONE, FIXED, JOB, NOTE, REPAIR
 from home_maintenance.reminders import REMIND
-from redoubt.app import ChatPart, ToolResult
+from redoubt.app import ChatPart, ToolResult, Undo
 
 TABLES = {
     "home.jobs": "regular work that comes back, one row for each job. Columns: id, item (the thing"
@@ -47,4 +48,5 @@ def chat(run: Callable[[str], ToolResult]) -> ChatPart:
         changes=CHANGES,
         skills=Path(__file__).parent / "skills",
         examples=EXAMPLES,
+        undo=Undo(TAKEN_BACK, CAN_UNDO, UNDOES),
     )

@@ -11,17 +11,26 @@ from uuid import UUID
 from fastapi import APIRouter, Request
 from starlette.exceptions import HTTPException
 
+from redoubt.agents import Undo
 from redoubt.api.bodies import Body, ChatBody
 from redoubt.api.replies import proposal_json
-from redoubt.api.server import Here
-from redoubt.approvals import list_pending, saved_changes
+from redoubt.api.server import Here, Server
+from redoubt.approvals import Connection, list_pending, saved_changes
 from redoubt.chat import Turn, answer, read_skills, step_json
+from redoubt.history import still_applied, taken_back
 from redoubt.injection import strip_controls_value
 from redoubt.loop import Became
 
 MAX_TURNS = 50
 
 routes = APIRouter()
+
+
+def _became(conn: Connection, here: Server, change: UUID, member: UUID, way: Undo | None) -> Became:
+    """What a person did with a change that no longer waits."""
+    if saved_changes(conn, here.services.kinds, change, member) is None:
+        return "not saved"
+    return "undone" if way is not None and taken_back(conn, change, way.by) else "saved"
 
 
 @routes.get("/api/chat")
@@ -36,12 +45,18 @@ def conversation(here: Here, request: Request) -> dict[str, Any]:
         kinds = here.services.kinds
         proposed = any(turn.proposal is not None for turn in turns)
         waiting = {p.id: p for p in list_pending(conn, kinds, member.id)} if proposed else {}
-        saved = {
-            turn.proposal: saved_changes(conn, kinds, turn.proposal, member.id) is not None
+        part = here.services.pack().chat
+        way = None if part is None else part.undo
+        decided = {
+            turn.proposal: _became(conn, here, turn.proposal, member.id, way)
             for turn in turns
             if turn.proposal is not None and turn.proposal not in waiting
         }
-    part = here.services.pack().chat
+        can_undo = {
+            id: way is not None and still_applied(conn, id, way.kinds, way.by)
+            for id, status in decided.items()
+            if status == "saved" and member.role == "owner"
+        }
     shown: list[dict[str, Any]] = []
     for turn in turns:
         lost = not turn.ended and not working
@@ -56,8 +71,13 @@ def conversation(here: Here, request: Request) -> dict[str, Any]:
                 "answer": turn.answer,
                 "change": None if change is None else proposal_json(change),
                 "decided": None
-                if turn.proposal is None or change is not None
-                else ("saved" if saved[turn.proposal] else "not saved"),
+                if change is not None
+                else None
+                if turn.proposal is None
+                else decided.get(turn.proposal),
+                "undo": None
+                if way is None or turn.proposal is None or not can_undo.get(turn.proposal)
+                else {"form": way.form, "change": str(turn.proposal)},
                 "was": turn.change,
                 "problem": "It could not finish." if lost else turn.problem,
                 "notices": list(turn.notices),
@@ -87,7 +107,8 @@ def say(here: Here, body: ChatBody, request: Request) -> dict[str, Any]:
         member = here.member_of(conn, request)
         caller = here.caller_of(conn, member)
     pack, provider = here.services.pack, here.to_look()
-    if pack is None or here.services.no_app is not None or pack().chat is None:
+    part = None if pack is None or here.services.no_app is not None else pack().chat
+    if pack is None or part is None:
         raise HTTPException(409, "this app has nothing to chat about")
     if provider is None:
         raise HTTPException(409, "there is no model on this computer to answer")
@@ -101,11 +122,10 @@ def say(here: Here, body: ChatBody, request: Request) -> dict[str, Any]:
             with here.database() as conn:
 
                 def became(proposal: UUID) -> Became:
-                    if saved_changes(conn, here.services.kinds, proposal, member.id) is not None:
-                        return "saved"
                     waiting = list_pending(conn, here.services.kinds, member.id)
-                    waits = any(one.id == proposal for one in waiting)
-                    return "awaiting_approval" if waits else "not saved"
+                    if any(one.id == proposal for one in waiting):
+                        return "awaiting_approval"
+                    return _became(conn, here, proposal, member.id, part.undo)
 
                 answer(
                     turn,

@@ -284,6 +284,70 @@ class Slow(FakeProvider):
         return super().chat(request)
 
 
+PROPOSED: dict[str, dict[str, Any]] = {
+    "job": {"item": "Skylight", "name": "Wash it", "every_days": 365, "risk": "comfort"},
+    "repair": {"item": "Gate", "name": "It squeaks", "estimate_cents": 4000},
+    "note": {"item": "Furnace", "noticed_on": "2026-01-02", "said": "It hums."},
+    "work_done": {"job_id": 1, "done_on": "2026-01-02", "cost_cents": 9000},
+    "repair_fixed": {"repair_id": 1, "fixed_on": "2026-01-02", "cost_cents": 9000},
+    "remind": {"job_id": 1, "remind_on": "2030-01-02"},
+}
+ROWS = """select jsonb_build_object(
+    'item', (select jsonb_agg(t order by id) from item t),
+    'job', (select jsonb_agg(t order by id) from job t),
+    'work', (select jsonb_agg(t order by id) from work t),
+    'noticed', (select jsonb_agg(t order by id) from noticed t),
+    'repair', (select jsonb_agg(t order by id) from repair t),
+    'reminder', (select jsonb_agg(t order by id) from reminder t))"""
+
+
+@pytest.mark.parametrize("kind", PROPOSED)
+def test_each_change_that_was_saved_can_be_taken_back(web: World, kind: str) -> None:
+    assert set(PROPOSED) == set(CHANGES)
+    if kind == "repair_fixed":
+        web.conn.execute(
+            "insert into repair (id, item_id, name, rank) overriding system value"
+            " select 1, min(id), 'A crack', 1 from item"
+        )
+    before = web.value(ROWS)
+    call = calls((f"propose_{kind}", json.dumps(PROPOSED[kind])))
+    tab, model = browser(web, call, answer("Yes."))
+    turn = say(tab, "Write it down")
+    assert turn["change"] is not None, turn
+    assert turn["undo"] is None  # it waits
+    assert tab.post(f"/api/proposals/{turn['change']['id']}/approve").status_code == 200
+    assert web.value(ROWS) != before
+    (saved,) = tab.http.get("/api/chat").json()["turns"]
+    assert saved["decided"] == "saved"
+    form, change = saved["undo"]["form"], saved["undo"]["change"]
+    back = tab.post(f"/api/forms/{form}", {"values": {"change": change}}).json()["proposal"]
+    assert tab.post(f"/api/proposals/{back}/approve").status_code == 200
+    assert web.value(ROWS) == before
+    (undone,) = tab.http.get("/api/chat").json()["turns"]
+    assert (undone["decided"], undone["undo"]) == ("undone", None)
+    say(tab, "Is it saved?")
+    assert "'status': 'undone'" in str(model.requests[1].messages)
+
+
+def test_a_viewer_is_offered_no_undo(web: World) -> None:
+    said = {"item": "Furnace", "noticed_on": "2026-01-02", "said": "It hums."}
+    tab, _ = browser(web, calls(("propose_note", json.dumps(said))))
+    change = say(tab, "Write it down")["change"]
+    assert tab.post(f"/api/proposals/{change['id']}/approve").status_code == 200
+    web.conn.execute("update membership set role = 'viewer'")
+    (turn,) = tab.http.get("/api/chat").json()["turns"]
+    assert (turn["decided"], turn["undo"]) == ("saved", None)
+
+
+def test_the_page_hears_whether_the_app_has_a_chat(web: World) -> None:
+    tab, _ = browser(web)
+    assert tab.http.get("/api/pack").json()["chat"] is True
+    none = replace(web.services, pack=lambda: replace(build_pack(web.settings), chat=None))
+    other = Browser(create_app(none))
+    other.become(str(web.owner()))
+    assert other.http.get("/api/pack").json()["chat"] is False
+
+
 def test_only_the_person_who_asked_can_stop_it(web: World) -> None:
     owner, viewer = str(web.owner()), web.add_viewer()
     model = Slow(look("SELECT 1 AS a"), answer("Hello."))

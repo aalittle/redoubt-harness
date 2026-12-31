@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Literal, get_args
 
 from redoubt.approvals import ProposalKind
+from redoubt.history import TakenBackBy
 from redoubt.people import KINDS
 from redoubt.providers.base import Route
 from redoubt.purpose import Purpose, check
@@ -66,6 +67,16 @@ class AgentSpec:
 
 
 @dataclass(frozen=True)
+class Undo:
+    """The form that takes a saved change back, with the change's id in its field `change`. It says
+    itself when it no longer can."""
+
+    form: str
+    kinds: Sequence[str]  # of these proposals
+    by: TakenBackBy  # what the form proposes
+
+
+@dataclass(frozen=True)
 class ChatPart:
     """What a pack adds to the open chat. See docs/adr/0161-the-model-leads-the-chat.md."""
 
@@ -75,6 +86,7 @@ class ChatPart:
     changes: Mapping[str, str] = field(default_factory=dict[str, str])
     skills: Path | None = None  # a folder with one folder for each skill, with a SKILL.md in it
     examples: Sequence[str] = ()
+    undo: Undo | None = None  # how a change that was saved from the chat is taken back
 
 
 @dataclass(frozen=True)
