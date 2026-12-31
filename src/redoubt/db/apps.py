@@ -79,7 +79,8 @@ def unsettled(settings: DbSettings, pack: PackDb) -> str | None:
             ):
                 return (
                     f"this version of {pack.name} reads through another login or schema than the"
-                    " one that is here, and Redoubt can't move it"
+                    " one that is here, and adding can't move it. To keep the data, back it up, add"
+                    " this version with REDOUBT_DATABASE set to a new name, and restore it there"
                 )
         for schema in (pack.schema, pack.read_schema):
             if (owner := _owner(conn, schema)) not in (None, pack.owner_role):

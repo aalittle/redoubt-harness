@@ -34,7 +34,7 @@ from redoubt.budget_command import add_budget_commands
 from redoubt.db.audit import AuditError, audit_database
 from redoubt.db.backup import BackupError, backup_dir, restore_backup, save_backup
 from redoubt.db.bootstrap import BootstrapError, bootstrap
-from redoubt.db.command import command_connection, require_sound_database
+from redoubt.db.command import back_up_first, command_connection, require_sound_database
 from redoubt.db.migrate import MigrationError, run_migrations
 from redoubt.db.packs import discover_packs
 from redoubt.db.settings import SettingsError, load_settings
@@ -157,11 +157,18 @@ def run_db_command(command: str) -> int:
         packs = discover_packs()
         changes: list[str] = []
         if command in ("bootstrap", "setup"):
-            changes += bootstrap(settings, packs)
+            changes += bootstrap(settings, packs, lambda: back_up_first("db setup", trace_dir()))
         if command in ("migrate", "setup"):
             changes += [f"applied {name}" for name in run_migrations(settings, packs)]
             audit_database(settings, packs)
-    except (AuditError, BootstrapError, MigrationError, SettingsError, psycopg.Error) as error:
+    except (
+        AuditError,
+        BackupError,
+        BootstrapError,
+        MigrationError,
+        SettingsError,
+        psycopg.Error,
+    ) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     for change in changes:
