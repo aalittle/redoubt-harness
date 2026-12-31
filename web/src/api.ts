@@ -232,6 +232,7 @@ export type Looked = {
     tried: string | null; // the agent's own run, when it did not finish
     general: string[]; // what the model knows in general, in its own words. The headline is then its own too
     missing: string; // what was left out of it
+    instead: string; // a better question, where the app has no answer to this one
   } | null;
   stopped: boolean;
   problem: string;

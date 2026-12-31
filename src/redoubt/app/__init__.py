@@ -147,6 +147,7 @@ from redoubt.signing import (
     derive_key,
     load_or_create_key,
 )
+from redoubt.sorting import Sorted, limited, sort_question
 from redoubt.tools import (
     Proposal,
     Role,
@@ -234,6 +235,7 @@ __all__ = [
     "SavedWithoutTrace",
     "SettingsError",
     "Signable",
+    "Sorted",
     "Source",
     "Surface",
     "Table",
@@ -274,6 +276,7 @@ __all__ = [
     "labelled",
     "last_applied",
     "last_written",
+    "limited",
     "load_or_create_key",
     "load_settings",
     "local_model",
@@ -289,6 +292,7 @@ __all__ = [
     "run_reading",
     "signature",
     "skipped_later",
+    "sort_question",
     "start_import",
     "still_applied",
     "suggest_tool",

@@ -38,6 +38,7 @@ class Judge:
 
     by: str  # the agent
     examples: Sequence[str]
+    gets: str = ""  # which questions, for the model that sorts them. Empty: what the agent is
     title: ClassVar[str] = "Weigh what matters"
     rests_on: ClassVar[str] = "From your records, weighed by a model. Code works out the figures."
     without: ClassVar[str] = "No model is on now, so nothing weighs them."
@@ -50,6 +51,7 @@ class Advise:
 
     by: str  # the agent
     examples: Sequence[str]
+    gets: str = ""  # which questions, for the model that sorts them. Empty: what the agent is
     title: ClassVar[str] = "Get general advice"
     rests_on: ClassVar[str] = "From what the model knows in general. Nothing checks it."
     without: ClassVar[str] = "No model is on now, so there is no advice."
@@ -136,9 +138,19 @@ class Purpose:
     # What `{item}` in an example stands for: a name from the person's own records, read when the
     # page asks. An example with a name that isn't there is left out.
     names: Callable[[], Mapping[str, str]] = dict[str, str]
+    # How words begin that can mean trouble now, such as "leak". A model may take a question for one
+    # of the limits, and it can be wrong. It never may with such a word in it.
+    urgent: Sequence[str] = ()
 
     def asks_what_it_does(self, text: str) -> bool:
         return _plain(text) in _ITSELF
+
+    def sounds_urgent(self, text: str) -> bool:
+        return any(
+            word.startswith(one.lower())
+            for word in re.findall(r"\w+", text.lower())
+            for one in self.urgent
+        )
 
     def limit_on(self, text: str) -> Limit | None:
         """The limit that a question meets: its own question, or another way to ask it. Code
@@ -222,10 +234,13 @@ def check(purpose: Purpose, pack: "PackSpec") -> str | None:
         *(one for limit in purpose.limits for one in (limit.question, limit.why, limit.instead)),
         *(one for limit in purpose.limits for one in limit.also),
         *examples,
+        *(one.gets for one in purpose.answers if isinstance(one, Judge | Advise) and one.gets),
         purpose.description,
     ]
     if any(not one.strip() or not one.isprintable() for one in said):
         return "each part has to be plain words on one line"
+    if any(not re.fullmatch(r"\w+", one) for one in purpose.urgent):
+        return "each urgent word has to be one word"
     if any(_NAME.search(one) for one in said if one not in examples):
         return "only an example can have a name from the records in it"
     if len({_plain(one) for one in examples}) != len(examples):

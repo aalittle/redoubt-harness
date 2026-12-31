@@ -9,6 +9,13 @@ from redoubt.app import Act, Advise, Judge, Limit, LookUp, Purpose, ToolResult
 
 MATTERS = "What is the most important thing to fix next?"
 YEAR = "How expensive will the maintenance be next year?"
+# How words begin that can mean danger or damage now. "What do I do" comes before "whom do I call".
+URGENT = (
+    *("gas", "smell", "smelt", "odor", "odour", "fume", "rotten", "monoxide", "carbon"),
+    *("fire", "burn", "flame", "smok", "spark", "shock", "electrocut", "hot", "alarm", "beep"),
+    *("leak", "drip", "flood", "burst", "pour", "gush", "puddle", "wet", "sewage", "overflow"),
+    *("collaps", "sag", "fell", "fall", "broke", "emergency", "urgent", "danger", "hurt", "help"),
+)
 LATEST = "SELECT item FROM ask.work ORDER BY done_on DESC, item LIMIT 1"
 
 
@@ -30,13 +37,23 @@ def purpose(run: Callable[[str], ToolResult]) -> Purpose:
                     "Which repairs are open?",
                 ],
             ),
-            Judge(by=AGENT, examples=[MATTERS, YEAR]),
+            Judge(
+                by=AGENT,
+                examples=[MATTERS, YEAR],
+                gets="a reader of the house log. It has every job and when it is due, what is late,"
+                " the open repairs, what people noticed, and what work cost and will cost. This"
+                " reader also says what matters most, what to do first, what can wait, and how one"
+                " thing in this house is doing.",
+            ),
             Advise(
                 by=EXPLAINER,
                 examples=[
                     "What regular work is missing from my list?",
                     "How do I get the house ready for winter?",
                 ],
+                gets="someone who knows houses in general. Questions such as how or why something"
+                " is done, what is usual, how long a thing lasts, what to look out for, how to get"
+                " ready for a season, what people forget, and what the list of jobs leaves out.",
             ),
             Act(by=REMIND.name, examples=[QUESTION]),
         ],
@@ -71,4 +88,5 @@ def purpose(run: Callable[[str], ToolResult]) -> Purpose:
             ),
         ],
         names=names,
+        urgent=URGENT,
     )

@@ -58,7 +58,7 @@ def test_what_the_agent_answers_is_not_all_about_money() -> None:
     inquiry = (WEB / "Inquiry.tsx").read_text()
     assert "payment" not in inquiry and "plural(part.rows.length, detail)" in inquiry
     assert "{all > 0 && (" in inquiry and "{most > 0 && (" in LETTER
-    assert "found && shown.follow_ups && <More" in inquiry
+    assert "!found.instead && shown.follow_ups && <More" in inquiry
 
 
 def test_an_answer_that_proposed_a_change_is_counted_at_once() -> None:
