@@ -15,16 +15,16 @@ import { AsksAbout } from "./subject";
 
 const PAUSE = 700; // ms after the last arrow key, so that five of them are one change
 const NARROW = 860; // px. Under this, each row is a card
-const FEW = { columns: 5, px: 680 }; // so many columns, and no order to change, fit in less
+const FEW = { columns: 5, px: 680 }; // so many columns, and no order to change, fit in less. Ticks and a last button count too
 const ALL = "Tick all rows that are shown";
 const EDGE = 80; // px from the top or the bottom of the window, where a row that is dragged scrolls it
 
-/** Whether it has little enough in a row to stay a table in less room. */
-const small = (grid: Grid) => !grid.places && grid.columns.length <= FEW.columns;
 /** The columns beside the app's own: one for the order and the ticks, and one for the last button. */
 const leads = (grid: Grid) => grid.places !== "" || grid.together !== null;
 const trails = (grid: Grid) => grid.ends !== "";
 const across = (grid: Grid) => grid.columns.length + Number(leads(grid)) + Number(trails(grid));
+/** Whether it has little enough in a row to stay a table in less room. */
+const small = (grid: Grid) => !grid.places && across(grid) <= FEW.columns;
 
 /** What is wrong, in words for a person. */
 const why = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -401,7 +401,7 @@ function Rows({ grid, owner, known }: { grid: Grid; owner: boolean; known: RefOb
             </section>
           ))
         ) : (
-          <table className={small(grid) && grid.columns.length === FEW.columns ? "few" : undefined}>
+          <table className={!small(grid) ? undefined : across(grid) === FEW.columns ? "few" : "fewer"}>
             <Heads grid={grid} owner={owner} all={whole} onAll={tickAll} />
             {parts.map(({ group, rows }) => (
               <tbody key={group?.label ?? ""}>

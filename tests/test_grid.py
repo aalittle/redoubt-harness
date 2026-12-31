@@ -153,9 +153,8 @@ def test_only_rows_that_are_shown_are_changed_together() -> None:
 
 
 def test_a_grid_with_few_columns_and_no_order_stays_a_table_longer() -> None:
-    assert (
-        "const small = (grid: Grid) => !grid.places && grid.columns.length <= FEW.columns;" in GRIDS
-    )
+    # Ticks and a last button take room too, so they count.
+    assert "const small = (grid: Grid) => !grid.places && across(grid) <= FEW.columns;" in GRIDS
     assert "element.clientWidth < least" in GRIDS and "small(grid) ? FEW.px : NARROW" in GRIDS
     assert GRIDS.count("{leads(grid) && (") == 2 and GRIDS.count("{trails(grid) && ") == 2
 
