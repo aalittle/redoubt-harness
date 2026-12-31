@@ -98,7 +98,9 @@ def test_a_page_has_one_main_button() -> None:
     }
     assert {name for name, count in main.items() if count > 1} == set(apart)
     for name, decides in apart.items():
-        assert main[name] == 2 and decides in VIEWS[name], name
+        # A better question takes the place of the next one, where the app has no answer.
+        assert main[name] == 2 + (name == "Inquiry.tsx") and decides in VIEWS[name], name
+    assert "{found && !found.instead && shown.follow_ups && <More" in VIEWS["Inquiry.tsx"]
     assert 'action === "approve" && at === 0 ? "main"' in VIEWS["Review.tsx"]
     for name in ("Banner.tsx", "Letter.tsx", "Figures.tsx"):
         assert name not in main, name  # each stands on a page beside another view's

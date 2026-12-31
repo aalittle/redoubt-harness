@@ -243,7 +243,7 @@ export function Looking({
           </p>
         )}
       </div>
-      {found && shown.follow_ups && <More look={look} shown={shown} pick={pick} onLook={onLook} onSteps={onSteps} />}
+      {found && !found.instead && shown.follow_ups && <More look={look} shown={shown} pick={pick} onLook={onLook} onSteps={onSteps} />}
       {steps.length > 0 && (
         <section>
           <h3>What was checked</h3>
