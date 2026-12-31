@@ -39,6 +39,7 @@ class Judge:
 
     by: str  # the agent
     examples: Sequence[str]
+    gets: str = ""  # which questions, for the model that sorts them. Empty: what the agent is
     title: ClassVar[str] = "Weigh what matters"
     rests_on: ClassVar[str] = "From your records, weighed by a model. Code works out the figures."
     without: ClassVar[str] = "No model is on now, so nothing weighs them."
@@ -51,6 +52,7 @@ class Advise:
 
     by: str  # the agent
     examples: Sequence[str]
+    gets: str = ""  # which questions, for the model that sorts them. Empty: what the agent is
     title: ClassVar[str] = "Get general advice"
     rests_on: ClassVar[str] = "From what the model knows in general. Nothing checks it."
     without: ClassVar[str] = "No model is on now, so there is no advice."
@@ -223,6 +225,7 @@ def check(purpose: Purpose, pack: "PackSpec") -> str | None:
         *(one for limit in purpose.limits for one in (limit.question, limit.why, limit.instead)),
         *(one for limit in purpose.limits for one in limit.also),
         *examples,
+        *(one.gets for one in purpose.answers if isinstance(one, Judge | Advise) and one.gets),
         purpose.description,
     ]
     if any(not one.strip() or not one.isprintable() for one in said):

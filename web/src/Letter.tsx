@@ -67,6 +67,7 @@ export function Letter({
   given,
   onTaken,
   onElsewhere,
+  onAskThis,
   mended,
   files,
   newFiles,
@@ -101,6 +102,7 @@ export function Letter({
   given: Given | null; // words typed on one screen that belong on another
   onTaken: () => void;
   onElsewhere: ((screen: string, text: string) => void) | null; // null: only an owner can change anything
+  onAskThis: (text: string) => void; // opens Ask, with the answer to this question
   mended: number; // times everything was read again after trouble
   newFiles: number; // in the person's folder, not added yet
   files: ReactNode; // the view that adds a file, or null where the pack takes none
@@ -294,6 +296,7 @@ export function Letter({
               onBack={() => onOpen(askedOn)}
               onSteps={onSteps}
               onFound={look}
+              onAskThis={onAskThis}
             />
           ) : open === REVIEW ? (
             <Review

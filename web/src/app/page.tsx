@@ -347,6 +347,7 @@ export default function Page() {
             given={given}
             onTaken={() => setGiven(null)}
             onElsewhere={owner ? elsewhere : null}
+            onAskThis={(text) => elsewhere("", text)}
             mended={mended}
             files={files}
             newFiles={waiting(folder)}

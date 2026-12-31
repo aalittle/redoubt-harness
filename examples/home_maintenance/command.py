@@ -133,6 +133,13 @@ def _ask(conn: Connection, args: argparse.Namespace) -> int:
 def advised(advice: Advice) -> list[str]:
     """What a person reads. Code wrote all of it, but for the sentence that says it is not."""
     study = advice.study
+    if (limit := advice.limit) is not None:
+        said = [
+            f"Not answered. {limit.why}",
+            f"A model took your question for this one: {limit.question}",
+            f"You can ask instead: {limit.instead}",
+        ]
+        return [*advice.notices, *said, f"Trace: {advice.run_id}"]
     said = [CANNOT] if study.cannot else []
     if not study.ended:
         said.append("No model weighed this, so there is no answer. The facts, late jobs first:")
