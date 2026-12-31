@@ -94,8 +94,8 @@ def _say_noticed(conn: Connection, payload: Noticed) -> Sequence[tuple[str, str]
 def _add_note(conn: Connection, context: ApplyContext, payload: Noticed) -> Sequence[Change]:
     row = conn.execute(
         "insert into noticed (item_id, noticed_on, said) select id, %s, %s from item"
-        " where name = %s returning id",
-        (payload.noticed_on, payload.said, payload.item),
+        " where lower(name) = lower(%s) order by name = %s desc limit 1 returning id",
+        (payload.noticed_on, payload.said, payload.item, payload.item),
     ).fetchone()
     if row is None:
         raise ApplyError(f"{payload.item} is not in the log any more")

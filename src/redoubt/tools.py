@@ -38,7 +38,7 @@ class ToolError(Exception):
         self, message: str, blocked: BlockedBy | None = None, *, outage: bool = False
     ) -> None:
         super().__init__(message)
-        self.blocked = blocked
+        self.blocked: BlockedBy | None = blocked
         self.outage = outage
 
 
