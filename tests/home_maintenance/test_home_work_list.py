@@ -9,6 +9,7 @@ from uuid import uuid4
 
 import pytest
 from home_maintenance import deciding
+from home_maintenance.agent import tools_for
 from home_maintenance.deciding import Edited, Placed, spans
 from home_maintenance.demo import HOUSE, REPAIRS
 from home_maintenance.pack import DB, build_pack
@@ -20,8 +21,8 @@ from web_world import Browser, World
 from redoubt.app import ApplyContext, ApplyError
 from redoubt.db.bootstrap import APP_ROLE, bootstrap
 from redoubt.db.migrate import run_migrations
-from redoubt.db.packs import PackDb
 from redoubt.db.settings import DbSettings
+from redoubt.tools import Proposal, ToolContext
 
 RAILING, FAN, FENCE, LIGHT, SHED = "R1", "R2", "R3", "R4", "R5"
 
@@ -311,6 +312,9 @@ def test_a_repair_that_is_done_moves_to_done_and_back(
     assert SHED not in [row["id"] for row in grids(owner)[0]["rows"]]
     assert cells(owner, SHED, done=True) == {"done_on": "November 2, 2026", "cost_cents": ""}
     refused(owner, "work_list_done", "done already", row=SHED)
+    unknown = save(owner, "work_edited", row=SHED, field="done_on", value="")
+    assert cells(owner, SHED, done=True)["done_on"] == ""
+    undo(owner, unknown)
     paid = save(owner, "work_edited", row=SHED, field="cost_cents", value="40")
     assert cells(owner, SHED, done=True)["cost_cents"] == "$40"
     # What it cost is not what Done wrote, so Undo of Done would lose it.
@@ -575,14 +579,14 @@ def test_a_viewer_sees_the_list_and_changes_nothing(web: World, home: Home) -> N
     assert home.log() == before
 
 
-def test_no_agent_can_propose_any_of_it(packs: list[PackDb], home: Home) -> None:
-    """A tool may propose only what it returns, so read what the one that can propose returns."""
-    pack = build_pack(home.settings, today)
-    [only] = [tool for tool in pack.tools if tool.effect != "read"]
-    assert only.name == "propose_reminder"
+def test_no_agent_can_propose_any_of_it(home: Home) -> None:
+    """The harness stores any kind that a tool returns, so call the one that can propose."""
     home.load([*HOUSE, *REPAIRS])
-    given = str([tool.description for tool in pack.tools])
-    assert not any(kind in given for kind in deciding.KINDS)
+    [only] = [tool for tool in tools_for(home.look()) if tool.effect != "read"]
+    context = ToolContext(uuid4(), uuid4(), uuid4(), "owner", "home_agent", "home_maintenance")
+    for row in ("J2", RAILING, SHED):  # a late job, and repairs with and without a priority
+        proposal = only.handler(context, only.args_model(job=row, because=[]))
+        assert isinstance(proposal, Proposal) and proposal.kind == "remind"
 
 
 def test_a_long_list_is_shown_whole(web: World, owner: Browser, home: Home) -> None:

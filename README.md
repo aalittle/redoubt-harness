@@ -51,7 +51,7 @@ A house log is easy to follow. An agent that works on bank or health records wou
 
 ## See it work
 
-The demo runs Redoubt Home on a made-up house. It has six things in it, from a furnace to a front door, and nothing in it is real.
+The demo runs Redoubt Home on a made-up house. It has eleven things in it, from a furnace to a front door, and nothing in it is real.
 
 You need a Mac or Linux, [uv](https://docs.astral.sh/uv/), and Docker, running. You don't need a model.
 

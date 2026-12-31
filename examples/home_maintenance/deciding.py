@@ -139,6 +139,7 @@ def _columns(kind: str, field: str, value: str | None) -> dict[str, Any]:
         return {"do_by": on, "do_by_span": span}
     column = "fixed_on" if (kind, field) == ("R", "done_on") else field
     if value is None:
+        # The next day of work that comes back is worked out from the last one.
         if field in ("name", "every_days", "risk") or column == "done_on":
             raise ValueError(f"{field} can't be empty")
         return {column: "" if field == "details" else None}
@@ -531,7 +532,7 @@ class EditForm(_Unlisted):
         field, typed = values.get("field", ""), values.get("value", "")
         if field not in FIELDS[row[0]]:
             raise SurfaceError("That can't be changed here.")
-        value, said = self._read(field, typed, title)
+        value, said = self._read(field, typed, title, comes_back=row[0] != "R")
         if field == "item":
             assert value is not None
             there = thing(conn, value)
@@ -561,7 +562,7 @@ class EditForm(_Unlisted):
         except ApplyError as error:
             raise SurfaceError(str(error)) from None
 
-    def _read(self, field: str, typed: str, title: str) -> tuple[str | None, str]:
+    def _read(self, field: str, typed: str, title: str, comes_back: bool) -> tuple[str | None, str]:
         """What was typed or chosen, as it is stored, and what is so once it is saved."""
         today = self._today()
         if field == "name":
@@ -586,6 +587,8 @@ class EditForm(_Unlisted):
             )
             return on, f"{title} was noticed {when}."
         if field == "done_on":
+            if not comes_back and not typed.strip():
+                return None, f"{title} was done on a day that nobody knows."
             done = read_day(typed, today)
             return done.isoformat(), f"{title} was done on {day(done)}."
         if field == "do_by":
