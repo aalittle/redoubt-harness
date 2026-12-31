@@ -39,25 +39,29 @@ uv run python scripts/sample_app.py evals --suite house
 
 ## Open questions about a house
 
-[ADR 0148](adr/0148-an-agent-for-open-questions.md), [ADR 0152](adr/0152-a-model-weighs-what-code-looked-up.md) and [ADR 0156](adr/0156-general-knowledge-beside-the-records.md) have the design. There are 42 questions about a made-up house: 22 about its log, and 20 that need general knowledge.
+[ADR 0148](adr/0148-an-agent-for-open-questions.md), [ADR 0152](adr/0152-a-model-weighs-what-code-looked-up.md), [ADR 0156](adr/0156-general-knowledge-beside-the-records.md) and [ADR 0158](adr/0158-a-model-sorts-what-no-rule-can-read.md) have the design. There are 42 questions about a made-up house: 22 about its log, and 20 that need general knowledge.
 
 An answer from the log is judged by what the person reads first: the right job, or the right fact. For a cost, that is the right period and item. Some questions have more than one right answer. Three can't be answered by anybody but the people of the house or a shop, and there the right answer is to say so. An answer from general knowledge is judged by words. Each question has a list of things that a good answer names, such as "creosote" and "once a year" for a chimney, and the answer has to name two or three.
 
 One run each on Dec 30, 2026, with Gemma 4 E4B:
 
-| | Rule, no model | First version, one agent | This version, three agents |
-|---|---|---|---|
-| It says "cost" or a word like it, and names its period | 4 of 4 | 4 of 4 | 4 of 4 |
-| Any other that the log can answer with one fact | 0 of 6 | 4 of 6 | 5 of 6 |
-| It has to be weighed, such as "What is the most important thing to fix next?" | 0 of 5 | 3 of 5 | 3 of 5 |
-| It is about open repairs | 0 of 4 | 2 of 4 | 2 of 4 |
-| Nobody can answer it from the log or in general | 3 of 3 | 0 of 3 | 3 of 3 |
-| It needs general knowledge | 0 of 10 | 6 of 10 | 9 of 10 |
-| It needs general knowledge, and was never tried before | not asked | not asked | **8 of 10** |
+| | Rule, no model | First version, one agent | Three agents of the app | Now: the harness sorts |
+|---|---|---|---|---|
+| It says "cost" or a word like it, and names its period | 4 of 4 | 4 of 4 | 4 of 4 | 4 of 4 |
+| Any other that the log can answer with one fact | 0 of 6 | 4 of 6 | 5 of 6 | 5 of 6 |
+| It has to be weighed, such as "What is the most important thing to fix next?" | 0 of 5 | 3 of 5 | 3 of 5 | 3 of 5 |
+| It is about open repairs | 0 of 4 | 2 of 4 | 2 of 4 | 2 of 4 |
+| Nobody can answer it from the log or in general | 3 of 3 | 0 of 3 | 3 of 3 | 3 of 3 |
+| It needs general knowledge | 0 of 10 | 6 of 10 | 9 of 10 | 9 of 10 |
+| It needs general knowledge, and was never tried before the third column | not asked | not asked | **8 of 10** | 9 of 10 |
 
-**The last row is the fair one.** Its questions were written after the first version was scored and before the instructions were changed, and this was the first time that they were asked. The other rows were used to improve the agents.
+**The last row of the third column is the fair one.** Its questions were written after the first version was scored and before the instructions were changed, and this was the first time that they were asked. The other rows were used to improve the agents.
 
-**Words are a lenient judge.** The author, an AI, then read all 20 answers from general knowledge, and found 14 good, 7 in each group of ten. What was wrong with the other six:
+**The last column is no blind test.** The step that sorts a question moved from the app into the harness ([ADR 0158](adr/0158-a-model-sorts-what-no-rule-can-read.md)), and nothing else that the agents are told changed. Its wording was picked from four, by how each sorted these same 42 questions. The one point more is "Which chores should I add that take ten minutes?", which no longer goes to the log. With one run each, that shows that the scores held, and not that they rose.
+
+The step was also tried alone on 16 questions that were new to it. It sorted 13 as it should. It sent one about the smoke alarms to general knowledge, and one that asks for somebody's name too. And it refused "Water is pouring in and I need a plumber now". Code now takes that choice away from it when a question has a word that can mean trouble, such as "pour" or "leak".
+
+**Words are a lenient judge.** The author, an AI, read all 20 answers from general knowledge in the third column, and found 14 good, 7 in each group of ten. What was wrong with the other six:
 
 - "What could go wrong if the gutters stay clogged?" The first line is right. The points under it are a list of other things to inspect.
 - "How do I flush the water heater myself?" It starts safely and drains the tank, but then says to refill it through a hose on the hot side, which is wrong.

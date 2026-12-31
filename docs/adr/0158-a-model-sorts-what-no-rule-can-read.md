@@ -21,7 +21,7 @@ ADR 0157 also left a gap. A limit is matched by its words. "What could I sell th
 
 ## What was measured
 
-The same model and the same 42 questions as before, in [What the evals measured](../evals.md#open-questions-about-a-house).
+With the same model and the same 42 questions, the scores held: 17 of 22 about the log, as before, and 18 of 20 that need general knowledge, after 17. Of the 3 that nobody can answer, a model now refuses 2 in a few seconds, with a better question. [What the evals measured](../evals.md#open-questions-about-a-house) has the rest.
 
 ## Rejected
 
