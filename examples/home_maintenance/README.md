@@ -32,6 +32,17 @@ Press **Add to the log** on the page.
 
 Each waits in **To do** until you approve it. After that, **Find out** counts it.
 
+## Put the work in order
+
+**Work list** has every open repair, and the work that comes back from 30 days before it is due.
+
+- **Priority** is yours to set: Immediate, Soon or Minor. Each group says what belongs in it. What has none yet stands first, with a button for each. No model sets it, and the agents don't see it yet.
+- **Do by, Estimate and Who does it** are changed in the row. Press the name for the rest, such as what is wrong. **What the columns mean** explains each column.
+- **Drag a row** by its grip to move it, or use the arrow keys.
+- **Done** takes a repair off the list, and gives other work its next day. The **Done** tab has the days and the costs.
+
+Each change is saved at once, with **Undo**. A house that you loaded before this was added keeps all it has, and nothing in it has a priority until you set one.
+
 ## Settle late work
 
 **To do** lists each job that is late. Press **I did this today**, and the work waits below for you to approve. For another day, or to give the cost, use **Add to the log**. Under it is the work that is due in the next month, which isn't in the count.
@@ -54,7 +65,7 @@ A plain question, such as "What is late?", is answered at once by a rule, with o
 
 Ask "What can you do?" to see the kinds of question, what each answer rests on, and what the app has no answer to, such as a fair price. That is written once, in `purpose.py`. A test asks every example in it.
 
-Nobody wrote down how much a repair matters, so without a model code ranks none of them, and says so. The estimates of open repairs have a sum of their own. They are not in what a year will cost, because no day is planned.
+The agents don't get the priority that you set in the work list, so without a model code ranks none of them, and says so. The estimates of open repairs have a sum of their own. They are not in what a year will cost, because no day is planned.
 
 Code adds up every amount. The answer lists each job behind it, and what is not in it, such as work with no cost in the log and repairs that nobody planned.
 
@@ -64,13 +75,15 @@ A house that you loaded before this was added has no costs in it. They come in a
 
 | File | What it shows |
 |---|---|
-| `demo.py` | The made-up house. Six things, seven jobs, and what people noticed. |
+| `demo.py` | The made-up house. Eleven things, seven jobs, what people noticed, and five repairs. |
 | `migrations/` | The app's tables, and the views that questions may read. |
 | `house.py` | Every calculation. No model runs here. |
 | `purpose.py` | What the app answers, and what it won't. |
 | `agent.py` | The agent's instructions and tools, and the same checks in a fixed order. |
 | `reminders.py` | The one change the agent can propose. It is made once a person approves. |
 | `log.py` | The five forms that a person fills in, and the changes they propose. |
+| `deciding.py` | The changes a person makes in the work list, and how each is taken back. |
+| `work_screen.py` | The work list: its rows, its columns and what they mean. |
 | `often.py` | How often work comes back, read from words such as "twice a year". |
 | `drafting.py` | A job drafted from advice, or from what a person typed. |
 | `screen.py` | What the web page shows. The app draws nothing itself. |

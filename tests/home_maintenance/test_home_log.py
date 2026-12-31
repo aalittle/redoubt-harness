@@ -151,7 +151,7 @@ def test_only_an_owner_can_add_and_the_forms_have_a_place_of_their_own(web: Worl
     refused = add(viewer, "note", item="Furnace", said="Hm", on="today")
     assert refused.status_code == 400 and "only an owner" in refused.text
     pack = viewer.http.get("/api/pack").json()
-    assert [screen["name"] for screen in pack["screens"]] == ["add", "costs"]
+    assert [screen["name"] for screen in pack["screens"]] == ["work", "add", "costs"]
 
 
 def test_the_agent_has_no_tool_that_adds_to_the_log(packs: list[PackDb], home: Home) -> None:

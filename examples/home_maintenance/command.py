@@ -16,7 +16,8 @@ from home_maintenance.agent import (
     unranked,
     with_agent,
 )
-from home_maintenance.demo import load_house
+from home_maintenance.demo import HOUSE, load_house
+from home_maintenance.demo import REPAIRS as MADE_UP_REPAIRS
 from home_maintenance.drafting import asked_to_add
 from home_maintenance.house import House, Look, as_read_role, day
 from home_maintenance.reminders import Connection
@@ -79,7 +80,8 @@ def _load(conn: Connection, if_empty: bool) -> int:
     if if_empty and first_owner(conn) is not None:
         print("There is a house already. It stays as it is.")
         return 0
-    print(f"Loaded a made-up house with {load_house(conn, date.today())} jobs.")
+    made = load_house(conn, date.today(), [*HOUSE, *MADE_UP_REPAIRS])
+    print(f"Loaded a made-up house with {made} jobs.")
     print("Next: redoubt house first")
     return 0
 

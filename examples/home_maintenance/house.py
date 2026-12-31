@@ -14,11 +14,14 @@ SOON = 30  # days: work due within these is shown with the work that is late
 AGAIN = 90  # days: noticed twice within these is noticed again and again
 NOTES_READ = 6  # the newest ones about an item
 
-JOBS = "SELECT id, item, place, job, every_days, risk, last_done, remind_on FROM ask.jobs"
-WORK = "SELECT job_id, done_on, cost FROM ask.work ORDER BY done_on"
+JOBS = (
+    "SELECT id, item, place, job, every_days, risk, last_done, remind_on, details, priority, rank,"
+    " who FROM ask.jobs"
+)
+WORK = "SELECT job_id, done_on, cost, id FROM ask.work ORDER BY done_on, id"
 REPAIRS = (
-    "SELECT id, item, repair, details, noticed_on, estimate, fixed, fixed_on, cost, remind_on"
-    " FROM ask.repairs ORDER BY id"
+    "SELECT id, item, repair, details, noticed_on, estimate, fixed, fixed_on, cost, remind_on,"
+    " priority, rank, who, do_by, do_by_span FROM ask.repairs ORDER BY id"
 )
 NOTICED = "SELECT item, noticed_on, said FROM ask.noticed ORDER BY noticed_on, id"
 
@@ -54,6 +57,11 @@ class Job:
     done: tuple[date, ...]
     remind_on: date | None
     costs: tuple[Decimal | None, ...] = ()  # one for each of `done`. None: nobody said
+    work_ids: tuple[int, ...] = ()  # and the id of each in the log
+    details: str = ""
+    priority: str = ""  # now, soon or minor. Empty: nobody chose one
+    rank: Decimal = Decimal(0)  # its place in the work list. A lower one stands higher
+    who: str = ""  # us or hired. Empty: nobody decided
 
     @property
     def title(self) -> str:
@@ -86,7 +94,8 @@ class Job:
 
 @dataclass(frozen=True)
 class Repair:
-    """Work that is done once. What is at risk is not in the log, so no rule can rank it."""
+    """Work that is done once. What is at risk is not in the log, so no rule can rank it. A person
+    can, with a priority."""
 
     id: int
     item: str
@@ -98,6 +107,11 @@ class Repair:
     fixed_on: date | None = None
     cost: Decimal | None = None
     remind_on: date | None = None
+    priority: str = ""
+    rank: Decimal = Decimal(0)
+    who: str = ""
+    do_by: date | None = None  # the last day of its month, season or year
+    span: str = ""
 
     @property
     def title(self) -> str:
@@ -147,8 +161,8 @@ class House:
             return date.fromisoformat(value or "")
 
         work = [
-            (int(job or 0), on(done), None if cost is None else Decimal(cost))
-            for job, done, cost in rows(WORK)
+            (int(job or 0), on(done), None if cost is None else Decimal(cost), int(id or 0))
+            for job, done, cost, id in rows(WORK)
         ]
         jobs = [
             Job(
@@ -158,11 +172,18 @@ class House:
                 name=name or "",
                 every=int(every or 0),
                 risk=risk or "",
-                done=tuple(done for job, done, _ in work if job == int(id or 0)),
-                costs=tuple(cost for job, _, cost in work if job == int(id or 0)),
+                done=tuple(done for job, done, _, _ in work if job == int(id or 0)),
+                costs=tuple(cost for job, _, cost, _ in work if job == int(id or 0)),
+                work_ids=tuple(one for job, _, _, one in work if job == int(id or 0)),
                 remind_on=None if remind is None else on(remind),
+                details=details or "",
+                priority=priority or "",
+                rank=Decimal(rank or 0),
+                who=who or "",
             )
-            for id, item, place, name, every, risk, _, remind in rows(JOBS)
+            for row in rows(JOBS)
+            for id, item, place, name, every, risk, _, remind in [row[:8]]
+            for details, priority, rank, who in [row[8:]]
         ]
         notes = [Note(item or "", on(noticed), said or "") for item, noticed, said in rows(NOTICED)]
         repairs = [
@@ -177,10 +198,17 @@ class House:
                 fixed_on=None if fixed_on is None else on(fixed_on),
                 cost=None if cost is None else Decimal(cost),
                 remind_on=None if remind is None else on(remind),
+                priority=priority or "",
+                rank=Decimal(rank or 0),
+                who=who or "",
+                do_by=None if do_by is None else on(do_by),
+                span=span or "",
             )
-            for id, item, name, details, noticed, estimate, fixed, fixed_on, cost, remind in rows(
-                REPAIRS
-            )
+            for row in rows(REPAIRS)
+            for id, item, name, details, noticed, estimate, fixed, fixed_on, cost, remind in [
+                row[:10]
+            ]
+            for priority, rank, who, do_by, span in [row[10:]]
         ]
         return cls(today, jobs, notes, asked, repairs)
 

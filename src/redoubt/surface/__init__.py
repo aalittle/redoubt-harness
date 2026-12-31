@@ -11,7 +11,7 @@ One module for each subject. Each imports only from those above it in this list:
 
 - `base`: what the others share
 - `queue`, `forms`, `imports`: a queue of choices, forms, and adding a file
-- `figures`, `sheets`, `plans`: the blocks that a screen is made of
+- `figures`, `sheets`, `grid`, `plans`: the blocks that a screen is made of
 - `screen`: a screen, and how it reaches the browser
 - `agent`: what an agent looks into, and what needs a person
 - `pack`: `PackSurface`, all that an app offers the page
@@ -62,6 +62,13 @@ from redoubt.surface.forms import (
     Starting,
     StartingGroup,
     StartingGroups,
+)
+from redoubt.surface.grid import (
+    Grid,
+    GridCell,
+    GridColumn,
+    GridGroup,
+    GridRow,
 )
 from redoubt.surface.imports import (
     FileAdded,
@@ -132,6 +139,11 @@ __all__ = [
     "Form",
     "FormField",
     "Found",
+    "Grid",
+    "GridCell",
+    "GridColumn",
+    "GridGroup",
+    "GridRow",
     "Guesses",
     "Happened",
     "Inquirer",

@@ -9,6 +9,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any, Literal, cast
 
+from psycopg import sql
 from pydantic import BaseModel, ConfigDict, Field
 
 from home_maintenance.house import day, dollars
@@ -20,6 +21,7 @@ from redoubt.app.screens import Draft, FormField, SurfaceError
 MOST = 1_000_000_00  # cents. More than this is a slip of the keyboard
 LONGEST = 300  # letters in a note
 DETAILS = 500  # letters about a repair
+PRIORITIES = {"now": "Immediate", "soon": "Soon", "minor": "Minor"}  # the most pressing first
 NOTE = "note"
 DONE = "work_done"
 REPAIR = "repair"
@@ -27,6 +29,13 @@ FIXED = "repair_fixed"
 JOB = "job"
 RISKS = ("danger", "damage", "cost", "comfort")
 LONGEST_GAP = 20 * 365  # days between two times. More than this is a slip of the keyboard
+
+# All work with its place, as the views have it: work that nobody has put in one comes last. What is
+# fixed keeps its place, because it can turn out not to be.
+PLACES = (
+    "select 'R' || id as row, fixed, priority, coalesce(rank, 1000000 + id) as rank from repair"
+    " union all select 'J' || id, false, priority, coalesce(rank, 2000000 + id) from job"
+)
 
 
 class Noticed(BaseModel):
@@ -53,6 +62,7 @@ class NewRepair(BaseModel):
     details: str = Field(default="", max_length=DETAILS)
     noticed_on: date | None = None
     estimate_cents: int | None = Field(default=None, ge=0, le=MOST)
+    priority: Literal["now", "soon", "minor"] | None = None
 
 
 class RepairFixed(BaseModel):
@@ -116,10 +126,23 @@ def _add_work(conn: Connection, context: ApplyContext, payload: WorkDone) -> Seq
     ).fetchone()
     if row is None:
         raise ApplyError("this work is in the log for that day already, or there is no such work")
-    return [Change("work", str(row[0]), None, payload.model_dump(mode="json"))]
+    return [Change("work", str(row[0]), None, row_of(conn, "work", row[0]))]
 
 
-def _thing(conn: Connection, name: str) -> tuple[int, str] | None:
+def row_of(conn: Connection, table: str, id: int, hold: bool = False) -> dict[str, Any] | None:
+    """All of one row, as the write log keeps it. `rank` is text, so that no digit is lost. With
+    `hold`, nobody else can change the row until this transaction ends."""
+    query = "select to_jsonb(t), to_jsonb(t) ->> 'rank' from {} t where id = %s"
+    found = conn.execute(
+        sql.SQL(f"{query} for update" if hold else query).format(sql.Identifier(table)), (id,)
+    ).fetchone()
+    if found is None:
+        return None
+    row, rank = found
+    return {**row, "rank": rank} if "rank" in row else row
+
+
+def thing(conn: Connection, name: str) -> tuple[int, str] | None:
     row = conn.execute(
         "select id, name from item where lower(name) = lower(%s) order by id limit 1", (name,)
     ).fetchone()
@@ -127,26 +150,27 @@ def _thing(conn: Connection, name: str) -> tuple[int, str] | None:
 
 
 def _say_repair(conn: Connection, payload: NewRepair) -> Sequence[tuple[str, str]]:
-    there = _thing(conn, payload.item)
+    there = thing(conn, payload.item)
     return [
         ("About", f"{payload.item}, new in the log" if there is None else there[1]),
         ("What is wrong", payload.name),
         *([("More about it", payload.details)] if payload.details else []),
         ("Noticed", "not known" if payload.noticed_on is None else day(payload.noticed_on)),
         ("Estimate", _known(payload.estimate_cents)),
+        *([("Priority", PRIORITIES[payload.priority])] if payload.priority else []),
     ]
 
 
-def _thing_or_new(conn: Connection, name: str) -> tuple[int, list[Change]]:
-    """A thing that is not in the log yet is added with what is about it."""
-    if (there := _thing(conn, name)) is not None:
+def item_id(conn: Connection, name: str) -> tuple[int, list[Change]]:
+    """The thing with this name. One that is not in the log yet is added."""
+    if (there := thing(conn, name)) is not None:
         return there[0], []
     row = conn.execute(
         "insert into item (household_id, name, place) values (%s, %s, '') returning id",
         (household_id(conn), name),
     ).fetchone()
     assert row is not None  # it inserts one row, or raises
-    return row[0], [Change("item", str(row[0]), None, {"name": name, "place": ""})]
+    return row[0], [Change("item", str(row[0]), None, row_of(conn, "item", row[0]))]
 
 
 def _same_job(conn: Connection, payload: NewJob) -> bool:
@@ -159,7 +183,7 @@ def _same_job(conn: Connection, payload: NewJob) -> bool:
 
 
 def _say_job(conn: Connection, payload: NewJob) -> Sequence[tuple[str, str]]:
-    there = _thing(conn, payload.item)
+    there = thing(conn, payload.item)
     never = "never, or not known, so it is due now"
     return [
         ("About", f"{payload.item}, new in the log" if there is None else there[1]),
@@ -173,7 +197,7 @@ def _say_job(conn: Connection, payload: NewJob) -> Sequence[tuple[str, str]]:
 def _add_job(conn: Connection, context: ApplyContext, payload: NewJob) -> Sequence[Change]:
     if _same_job(conn, payload):
         raise ApplyError("this job is on the list already")
-    item, changes = _thing_or_new(conn, payload.item)
+    item, changes = item_id(conn, payload.item)
     row = conn.execute(
         "insert into job (item_id, name, every_days, risk) values (%s, %s, %s, %s) returning id",
         (item, payload.name, payload.every_days, payload.risk),
@@ -188,14 +212,23 @@ def _add_job(conn: Connection, context: ApplyContext, payload: NewJob) -> Sequen
 
 
 def _add_repair(conn: Connection, context: ApplyContext, payload: NewRepair) -> Sequence[Change]:
-    item, changes = _thing_or_new(conn, payload.item)
+    """It comes last in the work list."""
+    item, changes = item_id(conn, payload.item)
     made = conn.execute(
-        "insert into repair (item_id, name, details, noticed_on, estimate_cents)"
-        " values (%s, %s, %s, %s, %s) returning id",
-        (item, payload.name, payload.details, payload.noticed_on, payload.estimate_cents),
+        "insert into repair (item_id, name, details, noticed_on, estimate_cents, priority, rank)"
+        " values (%s, %s, %s, %s, %s, %s,"
+        f" (select coalesce(max(rank), 0) + 1 from ({PLACES}) p)) returning id".encode(),
+        (
+            item,
+            payload.name,
+            payload.details,
+            payload.noticed_on,
+            payload.estimate_cents,
+            payload.priority,
+        ),
     ).fetchone()
     assert made is not None
-    return [*changes, Change("repair", str(made[0]), None, payload.model_dump(mode="json"))]
+    return [*changes, Change("repair", str(made[0]), None, row_of(conn, "repair", made[0]))]
 
 
 def _say_fixed(conn: Connection, payload: RepairFixed) -> Sequence[tuple[str, str]]:
@@ -350,11 +383,11 @@ def fixed_fields(repairs: Sequence[str], today: date) -> list[FormField]:
     ]
 
 
-def _day_or_none(text: str, today: date) -> str | None:
+def day_or_none(text: str, today: date) -> str | None:
     return read_day(text, today).isoformat() if text.strip() else None
 
 
-def _short(values: Mapping[str, str], name: str, most: int, what: str, least: int = 1) -> str:
+def short(values: Mapping[str, str], name: str, most: int, what: str, least: int = 1) -> str:
     said = " ".join(values.get(name, "").split())
     if not least <= len(said) <= most:
         raise SurfaceError(f"Say {what}, in {most} letters at most")
@@ -424,16 +457,16 @@ class RepairForm:
         return repair_fields()
 
     def draft(self, conn: Connection, values: Mapping[str, str]) -> Draft:
-        thing = _short(values, "item", 80, "what it is about")
+        about = short(values, "item", 80, "what it is about")
         payload = {
-            "item": thing,
-            "name": _short(values, "name", 80, "what is wrong"),
-            "details": _short(values, "details", DETAILS, "more about it", least=0),
-            "noticed_on": _day_or_none(values.get("on", ""), self._today()),
+            "item": about,
+            "name": short(values, "name", 80, "what is wrong"),
+            "details": short(values, "details", DETAILS, "more about it", least=0),
+            "noticed_on": day_or_none(values.get("on", ""), self._today()),
             "estimate_cents": read_cost(values.get("estimate", "")),
         }
         # A new thing is a row of its own, and the card says so.
-        rows = 1 if _thing(conn, thing) else 2
+        rows = 1 if thing(conn, about) else 2
         return Draft(REPAIR, payload, affected_rows=rows)
 
 
@@ -453,15 +486,15 @@ class JobForm:
             raise SurfaceError("Type how often like this: every 6 months")
         last = values.get("on", "").strip()
         payload = NewJob(
-            item=_short(values, "item", 80, "what it is about"),
-            name=_short(values, "name", 80, "what the work is"),
+            item=short(values, "item", 80, "what it is about"),
+            name=short(values, "name", 80, "what the work is"),
             every_days=found[0],
             risk=cast(Any, _chosen(values, "risk", RISKS, "what is at risk")),
             last_done=read_day(last, self._today()) if last else None,
         )
         if _same_job(conn, payload):
             raise SurfaceError("This job is on the list already")
-        rows = 1 + (_thing(conn, payload.item) is None) + (payload.last_done is not None)
+        rows = 1 + (thing(conn, payload.item) is None) + (payload.last_done is not None)
         return Draft(JOB, payload.model_dump(mode="json"), affected_rows=rows)
 
 
@@ -489,7 +522,7 @@ class FixedForm:
         still = self._open(conn)
         payload = {
             "repair_id": still[_chosen(values, "repair", still, "the repair")],
-            "fixed_on": _day_or_none(values.get("on", ""), self._today()),
+            "fixed_on": day_or_none(values.get("on", ""), self._today()),
             "cost_cents": read_cost(values.get("cost", "")),
         }
         return Draft(FIXED, payload, affected_rows=1)

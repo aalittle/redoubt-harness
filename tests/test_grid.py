@@ -1,0 +1,160 @@
+"""A list to put in order (ADR 0160): what the server refuses to send, and where a row goes."""
+
+import json
+import re
+import subprocess
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+import nodejs_wheel
+import pytest
+from garden.screens import GardenScreen
+
+from redoubt.surface import (
+    Grid,
+    GridColumn,
+    GridGroup,
+    GridRow,
+    ScreenView,
+    SurfaceError,
+    screen_json,
+)
+
+WEB = Path(__file__).resolve().parents[1] / "web" / "src"
+NODE = Path(nodejs_wheel.__file__).parent / "bin" / "node"
+GRIDS = (WEB / "Grids.tsx").read_text()
+PARTS = ("Rows", "Cell")
+
+# A waits for a group. B, C and D are in Now, and E is in Next.
+ROWS = [
+    {"id": id, "group": group, "name": f"Pot {id}", "cells": [{"name": "size", "value": "Big"}]}
+    | {"more": [{"name": "more", "value": "By the door"}], "later": False}
+    for id, group in (("A", ""), ("B", "Now"), ("C", "Now"), ("D", "Now"), ("E", "Next"))
+]
+GROUPS = [
+    {"label": label, "waits": not label, "id": label} for label in ("", "Now", "Next", "Empty")
+]
+
+
+def ran(script: str) -> Any:
+    names = "changed, stepped, stays, nextOf, has"
+    source = f"import {{ {names} }} from {json.dumps((WEB / 'ordering.ts').as_uri())};"
+    source += f"const rows = {json.dumps(ROWS)}, groups = {json.dumps(GROUPS)};"
+    done = subprocess.run(
+        [
+            *(NODE, "--experimental-strip-types", "--input-type=module", "-e"),
+            f"{source} console.log(JSON.stringify({script}));",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return json.loads(done.stdout)
+
+
+def after(*changes: Mapping[str, object]) -> str:
+    rows = ran(f"changed(rows, {json.dumps(changes)})")
+    return " ".join(f"{row['id']}{row['group'][:2]}" for row in rows)
+
+
+def test_a_row_goes_before_another_or_to_the_end() -> None:
+    assert after({"row": "D", "group": "Now", "before": "B"}) == "A DNo BNo CNo ENe"
+    assert after({"row": "A", "group": "Next", "before": ""}) == "BNo CNo DNo ENe ANe"
+    assert after({"row": "B", "gone": True}) == "A CNo DNo ENe"
+
+
+def test_changes_that_wait_for_the_server_are_shown_together() -> None:
+    first = {"row": "D", "group": "Now", "before": "B"}
+    assert after(first, {"row": "A", "group": "Now", "before": "D"}) == "ANo DNo BNo CNo ENe"
+    assert after({"row": "Z", "gone": True}, first) == "A DNo BNo CNo ENe"
+    rows = ran('changed(rows, [{ row: "B", field: "more", value: "Inside" }])')
+    assert rows[1]["more"] == [{"name": "more", "value": "Inside"}]
+    assert rows[1]["cells"] == ROWS[1]["cells"]
+
+
+@pytest.mark.parametrize(
+    ("id", "by", "place"),
+    [
+        ("C", -1, ("Now", "B")),
+        ("B", 1, ("Now", "D")),
+        ("C", 1, ("Now", "")),
+        ("D", 1, ("Next", "E")),  # over the edge, to the top of the next group
+        ("E", -1, ("Now", "")),  # and back, to the end of the one before
+        ("E", 1, ("Empty", "")),
+        ("B", -1, None),  # never back among those that wait for a choice
+        ("Z", 1, None),
+    ],
+)
+def test_an_arrow_moves_a_row_one_step(id: str, by: int, place: tuple[str, str] | None) -> None:
+    said = None if place is None else {"group": place[0], "before": place[1]}
+    assert ran(f"stepped(rows, groups, {json.dumps(id)}, {by})") == said
+
+
+def test_a_row_that_stands_where_it_stood_is_not_a_change() -> None:
+    def stays(id: str, group: str, before: str) -> bool:
+        return ran(
+            f"stays(rows, {json.dumps(id)}, {json.dumps({'group': group, 'before': before})})"
+        )
+
+    assert stays("B", "Now", "C") and stays("D", "Now", "") and stays("C", "Now", "C")
+    assert not stays("B", "Now", "D") and not stays("B", "Now", "") and not stays("B", "Next", "")
+
+
+def test_the_next_row_to_choose_for_is_the_one_below_or_else_above() -> None:
+    assert ran('["B", "D", "A"].map((id) => nextOf(rows, id))') == ["C", "C", None]
+
+
+def test_a_row_is_found_by_any_of_its_words() -> None:
+    assert ran('["door pot", "BIG", "", "window"].map((words) => has(rows[0], words))') == [
+        *(True, True, True, False)
+    ]
+
+
+def grid(**parts: Any) -> dict[str, Any]:
+    given: dict[str, Any] = {
+        "label": "Pots",
+        "questions": ("water",),
+        "columns": [GridColumn("name", "Pot")],
+        "rows": [GridRow("P1", "Basil", group="Now"), GridRow("P2", "Mint", group="Now")],
+        "groups": [GridGroup("Now")],
+    }
+    view = ScreenView("Pots", "", [Grid(**given | parts)])
+    [block] = screen_json(view, GardenScreen().questions())["blocks"]
+    return block
+
+
+def test_a_grid_reaches_the_page_whole() -> None:
+    block = json.loads(json.dumps(grid()))
+    assert block["type"] == "grid"
+    assert [row["name"] for row in block["rows"]] == ["Basil", "Mint"]
+
+
+@pytest.mark.parametrize(
+    ("parts", "why"),
+    [
+        ({"rows": [GridRow("P1", "Basil"), GridRow("P1", "Mint")], "groups": []}, "same id"),
+        ({"rows": [GridRow("P1", "Basil", group="Never")]}, "no group: P1"),
+        ({"questions": ()}, "no question"),
+        ({"questions": ("made_up",)}, "did not ask"),
+    ],
+)
+def test_a_grid_that_would_lose_a_row_or_its_source_is_refused(
+    parts: dict[str, Any], why: str
+) -> None:
+    with pytest.raises(SurfaceError, match=why):
+        grid(**parts)
+
+
+def test_the_page_knows_nothing_of_the_app_and_draws_data_as_text() -> None:
+    assert "dangerouslySetInnerHTML" not in GRIDS
+    assert not re.search(r"repair|priorit|house|season", GRIDS + (WEB / "ordering.ts").read_text())
+
+
+def test_what_was_typed_outlives_its_field() -> None:
+    """A row that goes to another group, or is closed, is drawn anew. The field kept what was typed
+    and why it was refused, so both went with it, and the person thought that it was saved."""
+    rows, cell = (GRIDS[GRIDS.index(f"function {name}(") :].split("\n}\n")[0] for name in PARTS)
+    assert "const typed = useTyped();" in rows
+    assert "typed.of(at)" in cell and "useState" not in cell
+    assert "if (spot() !== before) setNote({" in rows  # and it says so where the person can see it

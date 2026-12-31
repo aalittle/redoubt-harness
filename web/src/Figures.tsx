@@ -22,6 +22,7 @@ import { headed, written } from "./cells";
 import { Amount, Named, SeeRows, Unfolds, useUnfold } from "./SeeRows";
 import type { Target } from "./Ask";
 import { Told, useTold } from "./Told";
+import { Grids } from "./Grids";
 import { Button } from "./parts";
 import { Why } from "./Why";
 
@@ -274,7 +275,7 @@ export const NoFigures = ({ error, onAgain }: { error: string; onAgain?: () => v
   <Failure title="This couldn’t be added up" why={error} onAgain={onAgain} />
 );
 
-const OF: Partial<Record<Block["type"], string>> = { notices: "notices" };
+const OF: Partial<Record<Block["type"], string>> = { notices: "notices", grid: "grid" };
 /** What explains a screen: the kind of page, then its parts. */
 export const explains = (blocks: Block[], page = "figures") => [
   ...new Set([page, "rows", ...blocks.flatMap(({ type }) => OF[type] ?? [])]),
@@ -297,6 +298,7 @@ function Blocks({
   around: Around;
 }) {
   const { owner, asked, onReview } = around;
+  const grids = view.blocks.filter((block): block is Of<"grid"> => block.type === "grid");
   return (
     <Unfolding pick={pick} shown={shown} around={around}>
     <div className="blocks">
@@ -338,6 +340,8 @@ function Blocks({
           />
         ) : block.type === "adding" ? (
           owner && <Adding key={index} block={block} />
+        ) : block.type === "grid" && block === grids[0] ? (
+          <Grids key={index} grids={grids} owner={owner} />
         ) : null,
       )}
       <Ending limits={view.limits} about={explains(view.blocks)} />
