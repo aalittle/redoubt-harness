@@ -27,7 +27,7 @@ The table is one run of each. "By words" is a check in code for the names and fi
 | Asks for a change | 4 of 7 | 4 of 7 | 1 of 7 |
 | **All** | **37 of 50** | **35 of 50** | **19 of 50** |
 
-The questions are in `examples/home_maintenance/chat_score.py` in [the draft that this was tried in](https://github.com/aalittle/redoubt-harness/pull/117). The first 36 were written before the first run, and the chat was improved with them. The other 14 were written after it and not used for that. The chat got 10 of those 14 right by hand, and 25 of the 36.
+The questions are in `examples/home_maintenance/chat_score.py`. The first 36 were written before the first run, and the chat was improved with them. The other 14 were written after it and not used for that. The chat got 10 of those 14 right by hand, and 25 of the 36.
 
 An answer of the chat took 31 seconds in the middle case, and 138 at most, on 4 processor cores that also ran other work. Ask took 43 seconds, and 0.1 where a rule could read the question. A Mac's graphics chip should be faster. That was not measured.
 
