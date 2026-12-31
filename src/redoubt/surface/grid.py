@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from redoubt.surface.forms import FormField
 from redoubt.surface.sheets import Adding
 
 
@@ -60,10 +61,24 @@ class GridGroup:
 
 
 @dataclass(frozen=True)
+class Together:
+    """One change to all the rows that a person ticks, saved on the press and with one Undo. The
+    form gets `rows`, their ids with one to a line, and `field` and `value`."""
+
+    form: str
+    fields: Sequence[FormField]  # what can be changed, each with its options
+
+    def __post_init__(self) -> None:
+        if not self.fields:
+            raise ValueError("rows that can be ticked need something to change")
+
+
+@dataclass(frozen=True)
 class Grid:
     """Rows in groups that a person puts in order. Two on one screen are two tabs.
 
-    A form gets `row`, the id of a row. `edits` also gets `field` and `value`, and `places` gets
+    A form gets `row`, the id of a row. `edits` also gets `field` and `value`, and `was`, the value
+    that the person saw, to refuse to write over a change that they didn't see. `places` gets
     `group`, the label of a group, and `before`, the id of the row to stand before, or nothing for
     the end. Each form's change needs an `undo`, because what is changed here is saved at once.
     Someone who may only look sees the same rows as text."""
@@ -85,3 +100,4 @@ class Grid:
     removes: str = ""  # a press in an opened row that takes it out for good, and its words
     removes_label: str = ""
     adding: Adding | None = None
+    together: Together | None = None  # a tick box on each row, to change several at once

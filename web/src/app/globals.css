@@ -894,6 +894,25 @@ button.grid-tab[aria-pressed="true"] { border-color: var(--act); color: var(--in
 .grid-rows > table > tbody > tr > th[scope="row"] { color: var(--ink); font-size: 15px; }
 .grid-rows small { display: block; color: var(--quiet); font-weight: 400; line-height: 1.38; }
 .grid-rows > table .grid-grip { width: 36px; padding-right: 8px; }
+.grid-rows > table .grid-grip:has(input) { width: 44px; }
+.grid-tick { display: grid; place-items: center; width: 32px; min-height: 32px; cursor: pointer; }
+.grid-several { position: sticky; bottom: var(--under); z-index: 5; display: flex; flex-wrap: wrap; align-items: end; gap: 12px 24px; padding: 16px 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--ground); }
+.grid-several > * { margin: 0; min-width: 0; }
+.grid-several > p { align-self: center; font-weight: 600; }
+.grid-several > .field { flex: 0 1 220px; }
+.grid-several .list { width: 100%; }
+html:has(.grid-several) { scroll-padding-bottom: calc(var(--under) + 200px); } /* what has the keyboard is not under it */
+html:has(.saves > .note) .grid-several { bottom: calc(var(--under) + 88px); }
+.grid-head { display: flex; gap: 8px; align-items: start; }
+.grid-head > .grid-spot:last-child { flex: 1 1 0; }
+.grid-several > .note { flex-basis: 100%; }
+.grid-several > .note.empty { display: none; }
+@media (pointer: coarse), (max-width: 700px) {
+  .grid-tick { width: 44px; min-height: 44px; }
+  .grid-several { gap: 8px 12px; padding: 12px; }
+  .grid-several > .field { flex: 1 1 40%; }
+  .grid-several > p { flex-basis: 100%; }
+}
 .grid-choose { width: 236px; }
 .grid-cell { width: 164px; }
 th.grid-amount { width: 124px; }
