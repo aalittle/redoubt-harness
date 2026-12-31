@@ -12,9 +12,11 @@ from fastapi import APIRouter, Query, Request
 from starlette.exceptions import HTTPException
 
 from redoubt import chats
+from redoubt.about import About, about_page, about_row
 from redoubt.agents import Undo
-from redoubt.api.bodies import Body, ChatBody, DeleteChatBody, OneChatBody
+from redoubt.api.bodies import AboutBody, Body, ChatBody, DeleteChatBody, OneChatBody
 from redoubt.api.replies import proposal_json
+from redoubt.api.routes.screens import screen_for
 from redoubt.api.server import Here, Server
 from redoubt.approvals import Connection, list_pending, saved_changes
 from redoubt.chat import Turn, answer, read_skills, step_json
@@ -22,6 +24,7 @@ from redoubt.chats import Talk
 from redoubt.history import still_applied, taken_back
 from redoubt.injection import strip_controls_value
 from redoubt.loop import Became
+from redoubt.screens import open_screen
 
 MAX_TURNS = 50
 NOT_KEPT = "This could not be saved. It is gone once you leave this chat, or Redoubt stops."
@@ -68,6 +71,7 @@ def conversation(here: Here, request: Request) -> dict[str, Any]:
         shown.append(
             {
                 "asked": turn.asked,
+                "about": turn.about,
                 "at": turn.at.isoformat(),
                 "steps": [step_json(step) for step in [*turn.steps]],
                 "answer": turn.answer,
@@ -123,7 +127,10 @@ def say(here: Here, body: ChatBody, request: Request) -> dict[str, Any]:
     turns = talk.turns
     if len(turns) >= MAX_TURNS:
         raise HTTPException(409, "this chat is long enough; start a new one")
+    about = None if body.about is None else _about(here, body.about, request)
     turn, before = Turn(body.text.strip()), [*turns]
+    if about is not None:
+        turn.about = about.label
 
     def work(watch: Callable[[int, int], bool]) -> str:
         try:
@@ -146,6 +153,7 @@ def say(here: Here, body: ChatBody, request: Request) -> dict[str, Any]:
                     here.services.master_key,
                     stopped=lambda: not watch(len(turn.steps), 0),
                     became=became,
+                    about=about,
                 )
         except Exception as error:  # nobody else hears of it, and its words can quote anything
             here.log.failed("POST /api/chat", f"unexpected {type(error).__name__}")
@@ -238,6 +246,22 @@ def delete(here: Here, body: DeleteChatBody, request: Request) -> dict[str, Any]
     if talk is not None and body.id in (None, talk.id):
         here.chats[member.id] = Talk()
     return {"deleted": gone}
+
+
+def _about(here: Server, body: AboutBody, request: Request) -> About:
+    """The browser names a page and a row. What stands there is what this member may see now."""
+    screen, pack, caller = screen_for(here, body.screen, body.pick, request)
+    shown = open_screen(screen, pack, here.services.trace_root, caller=caller)
+    if shown["view"] is None:
+        raise HTTPException(409, "that page can't be read right now, so I didn't ask about it")
+    if body.row is None:
+        letter = here.surface.letter
+        front = letter is not None and letter.name == screen.name  # which the menu calls this
+        return about_page("Overview" if front else shown["title"], shown["view"])
+    found = about_row(shown["title"], shown["view"], body.row)
+    if found is None:
+        raise HTTPException(409, "that row is not on the page any more")
+    return found
 
 
 def _app(here: Server) -> str:

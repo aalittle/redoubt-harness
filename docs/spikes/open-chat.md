@@ -1,0 +1,106 @@
+# Spike: a chat where the model leads
+
+**Result: a small local model can lead, and gets more right than Ask.** Gemma 4 E4B got 35 of 50 questions right when it chose the lookups and wrote its own SQL. Ask got 19 of the same 50, and 14 of those are of a kind it was not built for. On the other 36 it is 26 to 18. The chat can do things that Ask can't: follow-ups, sums that nobody planned, and changes asked for in plain words. But it is sometimes wrong in a sure voice, and only the query shows it. Measured on December 31, 2026, on made-up data ([#104](https://github.com/aalittle/redoubt-harness/issues/104)).
+
+These are the numbers of the prototype. The chat that was built from it is in [ADR 0161](../adr/0161-the-model-leads-the-chat.md), and what these scores settled is in [ADR 0165](../adr/0165-what-is-typed-in-the-chat-goes-to-the-chat.md).
+
+## How it works
+
+In Ask, code decides what to look up and writes every figure. In the chat, the model does.
+
+1. It gets the question, up to six earlier turns, and what each of the app's four views holds.
+2. It writes one SELECT at a time. Each runs as the app's read role, through the same isolation as any generated SQL ([technical design, section 6](../technical-design.md)). It sees the rows, and goes on for up to 12 steps or 5 minutes.
+3. It can read a skill first: a short `SKILL.md` that the app wrote, such as what to do first.
+4. It can propose a change, of the kinds that the app names. A person says yes or no on the page. No question changed the data.
+5. The page shows each query and its rows above the answer, and marks the answer as the model's own words.
+
+## The scores
+
+The table is one run of each. "By words" is a check in code for the names and figures that a right answer has. "Read by hand" is stricter: every answer was read against the data, by Claude, which also wrote the prototype.
+
+| Questions | Chat, by words | Chat, read by hand | Ask, read by hand |
+|---|---|---|---|
+| What Ask is made for | 7 of 10 | 8 of 10 | 9 of 10 |
+| Look something up | 13 of 17 | 12 of 17 | 4 of 17 |
+| Open questions | 8 of 9 | 6 of 9 | 5 of 9 |
+| A follow-up | 5 of 7 | 5 of 7 | 0 of 7 |
+| Asks for a change | 4 of 7 | 4 of 7 | 1 of 7 |
+| **All** | **37 of 50** | **35 of 50** | **19 of 50** |
+
+The questions are in `examples/home_maintenance/chat_score.py`. The first 36 were written before the first run, and the chat was improved with them. The other 14 were written after it and not used for that. The chat got 10 of those 14 right by hand, and 25 of the 36.
+
+An answer of the chat took 31 seconds in the middle case, and 138 at most, on 4 processor cores that also ran other work. Ask took 43 seconds, and 0.1 where a rule could read the question. A Mac's graphics chip should be faster. That was not measured.
+
+**A second run of the chat got 34 of 50 by hand**, and 39 by words. The model's temperature was 0 both times, and still 24 of the 50 answers were worded differently. For 5 questions the outcome changed:
+
+- Right only the second time: the average cost of the gutters, and whether the house is looked after well.
+- Right only the first time: what to tell a plumber, the pattern in what goes wrong, and the three things that cost the most. For the last, it looked in the repairs, which have no costs yet, and named the wrong three.
+
+So the score holds, and a single answer does not. Ask was run once.
+
+## What helped
+
+The first version got 22 of the 36 right by words. The last one got 26. In between:
+
+- **An error that the model can read.** After a failed query it said that it would try again, and stopped. Now the error ends with what to do. In the last run 7 questions had a refused query, and 6 of those still ended in a right answer by words.
+- **One push.** If it only offers to look, or stops after a query that failed or found nothing, code tells it once to go on. Nobody has to say yes to reading.
+- **More exact instructions** about dates in Postgres and one query at a time.
+
+One version in between did worse, because of Redoubt itself. The scanner blanks a tool result that names a tool, and the new error text named one. So the model saw no error at all. A test holds that now.
+
+## Where it fails
+
+Every miss of the last run, read by hand:
+
+| Asked | What went wrong |
+|---|---|
+| What was the most expensive job we ever paid for? | **"$1097.00."** It added up all the work. The largest job was $210 |
+| What does it cost on average to clear the gutters? | It says that no cost is recorded. It searched the job's name for "gutter", and that is the item's name |
+| How long has the railing been loose? | It says that nothing is recorded. It looked only in what people noticed, and the railing is in the repairs |
+| Which of those is the cheapest? (open repairs) | It looked for what they had cost, and not at the estimates |
+| Which of them costs us more? (furnace, water heater) | It added the two together, and then says that the records don't have each cost |
+| How expensive will the maintenance be next year? | It looked in one table, found nothing and stopped. It did not read the skill for this |
+| What happened in the last two weeks? | It looked in one table, and left out two new repairs |
+| What work was last done on the water heater? | It gives the date, and not the work |
+| Has the furnace service become more expensive? | "Yes" is right. But it lists the filter's costs among those of the service |
+| I have a free Saturday and $200. What should I get done? | It lists all that is open, and picks nothing |
+| Are we looking after this house well? | It counts two jobs that are not due as a problem, and leaves out the leak |
+| Should I worry about the smoke alarms? | "You should worry." They were tested in August, and are due at the end of January |
+| Add a yearly chimney check. | It asks what the item is called |
+| Remind me to clear the gutters next Saturday. | It asks which item is meant. It could have looked |
+| Write down that the dryer makes a grinding noise. | It proposes a note for "dryer". The item is "Dryer", so saving it would fail |
+
+Three kinds of mistake are behind most of these:
+
+- **It looks in one place.** With no rows it says that there is no record, which reads like a fact.
+- **It writes a query that runs and answers another question.** No code can see that. A person can, if they read the query.
+- **It doesn't pick.** Asked for a choice, it lists.
+
+It used a skill for 3 of the 50 questions.
+
+## Next to Ask
+
+- **Ask has no earlier turns**, so it got each follow-up bare, and none right. It can draft a change from a question only where code can read one, which was 1 of 7. That leaves 36 questions that are fair to both.
+- **Ask misses in the open.** For 11 of the 50 it said that the model could not answer, and listed the facts. One of those was its time limit, which a faster computer might not meet. Most of its other misses show true facts about something else.
+- **The chat misses in a sure voice**, as with the $1097. In Ask, code writes every figure, so that can't happen there.
+- **Ask is better at what it was made for**, by 9 to 8. It was right 4 times where the chat was not: the last work on the water heater, the cost of next year, the smoke alarms and the chimney check.
+- A check by words gives Ask 25. That is too kind: Ask lists many facts, and a right name among them counts.
+
+## What it can't do yet
+
+- **One app.** The model is given one app's views, and an agent belongs to one pack (ADR 0005). Two apps would need a query tool that names the app. One query could not join them, because each role sees one schema.
+- **Conversations are not kept.** They are in the server's memory until it stops.
+- **One question at a time**, on one computer.
+- **Skills come with the app.** A person can't add one. Their text reaches the model as data, so it can't change the rules.
+
+## What was not checked
+
+- **On a Mac.** llama.cpp continued plain text that Redoubt wrote and read, with no help for the form of a reply, as in [evals.md](../evals.md). The Mac's file of the model is another one.
+- **A larger local model.** LM Studio and others can serve one (`redoubt model use NAME --port N`). That is the most useful next number, because most misses are about judgment and not about access.
+- **The program that asked the questions** is not in the repository. A real version needs a suite for `redoubt evals`.
+
+## If this goes on
+
+- Keep the page's lists, forms and sums in code. They are right each time.
+- Let the chat use the app's own checks as tools beside SQL, such as "what is late" and "what will it cost". Ask already has them, and they answer what the model got wrong most.
+- Write a record that replaces ADR 0089 and changes ADR 0148, with a rule for how an answer in the model's own words is marked.

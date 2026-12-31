@@ -47,6 +47,7 @@ class Kept:
 def keep(conn: Connection, member: UUID, app: str, talk: UUID, turn: Turn) -> None:
     """Add a turn that has ended. The first one begins the conversation."""
     came = {
+        "about": turn.about,
         "steps": [asdict(step) for step in turn.steps],
         "answer": turn.answer,
         "proposal": turn.proposal,
@@ -124,6 +125,7 @@ def _turn(asked: str, at: datetime, came: dict[str, Any]) -> Turn:
     return Turn(
         asked=asked,
         at=at,
+        about=came.get("about", ""),  # none in a chat from before this
         steps=[step(one) for one in came["steps"]],
         answer=came["answer"],
         proposal=None if proposal is None else UUID(proposal),
