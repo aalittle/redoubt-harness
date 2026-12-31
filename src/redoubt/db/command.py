@@ -11,6 +11,7 @@ import psycopg
 from psycopg.rows import TupleRow
 
 from redoubt.db.audit import AuditError, audit_database
+from redoubt.db.backup import backup_dir, save_backup
 from redoubt.db.bootstrap import APP_ROLE
 from redoubt.db.errors import LOST, LOST_WHILE_SAVING, describe, is_lost, is_traced
 from redoubt.db.packs import PackDb
@@ -50,6 +51,13 @@ def command_connection(
         if is_lost(error):
             raise DatabaseUnavailable(f"{lost}. Check before you try again.") from error
         raise
+
+
+def back_up_first(command: str, root: Path) -> None:
+    """Before `redoubt <command>` changes something that a person may want to take back."""
+    with command_connection(command, root, saves=False) as conn:
+        saved = save_backup(conn, backup_dir(root))
+    print(f"Saved a backup: {saved.resolve()}")
 
 
 def record_failure(root: Path, command: str, message: str) -> None:

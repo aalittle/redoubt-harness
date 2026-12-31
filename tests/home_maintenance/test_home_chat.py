@@ -55,7 +55,7 @@ def until(tab: Browser, done: Callable[[dict[str, Any]], bool]) -> dict[str, Any
 
 
 def test_the_model_writes_a_query_and_a_person_sees_it_with_its_rows(web: World) -> None:
-    sql = "SELECT item FROM ask.jobs WHERE place = 'Basement' GROUP BY item ORDER BY item"
+    sql = "SELECT item FROM home.jobs WHERE place = 'Basement' GROUP BY item ORDER BY item"
     tab, _ = browser(web, look(sql), answer("The furnace and the water heater."))
     turn = say(tab, "What is in the basement?")
     assert turn["answer"] == "The furnace and the water heater."
@@ -138,7 +138,7 @@ def test_the_model_picks_a_skill_and_gets_its_steps_as_data(web: World) -> None:
 
 def test_an_offer_to_look_is_taken_up_once(web: World) -> None:
     offer = answer("I can check the records. Would you like me to look?")
-    sql = "SELECT count(*) AS jobs FROM ask.jobs"
+    sql = "SELECT count(*) AS jobs FROM home.jobs"
     tab, model = browser(web, offer, look(sql), answer("There are 7."), offer, offer)
     turn = say(tab, "How many jobs are there?")
     assert turn["answer"] == "There are 7."
@@ -156,13 +156,13 @@ def test_an_offer_to_look_is_taken_up_once(web: World) -> None:
 @pytest.mark.parametrize(
     ("sql", "push"),
     [
-        ("SELECT nothing FROM ask.jobs", TRY_AGAIN),
-        ("SELECT item FROM ask.jobs WHERE item = 'furnace'", LOOK_WIDER),
-        ("SELECT avg(cost) FROM ask.work WHERE item = 'furnace'", LOOK_WIDER),
+        ("SELECT nothing FROM home.jobs", TRY_AGAIN),
+        ("SELECT item FROM home.jobs WHERE item = 'furnace'", LOOK_WIDER),
+        ("SELECT avg(cost) FROM home.work WHERE item = 'furnace'", LOOK_WIDER),
     ],
 )
 def test_a_look_that_failed_or_found_nothing_is_no_answer(web: World, sql: str, push: str) -> None:
-    good = look("SELECT item FROM ask.jobs WHERE item ILIKE '%furnace%'")
+    good = look("SELECT item FROM home.jobs WHERE item ILIKE '%furnace%'")
     tab, model = browser(web, look(sql), answer("There is none."), good, answer("There is one."))
     assert say(tab, "Is there a furnace?")["answer"] == "There is one."
     asked = [one.content for one in model.requests[2].messages if isinstance(one, UserMessage)]
@@ -170,8 +170,8 @@ def test_a_look_that_failed_or_found_nothing_is_no_answer(web: World, sql: str, 
 
 
 def test_an_answer_stands_when_the_look_after_it_fails(web: World) -> None:
-    none = look("SELECT item FROM ask.repairs WHERE priority = 'now'")
-    bad, worse = look("SELECT nope FROM ask.repairs"), look("SELECT no FROM ask.repairs")
+    none = look("SELECT item FROM home.repairs WHERE priority = 'now'")
+    bad, worse = look("SELECT nope FROM home.repairs"), look("SELECT no FROM home.repairs")
     tab, model = browser(web, none, answer("There are none."), bad, worse, answer("Yes."))
     turn = say(tab, "Which repairs are marked Immediate?")
     assert (turn["answer"], turn["problem"]) == ("There are none.", "")
@@ -190,8 +190,8 @@ def test_work_that_was_never_done_counts_as_due(web: World) -> None:
     folder = Path(home_maintenance.chat.__file__).parent / "skills"
     (first,) = [one for one in read_skills(folder) if one.name == "what-to-do-first"]
     due = "last_done is null or last_done + every_days < current_date"
-    assert due in first.steps and due in TABLES["ask.jobs"].lower()
-    tab, _ = browser(web, look(f"SELECT job FROM ask.jobs WHERE {due}"), answer("Look."))
+    assert due in first.steps and due in TABLES["home.jobs"].lower()
+    tab, _ = browser(web, look(f"SELECT job FROM home.jobs WHERE {due}"), answer("Look."))
     (step,) = say(tab, "What is late?")["steps"]
     assert ["Look at the cap"] in step["table"]["rows"]
 
@@ -205,7 +205,9 @@ def test_two_queries_in_one_call_are_named_as_the_mistake(web: World) -> None:
 
 def test_the_model_reads_why_its_query_failed(web: World) -> None:
     """The scanner blanks a text that names a tool, and did so with this one once."""
-    tab, model = browser(web, look("SELECT nope FROM ask.jobs"), look("SELECT 1 AS a"), answer("1"))
+    tab, model = browser(
+        web, look("SELECT nope FROM home.jobs"), look("SELECT 1 AS a"), answer("1")
+    )
     say(tab, "Count.")
     told = str(model.requests[1].messages[-1])
     assert "nope" in told and "Correct it, and try again" in told

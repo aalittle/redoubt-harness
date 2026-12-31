@@ -43,7 +43,7 @@ REDOUBT_INTERFACE = 8
 
 It is the same number as in `redoubt-harness>=0.8,<0.9` above. The package installer checks that one when you install, and Redoubt checks this one each time it starts.
 
-`loans/migrations/0001_init.sql` has a table, and a view of it. Questions only ever see what is in the schema `ask`. The role that reads it, `redoubt_ask`, can do nothing else:
+`loans/migrations/0001_init.sql` has a table, and a view of it. Questions only ever see what is in the app's read schema, `loans`. The role that reads it, `redoubt_read_loans`, can do nothing else:
 
 ```sql
 create table loan (
@@ -53,7 +53,7 @@ create table loan (
   lent_on date not null
 );
 
-create view ask.loans with (security_barrier = true) as
+create view loans.lent with (security_barrier = true) as
   select thing, person, lent_on from loan;
 ```
 
@@ -69,10 +69,12 @@ from redoubt.app import PackDb
 DB = PackDb(
     name="loans",
     migrations_dir=Path(__file__).parent / "migrations",
-    read_role="redoubt_ask",
-    read_schema="ask",
+    read_role="redoubt_read_loans",
+    read_schema="loans",
 )
 ```
+
+Call the role `redoubt_read_` and the app's name, so that no other app has it. Redoubt works out its password. The schema is what the app's queries say before each view, so keep it short. Two apps with the same role or schema can't be in one Redoubt.
 
 Now make the database. It is called `redoubt_app_loans`, and it is apart from any other:
 
@@ -101,12 +103,12 @@ A screen names its questions. The harness runs them as the read role and hands t
 ```python
 from redoubt.app import ReadLogin, ToolResult, load_settings, read_only
 
-ALL = "SELECT thing, person, lent_on FROM ask.loans ORDER BY lent_on, thing"
+ALL = "SELECT thing, person, lent_on FROM loans.lent ORDER BY lent_on, thing"
 
 
 def run(sql: str) -> ToolResult:
     """As the role that can only read the views."""
-    return read_only(ReadLogin(load_settings(), "redoubt_ask"), sql)
+    return read_only(ReadLogin(load_settings(), "redoubt_read_loans"), sql)
 ```
 
 `loans/screen.py`:
@@ -163,7 +165,7 @@ from redoubt.app.screens import PackSurface
 def build() -> PackSpec:
     return PackSpec(
         name="loans",
-        read_schema="ask",
+        read_schema="loans",
         surface=PackSurface(screens=[LoansScreen()]),
     )
 
@@ -171,8 +173,8 @@ def build() -> PackSpec:
 DB = PackDb(
     name="loans",
     migrations_dir=Path(__file__).parent / "migrations",
-    read_role="redoubt_ask",
-    read_schema="ask",
+    read_role="redoubt_read_loans",
+    read_schema="loans",
     build=build,
 )
 ```
@@ -265,7 +267,7 @@ from loans.lending import LEND, LendForm
 def build() -> PackSpec:
     return PackSpec(
         name="loans",
-        read_schema="ask",
+        read_schema="loans",
         proposal_kinds=[LEND],
         surface=PackSurface(screens=[LoansScreen()], forms=[LendForm()]),
     )
@@ -310,7 +312,7 @@ from redoubt.app import Limit, LookUp, Purpose
 
 def names() -> Mapping[str, str]:
     """Somebody in the records, for the example."""
-    table = run("SELECT min(person) FROM ask.loans").table
+    table = run("SELECT min(person) FROM loans.lent").table
     return {"person": (table.rows[0][0] if table else None) or ""}
 
 
@@ -356,7 +358,7 @@ class LoanReader:
         return {"person": "a name, or anyone"}
 
     def read(self, question: str, corrections: Mapping[str, str]) -> Reading:
-        table = run("SELECT DISTINCT person FROM ask.loans").table
+        table = run("SELECT DISTINCT person FROM loans.lent").table
         people = {(row[0] or "").lower(): row[0] or "" for row in table.rows} if table else {}
         people["anyone"] = "anyone"
         asked = question.strip().rstrip("?").strip()
@@ -406,7 +408,7 @@ from loans.purpose import PURPOSE
 def build() -> PackSpec:
     return PackSpec(
         name="loans",
-        read_schema="ask",
+        read_schema="loans",
         purpose=PURPOSE,
         proposal_kinds=[LEND],
         agents=[ANSWERS],
@@ -435,7 +437,7 @@ uv run python scripts/sample_app.py --app ../loans ask "What does Ben have?"
 The answer comes with how the question was read, and with the query:
 
 ```text
-SELECT thing, person, lent_on FROM ask.loans WHERE person = 'Ben' ORDER BY lent_on, thing
+SELECT thing, person, lent_on FROM loans.lent WHERE person = 'Ben' ORDER BY lent_on, thing
 ```
 
 It ends with the id of its trace. `trace` and that id show every step.
@@ -495,7 +497,7 @@ from loans.agent import LEND_TOOL, LENDER
 def build() -> PackSpec:
     return PackSpec(
         name="loans",
-        read_schema="ask",
+        read_schema="loans",
         purpose=PURPOSE,
         tools=[LEND_TOOL],
         proposal_kinds=[LEND],

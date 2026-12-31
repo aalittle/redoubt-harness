@@ -551,20 +551,38 @@ def test_an_app_can_not_read_as_a_role_that_is_not_its_own(
     home: DbSettings, pack_app: Pack, capsys: pytest.CaptureFixture[str], role: str
 ) -> None:
     assert main(["app", "add", str(pack_app(role=role)), "--yes"]) == 1
-    assert "each pack needs its own read role" in capsys.readouterr().err
+    assert "each app needs its own" in capsys.readouterr().err
     server = replace(home, database="postgres")
     assert ask(server, "select rolsuper from pg_roles where rolname = 'postgres'") == [(True,)]
 
 
-def test_an_update_that_reads_through_another_schema_is_refused_before_it_starts(
-    home: DbSettings, pack_app: Pack, capsys: pytest.CaptureFixture[str]
+def test_an_update_that_reads_through_another_schema_takes_a_new_database(
+    home: DbSettings,
+    pack_app: Pack,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     assert main(["app", "add", str(pack_app()), "--yes"]) == 0
-    moved = pack_app(version="2.0", schema="boats", sql=[FIRST])
+    assert main(["household", "create", "Ours", "--owner", "Ana"]) == 0
+    moved = pack_app(version="2.0", schema="boats", sql=[FIRST.replace("ask", "boats")])
     assert main(["app", "add", str(moved), "--yes"]) == 1
-    assert "another login or schema" in capsys.readouterr().err
+    said = capsys.readouterr().err
+    assert "another login or schema" in said and "REDOUBT_DATABASE set to a new name" in said
     audit_database(home, discover_packs())
-    assert main(["app", "remove", "boat", "--yes"]) == 0
+    # What it says to do, and what the runbook says.
+    with home.connect(APP_ROLE, autocommit=True) as conn:
+        saved = save_backup(conn, tmp_path)
+    beside = replace(home, database=f"{home.database}_new")
+    monkeypatch.setenv("REDOUBT_DATABASE", beside.database)
+    try:
+        assert main(["app", "add", str(moved), "--yes"]) == 0
+        assert main(["db", "restore", str(saved)]) == 0
+        assert ask(beside, "select name from household") == [("Ours",)]
+        audit_database(beside, discover_packs())
+    finally:
+        with home.connect(SUPERUSER, database="postgres", autocommit=True) as conn:
+            conn.execute(f"drop database if exists {beside.database} with (force)".encode())
 
 
 def test_removing_waits_until_every_app_is_written_down(
@@ -621,7 +639,7 @@ def test_nothing_can_be_saved_between_the_backup_and_the_removal(
                 tried.append(late)
         return made
 
-    monkeypatch.setattr("redoubt.app_command.save_backup", backup)
+    monkeypatch.setattr("redoubt.db.command.save_backup", backup)
     assert main(["app", "remove", "boat", "--yes"]) == 0
     assert len(tried) == 2
 

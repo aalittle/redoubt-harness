@@ -17,7 +17,7 @@ URGENT = (
     *("leak", "drip", "flood", "burst", "pour", "gush", "puddle", "wet", "sewage", "overflow"),
     *("collaps", "sag", "fell", "fall", "broke", "emergency", "urgent", "danger", "hurt", "help"),
 )
-LATEST = "SELECT item FROM ask.work ORDER BY done_on DESC, item LIMIT 1"
+LATEST = "SELECT item FROM home.work ORDER BY done_on DESC, item LIMIT 1"
 
 
 def purpose(run: Callable[[str], ToolResult]) -> Purpose:

@@ -19,7 +19,7 @@ JOBS = (
     " CASE WHEN late IS NULL THEN 'never done' WHEN late = 0 THEN 'due today'"
     " WHEN late = 1 THEN '1 day late' WHEN late > 0 THEN late || ' days late'"
     " WHEN late = -1 THEN 'due in 1 day' ELSE 'due in ' || -late || ' days' END AS when_due"
-    " FROM (SELECT *, DATE '{today}' - last_done - every_days AS late FROM ask.jobs) AS jobs{where}"
+    " FROM (SELECT *, DATE '{today}' - last_done - every_days AS late FROM home.jobs) jobs{where}"
 )
 MOST_LATE = " ORDER BY late DESC NULLS FIRST"
 # What can be asked, the words that ask for it, and the query. The first that fits is taken.
@@ -27,18 +27,18 @@ MOST_LATE = " ORDER BY late DESC NULLS FIRST"
 ABOUT: Mapping[str, tuple[Sequence[str], str]] = {
     "noticed": (
         ("noticed", "notice", "note", "wrong with"),
-        "SELECT item, noticed_on, said FROM ask.noticed{where} ORDER BY noticed_on DESC",
+        "SELECT item, noticed_on, said FROM home.noticed{where} ORDER BY noticed_on DESC",
     ),
     # Fixed ones are in the list too, and it says so. "Which were done?" is then answered as well.
     "repairs": (
         ("repair",),
         "SELECT item, repair, noticed_on, estimate, CASE WHEN NOT fixed THEN 'open'"
         " WHEN fixed_on IS NULL THEN 'fixed' ELSE 'fixed ' || fixed_on END AS status"
-        " FROM ask.repairs{where} ORDER BY fixed, id",
+        " FROM home.repairs{where} ORDER BY fixed, id",
     ),
     "work done": (
         ("last done", "history", "when did", "when was"),
-        "SELECT item, job, done_on, cost FROM ask.work{where} ORDER BY done_on DESC",
+        "SELECT item, job, done_on, cost FROM home.work{where} ORDER BY done_on DESC",
     ),
     "late work": (
         ("late", "overdue"),

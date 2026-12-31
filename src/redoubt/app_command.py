@@ -35,9 +35,9 @@ from redoubt.db.apps import (
     what_it_holds,
 )
 from redoubt.db.audit import AuditError, audit_database
-from redoubt.db.backup import BackupError, backup_dir, save_backup
+from redoubt.db.backup import BackupError
 from redoubt.db.bootstrap import OWNER_ROLE, BootstrapError, bootstrap, role_specs
-from redoubt.db.command import command_connection
+from redoubt.db.command import back_up_first
 from redoubt.db.migrate import MigrationError, run_migrations
 from redoubt.db.packs import PackDb, discover_packs
 from redoubt.db.settings import SUPERUSER, DbSettings, SettingsError, load_settings
@@ -194,7 +194,7 @@ def _set_up(settings: DbSettings, app: AppFile, check: Callable[[], object]) -> 
         raise AppError(why)
     before = _applied(settings, pack.name)
     try:
-        bootstrap(settings, packs)
+        bootstrap(settings, packs, lambda: back_up_first("app add", trace_dir()))
         run_migrations(settings, packs)
         audit_database(settings, packs)
     except BaseException as error:
@@ -324,15 +324,12 @@ def run_remove(args: argparse.Namespace) -> int:
     if not _agreed(args):
         return 0
 
-    def save() -> None:
-        with command_connection("app remove", trace_dir(), saves=False) as conn:
-            saved = save_backup(conn, backup_dir(trace_dir()))
-        print(f"Saved a backup: {saved.resolve()}")
-
     with _traced() as trace:
         trace.emit(Notice, text=f"removing the app {name}")
         if pack is not None:
-            for role in take_out(settings, pack, HARNESS_KINDS, save):
+            for role in take_out(
+                settings, pack, HARNESS_KINDS, lambda: back_up_first("app remove", trace_dir())
+            ):
                 print(f"The login {role} stays, because another database on this server uses it.")
         if folder is not None:
             shutil.rmtree(folder)
