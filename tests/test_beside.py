@@ -41,6 +41,10 @@ def test_an_answer_is_said_to_be_the_models_and_is_heard() -> None:
     assert '<p role="status" className="heard">\n        {told}' in CHAT
 
 
+def test_an_example_leaves_what_was_typed() -> None:
+    assert 'setText((now) => (now === typed ? "" : now));' in CHAT and 'setText("")' not in CHAT
+
+
 def test_a_reply_that_was_given_up_on_halfway_is_no_reply() -> None:
     """It passed for one, as the start of it had said that all was well."""
     script = f"""

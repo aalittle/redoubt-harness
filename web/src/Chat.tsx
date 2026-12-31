@@ -127,7 +127,8 @@ export function Chat({
     act(async () => {
       atEnd.current = true;
       await post(PATH, { text: typed }, false);
-      setText(""); // only once it was taken, so that a refusal loses nothing
+      // Only once it was taken, so that a refusal loses nothing. An example isn't what stands there.
+      setText((now) => (now === typed ? "" : now));
       await load();
     });
   const decide = (path: () => Promise<string>, action: "approve" | "reject") =>
