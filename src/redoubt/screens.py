@@ -103,8 +103,10 @@ def open_screen(
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
     *,
     caller: Caller,
+    letter: bool = False,
 ) -> dict[str, Any]:
-    """What the browser shows, with each question's reading, SQL, and why it has no answer."""
+    """What the browser shows, with each question's reading, SQL, and why it has no answer. `letter`
+    is for the page of sentences, which draws fewer blocks."""
     view: dict[str, Any] | None = None
     asked: Sequence[Question] = ()
     answers: dict[str, ToolResult | None] = {}
@@ -117,7 +119,7 @@ def open_screen(
                 errors[question.id] = error
         drawn = screen.draw(answers)
         every = _apart([*asked, *drawn.behind])
-        view = screen_json(drawn, every)
+        view = screen_json(drawn, every, letter=letter)
         asked = every
         run.problem = None
     return {

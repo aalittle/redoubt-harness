@@ -22,6 +22,7 @@ import { Needed, Theirs, type Waits } from "./Needs";
 import { AddingUp, Failure, Message, useStandIn } from "./messages";
 import { Models } from "./Models";
 import { Button, Pressable } from "./parts";
+import { Past } from "./Past";
 import { Ending, useAction } from "./shared";
 import { Review } from "./Review";
 import { Taught } from "./Taught";
@@ -399,7 +400,8 @@ function Part({ block, shown, around }: { block: Block; shown: ScreenShown; arou
       </div>
     );
   }
-  if (block.type !== "paragraph") return null;
+  if (block.type === "past") return <Past block={block} onGo={(to) => around.onGo(to, block.question)} />;
+  if (block.type !== "paragraph") return null; // the server refuses the others here
   const said = (
     <>
       {block.start && (
@@ -410,6 +412,10 @@ function Part({ block, shown, around }: { block: Block; shown: ScreenShown; arou
       {block.said.map((piece, index) =>
         typeof piece === "string" ? (
           piece
+        ) : piece.opens !== null ? (
+          <Pressable key={index} onPress={() => piece.opens && around.onGo(piece.opens, piece.question)}>
+            {piece.text}
+          </Pressable>
         ) : piece.pick !== null || piece.rows ? (
           <Pressable
             key={index}

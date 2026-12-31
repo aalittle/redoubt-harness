@@ -16,7 +16,7 @@ from redoubt.about import About, about_page, about_row
 from redoubt.agents import Undo
 from redoubt.api.bodies import AboutBody, Body, ChatBody, DeleteChatBody, OneChatBody
 from redoubt.api.replies import proposal_json
-from redoubt.api.routes.screens import screen_for
+from redoubt.api.routes.screens import is_letter, screen_for
 from redoubt.api.server import Here, Server
 from redoubt.approvals import Connection, list_pending, saved_changes
 from redoubt.chat import Other, Turn, answer, read_skills, step_json
@@ -267,7 +267,8 @@ def delete(here: Here, body: DeleteChatBody, request: Request) -> dict[str, Any]
 def _about(here: Server, body: AboutBody, request: Request) -> About:
     """The browser names a page and a row. What stands there is what this member may see now."""
     screen, pack, caller = screen_for(here, body.screen, body.pick, request)
-    shown = open_screen(screen, pack, here.services.trace_root, caller=caller)
+    letter = is_letter(here, body.screen, body.pick)
+    shown = open_screen(screen, pack, here.services.trace_root, caller=caller, letter=letter)
     if shown["view"] is None:
         raise HTTPException(409, "that page can't be read right now, so I didn't ask about it")
     if body.row is None:

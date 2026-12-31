@@ -13,6 +13,7 @@ from uuid import uuid4
 import pytest
 from fakes import FakeProvider, answer
 from garden.pack import build_pack
+from garden.screens import GardenLetter
 from garden.surface import save_rows
 from test_web_server import IMPORT, add_crop
 from test_web_server import owner as owner
@@ -21,6 +22,7 @@ from web_world import Browser, World, promises, questions
 
 from redoubt.api.app import create_app
 from redoubt.providers.base import ChatRequest, ChatResponse, ModelProvider, ProviderError
+from redoubt.surface import Answers, Figure, ScreenView
 
 
 class Slow(FakeProvider):
@@ -395,3 +397,14 @@ def test_an_answer_is_worked_out_again_and_is_no_new_question(world: World, owne
     owner.become(world.add_viewer())
     assert owner.post(f"/api/runs/{first['run_id']}/answer").status_code == 404
     assert owner.http.get("/api/runs").json()["runs"] == []
+
+
+def test_the_first_page_says_that_it_failed_when_a_block_has_no_place_on_it(
+    owner: Browser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def draw(self: GardenLetter, answers: Answers) -> ScreenView:
+        return ScreenView("Tuesday", "", [Figure("Water", "3 L", "water")])
+
+    monkeypatch.setattr(GardenLetter, "draw", draw)
+    shown = owner.http.get("/api/screens/garden_letter").json()
+    assert shown["view"] is None and "SurfaceError" in shown["error"]

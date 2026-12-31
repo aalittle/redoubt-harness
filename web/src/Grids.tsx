@@ -585,7 +585,7 @@ function Several({
       <Field name={together.fields.length > 1 ? "To" : one.label}>
         {one.options.length > 0 ? (
           <List
-            name={one.label}
+            name={together.fields.length > 1 ? `To: ${one.label}` : one.label}
             value={value}
             options={[...(one.options.includes("") ? [] : [{ value: "", label: "Choose one" }]), ...one.options.map((option) => ({ value: option, label: option || "None" }))]}
             onChoose={setValue}

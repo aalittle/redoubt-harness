@@ -848,9 +848,9 @@ button.part .what { text-decoration: underline; text-decoration-color: var(--qui
 .past .step .above { margin-bottom: 2px; background: none; }
 .past .step .so-far { border-style: dashed; background: var(--band); }
 .past .over { margin-bottom: 4px; font: 600 13px/18px var(--plain); font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
-.past .when { color: var(--quiet); font-size: 13px; line-height: 24px; text-align: center; }
+.past .when { color: var(--quiet); font: 13px/24px var(--plain); text-align: center; }
 .past .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 24px; }
-.past .foot > .quiet { font-size: 13px; line-height: 18px; }
+.past .foot > .quiet { font: 13px/18px var(--plain); }
 .past .numbers[open] { flex: 1 0 100%; }
 @media (max-width: 700px) {
   .past .step { padding: 0 4px; }
