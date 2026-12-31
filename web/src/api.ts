@@ -218,7 +218,7 @@ export type GridGroup = { label: string; about: string; note: string; note_later
 /** Rows that a person puts in groups and in order, and edits in place. */
 export type Grid = {
   label: string;
-  columns: { name: string; label: string; about: string; means: string; amount: boolean }[];
+  columns: { name: string; label: string; about: string; means: string; amount: boolean; on_card: boolean }[];
   rows: GridRow[];
   groups: GridGroup[];
   none: string;

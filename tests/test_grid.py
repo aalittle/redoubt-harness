@@ -28,6 +28,7 @@ NODE = Path(nodejs_wheel.__file__).parent / "bin" / "node"
 GRIDS = (WEB / "Grids.tsx").read_text()
 PARTS = ("Rows", "Cell")
 SEVERAL = ("Rows", "Several")
+CARD = ("Card", "Opened")
 
 # A waits for a group. B, C and D are in Now, and E is in Next.
 ROWS = [
@@ -149,6 +150,22 @@ def test_only_rows_that_are_shown_are_changed_together() -> None:
     assert "await inLine(() => ask(together.form, { rows: ids.join" in bar
     assert bar.index("await inLine(") < bar.index("onDone(ids);")
     assert "onDone={(ids) => tick(ids, false)}" in rows
+
+
+def test_a_grid_with_few_columns_and_no_order_stays_a_table_longer() -> None:
+    # Ticks and a last button take room too, so they count.
+    assert "const small = (grid: Grid) => !grid.places && across(grid) <= FEW.columns;" in GRIDS
+    assert "element.clientWidth < least" in GRIDS and "small(grid) ? FEW.px : NARROW" in GRIDS
+    assert GRIDS.count("{leads(grid) && (") == 2 and GRIDS.count("{trails(grid) && ") == 2
+
+
+def test_a_column_says_whether_its_cell_is_on_a_card() -> None:
+    columns = [GridColumn("name", "Pot"), GridColumn("shelf", "Shelf", on_card=True)]
+    assert [one["on_card"] for one in grid(columns=columns)["columns"]] == [False, True]
+    card, opened = (GRIDS[GRIDS.index(f"function {n}(") :].split("\n}\n")[0] for n in CARD)
+    # On the card or in the opened row, and never in both.
+    assert "column.on_card || row.more.length === 0" in card
+    assert "filter((column) => !column.on_card)" in opened
 
 
 def test_text_that_is_required_is_not_sent_empty_for_several_rows() -> None:

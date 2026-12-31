@@ -915,6 +915,8 @@ html:has(.saves > .note) .grid-several { bottom: calc(var(--under) + 88px); }
 }
 .grid-choose { width: 236px; }
 .grid-cell { width: 164px; }
+.few .grid-cell { width: 20%; }
+.fewer .grid-cell { width: 176px; } /* room for "September 17, 2025" */
 th.grid-amount { width: 124px; }
 .grid-rows > table .grid-amount, .grid-amount input { text-align: right; }
 .grid-rows > table .grid-end { width: 92px; padding-right: 0; text-align: right; }

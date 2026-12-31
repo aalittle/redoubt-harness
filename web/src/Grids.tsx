@@ -15,8 +15,16 @@ import { AsksAbout } from "./subject";
 
 const PAUSE = 700; // ms after the last arrow key, so that five of them are one change
 const NARROW = 860; // px. Under this, each row is a card
+const FEW = { columns: 5, px: 680 }; // so many columns, and no order to change, fit in less. Ticks and a last button count too
 const ALL = "Tick all rows that are shown";
 const EDGE = 80; // px from the top or the bottom of the window, where a row that is dragged scrolls it
+
+/** The columns beside the app's own: one for the order and the ticks, and one for the last button. */
+const leads = (grid: Grid) => grid.places !== "" || grid.together !== null;
+const trails = (grid: Grid) => grid.ends !== "";
+const across = (grid: Grid) => grid.columns.length + Number(leads(grid)) + Number(trails(grid));
+/** Whether it has little enough in a row to stay a table in less room. */
+const small = (grid: Grid) => !grid.places && across(grid) <= FEW.columns;
 
 /** What is wrong, in words for a person. */
 const why = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -205,15 +213,16 @@ function Rows({ grid, owner, known }: { grid: Grid; owner: boolean; known: RefOb
   const box = useRef<HTMLDivElement>(null);
   const want = useRef(""); // the spot that gets the keyboard once it is drawn
 
+  const least = small(grid) ? FEW.px : NARROW;
   useLayoutEffect(() => {
     const element = box.current;
     if (!element) return;
-    const measure = () => setNarrow(element.clientWidth < NARROW);
+    const measure = () => setNarrow(element.clientWidth < least);
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(element);
     return () => watch.disconnect();
-  }, []);
+  }, [least]);
   useLayoutEffect(() => {
     if (known.current) {
       const added = grid.rows.find(({ id }) => !known.current?.has(id));
@@ -392,13 +401,13 @@ function Rows({ grid, owner, known }: { grid: Grid; owner: boolean; known: RefOb
             </section>
           ))
         ) : (
-          <table>
+          <table className={!small(grid) ? undefined : across(grid) === FEW.columns ? "few" : "fewer"}>
             <Heads grid={grid} owner={owner} all={whole} onAll={tickAll} />
             {parts.map(({ group, rows }) => (
               <tbody key={group?.label ?? ""}>
                 {group && (
                   <tr data-group={group.label} className={drag.over?.group === group.label && rows.length === 0 ? "over" : ""}>
-                    <th colSpan={grid.columns.length + 2} scope="rowgroup" className={group.waits ? "grid-group waits" : "grid-group"}>
+                    <th colSpan={across(grid)} scope="rowgroup" className={group.waits ? "grid-group waits" : "grid-group"}>
                       <Group group={group} rows={rows} finding={finding} later={later} />
                     </th>
                   </tr>
@@ -517,17 +526,19 @@ function Heads({ grid, owner, all, onAll }: { grid: Grid; owner: boolean; all: b
   return (
     <thead>
       <tr>
-        <th scope="col" className="grid-grip">
-          {owner && grid.together && <label className="grid-tick"><Box name={ALL} on={all} onTick={onAll} /></label>}
-          {grid.places && <span className="heard">Order</span>}
-        </th>
+        {leads(grid) && (
+          <th scope="col" className="grid-grip">
+            {owner && grid.together && <label className="grid-tick"><Box name={ALL} on={all} onTick={onAll} /></label>}
+            {grid.places && <span className="heard">Order</span>}
+          </th>
+        )}
         {grid.columns.map((column, at) => (
           <th key={column.name} scope="col" className={at === 0 ? "" : column.name === "group" ? "grid-choose" : column.amount ? "grid-amount" : "grid-cell"}>
             {column.label}
             {column.about && <small>{column.about}</small>}
           </th>
         ))}
-        <th scope="col" className="grid-end">{owner && <span className="heard">{grid.ends_label}</span>}</th>
+        {trails(grid) && <th scope="col" className="grid-end">{owner && <span className="heard">{grid.ends_label}</span>}</th>}
       </tr>
     </thead>
   );
@@ -579,10 +590,12 @@ function Line({ last, ...about }: About & { last: boolean }) {
   return (
     <>
       <tr data-row={row.id} className={marks.join(" ")}>
-        <td className="grid-grip">
-          <TickRow {...about} />
-          {owner && grid.places && <Grip {...about} />}
-        </td>
+        {leads(grid) && (
+          <td className="grid-grip">
+            <TickRow {...about} />
+            {owner && grid.places && <Grip {...about} />}
+          </td>
+        )}
         {grid.columns.map((column, at) =>
           at === 0 ? (
             <th key={column.name} scope="row">
@@ -594,13 +607,15 @@ function Line({ last, ...about }: About & { last: boolean }) {
             </td>
           ),
         )}
-        <td className="grid-end">
-          <End {...about} />
-        </td>
+        {trails(grid) && (
+          <td className="grid-end">
+            <End {...about} />
+          </td>
+        )}
       </tr>
       {open && (
         <tr data-row={row.id} data-panel>
-          <td colSpan={grid.columns.length + 2} className="grid-opened">
+          <td colSpan={across(grid)} className="grid-opened">
             <Opened {...about} />
           </td>
         </tr>
@@ -622,12 +637,11 @@ function Card(about: About) {
       {row.line && <p className="quiet">{row.line}</p>}
       <div className="grid-press">
         {group && <Value {...about} name="group" label={`${group.label}, ${row.name}`} />}
-        {row.more.length === 0 &&
-          grid.columns.slice(1).map((column) => (
-            <Labeled key={column.name} label={column.label}>
-              <Value {...about} name={column.name} label={`${column.label}, ${row.name}`} />
-            </Labeled>
-          ))}
+        {grid.columns.slice(1).filter((column) => column !== group && (column.on_card || row.more.length === 0)).map((column) => (
+          <Labeled key={column.name} label={column.label}>
+            <Value {...about} name={column.name} label={`${column.label}, ${row.name}`} />
+          </Labeled>
+        ))}
         <End {...about} />
       </div>
       {open && (
@@ -842,7 +856,7 @@ function Opened({ narrow = false, ...about }: About & { narrow?: boolean }) {
         {narrow && (
           <div className="grid-side">
             {fields(
-              grid.columns.flatMap(({ name, label }) =>
+              grid.columns.filter((column) => !column.on_card).flatMap(({ name, label }) =>
                 row.cells.filter((cell) => cell.name === name).map((cell) => ({ ...cell, label })),
               ),
             )}
