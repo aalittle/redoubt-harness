@@ -14,6 +14,7 @@ To build something, start with [Build an app](build-an-app.md). To understand th
 | [design/](design/README.md) | How the page looks: colors, parts and what they do |
 | [spikes/split-special-tokens.md](spikes/split-special-tokens.md) | Why `split_special_tokens=True` does not replace escaping |
 | [spikes/postgres-without-docker.md](spikes/postgres-without-docker.md) | Postgres without Docker: four builds measured, which security tests pass, and what is lost |
+| [spikes/open-chat.md](spikes/open-chat.md) | A chat where the local model leads and writes its own SQL: 50 questions, next to Ask |
 | [spikes/mac-app.md](spikes/mac-app.md) | Redoubt inside a Mac app: the database, the model and generated Python in a signed app |
 
 ## Architecture decision records

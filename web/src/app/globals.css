@@ -480,6 +480,22 @@ input:is([type="checkbox"], [type="radio"]) { flex: none; width: 18px; height: 1
 .list.link > button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--act); text-decoration: underline; }
 .taken { padding: 16px 24px 24px; border-radius: 4px; background: var(--tick); }
 
+/* The open chat: a prototype */
+.chat { display: grid; gap: 32px; max-width: 860px; padding: 24px var(--sides) 0; }
+.chat-start { display: grid; gap: 16px; }
+.turns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; padding: 0; list-style: none; }
+.turns:empty { display: none; }
+.turns > li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.chat .said { justify-self: end; max-width: 80%; padding: 8px 16px; border-radius: 8px; background: var(--tick); font-size: 18px; overflow-wrap: anywhere; }
+.chat .replied { font: 18px/26px var(--words); white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat .did { padding: 0 0 0 12px; border-left: 3px solid var(--line); overflow-wrap: anywhere; }
+.chat .did > summary { min-height: 32px; align-content: center; cursor: pointer; }
+.chat .did > pre { margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat .did :is(th, td) { overflow-wrap: break-word; } /* on a phone the table scrolls, and no word is cut */
+.chat .card { margin: 0; }
+.composer { position: sticky; bottom: var(--under); padding: 12px 0 16px; background: var(--ground); border-top: 1px solid var(--line); }
+.composer :is(.row, .note) { margin: 0; }
+
 /* Under Settings: what there is, and beside it what adds one more */
 .setting { display: grid; gap: 40px; max-width: 1224px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 48px) 48px; }
 .setting > * { min-width: 0; }

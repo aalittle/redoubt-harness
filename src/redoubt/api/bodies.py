@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from redoubt.approvals import How
+from redoubt.chat import LONGEST
 from redoubt.memory import MAX_TEXT
 from redoubt.surface import QueueChoice, SignedChoices
 from redoubt.tools import Role
@@ -43,6 +44,10 @@ class RoleBody(Body):
 class ModelBody(Body):
     was: str = Field(max_length=40)  # as the page showed it
     to: str = Field(max_length=40)
+
+
+class ChatBody(Body):
+    text: Text = Field(min_length=1, max_length=LONGEST, pattern=r"\S")
 
 
 class Decision(Body):

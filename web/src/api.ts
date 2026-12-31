@@ -119,6 +119,7 @@ export type Pack = {
   model_fix: string;
   /** Why there is nothing to import or ask about, or null when an app offers screens. */
   no_app: string | null;
+  chat: boolean; // whether the app adds anything to an open chat
 };
 /** What waits for a person, all of it. `count` is null when a part can't be told. */
 /** `last`: who settled the last of it, once the count is 0. */

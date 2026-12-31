@@ -211,6 +211,9 @@ class RunResult:
         default_factory=lambda: []
     )  # for the person: the router's, and the scanner's
     rules_only: bool = False  # no model may be used, so the caller may answer from rules
+    # The question and all that came of it, as the model saw it, for the next turn of a
+    # conversation. Empty unless the run answered or proposed something.
+    turn: list[Message] = field(default_factory=lambda: [])
 
 
 class _Stop(Exception):
@@ -317,8 +320,10 @@ class _Run:
         store: StoreProposal | None,
         end: EndRun | None,
         stopped: Callable[[], bool],
+        earlier: Sequence[Message],
     ) -> None:
         self.stopped = stopped
+        self.earlier = earlier
         self.agent = agent
         self.memory = memory
         self.store = store
@@ -338,7 +343,9 @@ class _Run:
         self.too_long = False  # whether the last malformed reply ran to its limit
         self.tool_failures: Counter[str] = Counter()  # steps that a tool failed in
         self.failed_in_step: set[str] = set()
-        self.seen_call_ids: set[str] = set()
+        self.seen_call_ids: set[str] = {
+            message.tool_call_id for message in earlier if isinstance(message, ToolMessage)
+        }
         # With a private tool or memory around, a near-miss name or a cut-off reply may hold
         # private text.
         self.has_sensitive = bool(memory) or any(tool.sensitive for tool in tools.values())
@@ -771,8 +778,18 @@ class _Run:
     def loop(self, user_input: str, data: dict[str, Any] | None) -> None:
         messages: list[Message] = [
             SystemMessage(content=self.agent.instructions),  # the pack's words, not data
+            *self.earlier,  # turns of this conversation that ended well, checked when they ran
             self.question(user_input),
         ]
+        begins = 1 + len(self.earlier)
+        try:
+            self.steps(messages, data)
+        except _Stop as stop:
+            if stop.reason in ("answered", "awaiting_approval"):
+                self.result.turn = messages[begins:]
+            raise
+
+    def steps(self, messages: list[Message], data: dict[str, Any] | None) -> None:
         if self.memory:
             messages.extend(self.memory_turn())
         if data is not None:
@@ -808,6 +825,7 @@ class _Run:
                     messages += [self.history(reply), self.ask_for_a_tool()]
                     continue
                 self.result.answer = answer
+                messages.append(self.history(reply))
                 raise _Stop("answered")
 
             if len(reply.tool_calls) > self.limits.max_tool_calls_per_step:
@@ -877,6 +895,7 @@ def run_agent(
     store: StoreProposal | None = None,
     end: EndRun | None = None,
     stopped: Callable[[], bool] = lambda: False,
+    earlier: Sequence[Message] = (),
 ) -> RunResult:
     """Run one agent on one question.
 
@@ -887,6 +906,7 @@ def run_agent(
     With `router`, it picks the model for each call and `provider` is not used.
     `stopped` says whether a person wants it to stop. It is asked between model calls and between
     tool calls, because a call that has started can't be interrupted.
+    `earlier` is the `turn` of each run before this one in a conversation, one after the other.
 
     Nothing the model, a tool, or the authorizer does escapes as an exception, and a run_end is
     always attempted. Only a wrong setup (see _check_boundary) or an interrupt such as Ctrl-C is
@@ -907,6 +927,7 @@ def run_agent(
         store,
         end,
         stopped,
+        earlier,
     )
     result = run.result
     try:

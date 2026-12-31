@@ -6,7 +6,7 @@ See docs/adr/0005-agents-over-domain-packs.md.
 """
 
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, get_args
@@ -17,7 +17,7 @@ from redoubt.providers.base import Route
 from redoubt.purpose import Purpose, check
 from redoubt.reading import Reader
 from redoubt.surface import PackSurface
-from redoubt.tools import Tool
+from redoubt.tools import Tool, ToolResult
 
 AnyTool = Tool[Any]
 
@@ -66,6 +66,18 @@ class AgentSpec:
 
 
 @dataclass(frozen=True)
+class ChatPart:
+    """What a pack adds to the open chat, where the model leads: docs/spikes/open-chat.md."""
+
+    run: Callable[[str], ToolResult]  # one query, as the pack's read role: `read_only`
+    tables: Mapping[str, str]  # each view a query can read, and what the model must know about it
+    # The proposal kinds that the chat may propose, and when to. Not one that is left out.
+    changes: Mapping[str, str] = field(default_factory=dict[str, str])
+    skills: Path | None = None  # a folder with one folder for each skill, with a SKILL.md in it
+    examples: Sequence[str] = ()
+
+
+@dataclass(frozen=True)
 class PackSpec:
     name: str
     read_schema: str  # the only schema this pack's generated SQL can see
@@ -77,6 +89,7 @@ class PackSpec:
     agents: Sequence[AgentSpec] = ()
     supports_synthetic: bool = False  # may its agents use the API route at all?
     purpose: Purpose | None = None  # what it answers and what it won't. None: it doesn't say
+    chat: ChatPart | None = None  # what it adds to the open chat. None: nothing
 
 
 class Registry:

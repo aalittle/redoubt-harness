@@ -25,8 +25,9 @@ import { Button, Pressable } from "./parts";
 import { Ending, useAction } from "./shared";
 import { Review } from "./Review";
 import { Taught } from "./Taught";
+import { Chat } from "./Chat";
 import { Ask, type Target, type Wanted } from "./Ask";
-import { FILES, LIMITS, looksAt, MODEL, REVIEW, spots, STEPS, TAUGHT, viewOf } from "./views";
+import { CHAT, FILES, LIMITS, looksAt, MODEL, REVIEW, spots, STEPS, TAUGHT, viewOf } from "./views";
 
 type Around = {
   pack: Pack;
@@ -258,7 +259,7 @@ export function Letter({
           // Ask reads the address itself, so that what is typed in it outlives the next answer.
           key={open === STEPS ? STEPS : `${open} ${pick ?? ""} ${turns}`}
           title={viewOf(pack, open, pick, owner).title}
-          wide={open === STEPS}
+          wide={open === STEPS || open === CHAT}
         >
           {looking !== null ? (
             <Looking
@@ -298,6 +299,8 @@ export function Letter({
               onOpen={onAsk}
               onLook={onLook}
             />
+          ) : open === CHAT && pack.chat ? (
+            <Chat owner={owner} onSteps={(id) => onSteps({ id })} onChanged={onChanged} />
           ) : open === FILES ? (
             files
           ) : open === TAUGHT ? (

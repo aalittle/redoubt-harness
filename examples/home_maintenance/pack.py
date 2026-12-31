@@ -7,6 +7,7 @@ from pathlib import Path
 from home_maintenance.adviser import adviser_tools, house_adviser, house_explainer
 from home_maintenance.agent import PACK, home_agent, tools_for
 from home_maintenance.asking import HouseReader
+from home_maintenance.chat import chat
 from home_maintenance.deciding import KINDS as DECIDED
 from home_maintenance.house import READ_ROLE, as_read_role
 from home_maintenance.log import KINDS as ADDED
@@ -53,6 +54,7 @@ def build_pack(
         proposal_kinds=(REMIND, *ADDED.values(), *DECIDED.values()),
         surface=build_surface(run, today, reader),
         purpose=purpose(run),
+        chat=chat(run),
     )
 
 

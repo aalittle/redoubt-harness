@@ -78,6 +78,14 @@ A pack registers itself at startup with one call (`registry.add_pack(PACK)`). Th
 
 **Choosing an agent.** `redoubt ask --agent house_agent "..."`; without `--agent`, the first pack's first agent answers. No router agent in v1. Each run is exactly one agent.
 
+**The open chat, a prototype.** `src/redoubt/chat.py` lets the model lead ([the spike](spikes/open-chat.md)). It is the same loop, with other tools:
+
+- `run_query` takes one SELECT that the model wrote. It runs as the app's read role, through `query_isolation.py` (section 6).
+- `read_skill` gives the steps of one task, from a `SKILL.md` in the app's folder. They reach the model as data, not as system text.
+- `propose_<kind>` is made from each kind of change that the app names. It proposes, and a person approves on the same page. A viewer has none.
+
+An app takes part with `PackSpec.chat`, a `ChatPart`: the function that runs a query, what each view holds in words, the changes, the skills and some examples. The model is told of the last six turns through `run_agent(earlier=...)`, which puts them between the system text and the question. A conversation is in the server's memory, for one member, until the server stops or they start a new one. Each turn is a run with a trace of its own. The page shows every query and its rows above the answer, which is marked as the model's own words.
+
 **Naming in this doc.** An app's read schema is `ask` and its read role is `redoubt_ask`. The role can see only that schema.
 
 **Routing.** The harness provides the mechanism (try rules, then local, then API if allowed, recording reasons). Each agent's `RoutingPolicy` supplies the policy. The table in section 4 shows such a policy.

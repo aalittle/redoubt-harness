@@ -5,6 +5,7 @@ export const REVIEW = "review";
 export const FILES = "files";
 export const STEPS = "steps";
 const NOTES = "notes"; // in addresses from before rules and notes had one page
+export const CHAT = "chat";
 export const LIMITS = "limits";
 export const TAUGHT = "taught";
 export const MODEL = "model";
@@ -41,6 +42,7 @@ export const spots = (pack: Pack, owner: boolean): Spot[] => {
     // A pack that names no places: each of its screens is one.
     ...(pack.tabs.length > 0 ? [] : pack.screens.map(({ name, title }) => spot(name, title, true, [view(name, title)]))),
     spot("ask", "Ask", false, app ? [view(STEPS, "Ask")] : []),
+    spot("chat", "Chat", false, pack.chat ? [view(CHAT, "Chat")] : []),
     spot("files", pack.importer?.title ?? "", false, owner && pack.importer ? [view(FILES, pack.importer.title)] : []),
     spot("settings", "Settings", false, [
       ...pack.setup.map(({ name, title, within }) => view(name, title, [], within)),
