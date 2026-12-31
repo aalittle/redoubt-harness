@@ -887,6 +887,9 @@ def test_removing_something_that_is_not_there(
         assert "there is no app called" in capsys.readouterr().err
 
 
+HAS_BOATS, HAS_NONE = (f"{n}1111111-1111-1111-1111-111111111111" for n in (2, 3))
+
+
 def test_notes_can_be_read_and_erased_with_no_app(
     home: DbSettings, pack_app: Pack, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -905,11 +908,29 @@ def test_notes_can_be_read_and_erased_with_no_app(
         " select %s, id, 'boat' from membership returning 1",
         note,
     )
+    # Two chats of another app. One looked in this one (ADR 0167), so it holds some of its records.
+    for id, app in ((HAS_BOATS, "boat"), (HAS_NONE, "")):
+        ask(
+            home,
+            "insert into chat (id, membership_id, app)"
+            " select %s, id, 'garden' from membership returning 1",
+            id,
+        )
+        ask(
+            home,
+            "insert into chat_turn (chat_id, membership_id, at, asked, came)"
+            " select id, membership_id, now(), 'How many?',"
+            "  jsonb_build_object('steps', jsonb_build_array(jsonb_build_object('app', %s::text)))"
+            " from chat where id = %s returning 1",
+            app,
+            id,
+        )
     capsys.readouterr()
     assert main(["app", "remove", "boat", "--yes"]) == 0
-    assert ask(home, "select id from chat") == []  # what was said about its data holds some of it
+    # What was said about its data holds some of it.
+    assert ask(home, "select id::text from chat") == [(HAS_NONE,)]
     said = capsys.readouterr().out
-    assert "Members' notes stay (1)" in said and "deleted for good (1)" in said
+    assert "Members' notes stay (1)" in said and "deleted for good (2)" in said
     assert main(["memory", "list"]) == 0
     assert "likes oars" in capsys.readouterr().out
     assert main(["memory", "delete", note]) == 0

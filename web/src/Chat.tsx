@@ -91,7 +91,7 @@ export function Chat({
   const [shown, setShown] = useState<Shown | null>(null);
   const [stopping, setStopping] = useState(false);
   const [listing, setListing] = useState(false); // the earlier chats stand here instead
-  const [ticked, setTicked] = useState<string[] | null>(null); // the other apps, once one was ticked or not
+  const [ticks, setTicks] = useState<{ chat: string; apps: string[] } | null>(null); // the other apps, once one was ticked or not
   const [told, setTold] = useState(""); // for a screen reader
   const { busy, note, act, clear } = useAction();
   const field = useRef<HTMLTextAreaElement>(null);
@@ -107,6 +107,7 @@ export function Chat({
   const last = turns.at(-1);
   const working = last?.working ?? false;
   const others = shown?.others ?? [];
+  const ticked = ticks !== null && ticks.chat === shown?.id ? ticks.apps : null; // not for another chat
   // Nobody has chosen yet: those that this chat has looked in, so that it goes on as it was.
   const looked = new Set(turns.flatMap(({ steps }) => steps.map(({ app }) => app)));
   const also = others.filter(({ name, called }) => (ticked ? ticked.includes(name) : looked.has(called))).map(({ name }) => name);
@@ -183,7 +184,6 @@ export function Chat({
     act(async () => {
       await post(`${PATH}/${what}`, body, false);
       asked.current = null;
-      setTicked(null);
       atEnd.current = true;
       await load();
       setListing(false);
@@ -413,7 +413,7 @@ export function Chat({
                     key={name}
                     label={called}
                     on={also.includes(name)}
-                    onTick={(on) => setTicked(on ? [...also, name] : also.filter((one) => one !== name))}
+                    onTick={(on) => shown && setTicks({ chat: shown.id, apps: on ? [...also, name] : also.filter((one) => one !== name) })}
                   />
                 ))}
               </fieldset>

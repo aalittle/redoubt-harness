@@ -31,7 +31,7 @@ from redoubt.chats import Talk
 from redoubt.cli import main
 from redoubt.db.bootstrap import APP_ROLE
 from redoubt.db.packs import ENTRY_POINT_GROUP, PackDb
-from redoubt.db.settings import DbSettings
+from redoubt.db.settings import SUPERUSER, DbSettings
 from redoubt.messages import AssistantMessage
 
 IN_HOUSE, IN_GARDEN = "/api/apps/home_maintenance", "/api/apps/garden"
@@ -332,6 +332,41 @@ def test_no_query_sees_two_apps(
     turn = chat_in_house(owner, "Both?", "garden")
     [step] = [step for step in turn["steps"] if step["kind"] == "query"]
     assert step["table"] is None and "permission" in step["error"]
+
+
+@pytest.mark.parametrize(
+    "text", ["SELECT nothing FROM ask.beds", "SELECT name FROM ask.beds WHERE name = 'nowhere'"]
+)
+def test_a_model_that_stopped_too_early_is_sent_back_to_the_same_app(
+    owner: Browser, scripted: Callable[..., FakeProvider], text: str
+) -> None:
+    model = scripted(sql("run_query_garden", text), answer("None."), answer("I can't tell."))
+    chat_in_house(owner, "Which bed is nowhere?", "garden")
+    said = str(model.requests[2].messages[-1])
+    assert "run_query_garden" in said and "run_query " not in said
+
+
+def test_an_offer_to_look_is_taken_up_in_either_app(
+    owner: Browser, scripted: Callable[..., FakeProvider]
+) -> None:
+    model = scripted(answer("Would you like me to look?"), answer("I can't tell."))
+    chat_in_house(owner, "Which beds are there?", "garden")
+    said = str(model.requests[1].messages[-1])
+    assert "run_query or run_query_garden" in said
+
+
+def test_what_is_kept_names_the_other_app(
+    owner: Browser, scripted: Callable[..., FakeProvider], built_settings: DbSettings
+) -> None:
+    """`redoubt app remove` finds the chats that hold an app's records by this."""
+    scripted(sql("run_query_garden", "SELECT count(*) FROM ask.beds"), answer("None."))
+    chat_in_house(owner, "How many beds?", "garden")
+    with built_settings.connect(SUPERUSER, autocommit=True) as conn:
+        steps = conn.execute(
+            "select t.came->'steps' from chat_turn t join chat c on c.id = t.chat_id"
+            " where c.app = 'home_maintenance'"
+        ).fetchall()
+    assert [step["app"] for (one,) in steps for step in one] == ["garden"]
 
 
 def test_a_chat_can_not_look_in_an_app_that_is_not_here(owner: Browser) -> None:

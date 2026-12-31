@@ -107,7 +107,10 @@ def read_skills(folder: Path | None) -> list[Skill]:
 class Step:
     """One thing the model did, for the person to see."""
 
-    app: str = field(default="", kw_only=True)  # what the other app is called, if it looked there
+    # The other app, if it looked there: its name in the database, for when that app is removed, and
+    # what it is called.
+    app: str = field(default="", kw_only=True)
+    called: str = field(default="", kw_only=True)
     kind: str  # "query", "skill", "change", or "again" when code told it to go on
     label: str  # for a query, what the model says that it is for. For "again", why
     sql: str = ""
@@ -161,7 +164,9 @@ def _query(
         try:
             found = part.run(args.sql)
         except ToolError as error:
-            tell(Step("query", args.looking_for, args.sql, error=str(error), app=called))
+            tell(
+                Step("query", args.looking_for, args.sql, error=str(error), app=app, called=called)
+            )
             if error.outage:
                 raise
             # A small model says that it will try again, and stops. So it is told to. The database
@@ -171,7 +176,17 @@ def _query(
             fix = "Send one SELECT alone, and then the next" if two else "Correct it, and try again"
             again = f"{error}. {fix}."
             raise ToolError(again, error.blocked) from None
-        tell(Step("query", args.looking_for, args.sql, found.table, found.truncated, app=called))
+        tell(
+            Step(
+                "query",
+                args.looking_for,
+                args.sql,
+                found.table,
+                found.truncated,
+                app=app,
+                called=called,
+            )
+        )
         return found
 
     records = f'the records of the app "{called}"' if app else "the records"
@@ -357,22 +372,25 @@ LOOK_WIDER = (
 )
 
 
-WHY = {
-    GO_ON: "It offered to look instead of looking.",
-    TRY_AGAIN: "It stopped after a query that failed.",
-    LOOK_WIDER: "It stopped after finding nothing.",
-}
+GO_ON_IN_ONE = (
+    f"Yes. My question is about one of the apps. Call that app's query tool now: {QUERY} or"
+    " {others}. Then answer from what it returns."
+)
 
 
-def _push(turn: Turn, reply: str) -> str:
-    """What to say to a model that stopped too early, or "" if it did not."""
+def _push(turn: Turn, reply: str, others: Sequence[Other]) -> tuple[str, str]:
+    """What to say to a model that stopped too early, and why for the person. "" if it did not."""
     looked = [step for step in turn.steps if step.kind == "query"]
     if not looked:
         # What it knows without the records begins with these words, as INSTRUCTIONS ask.
         offers = not reply.startswith("In general") and _OFFERS.search(reply)
-        return GO_ON if offers else ""
+        tools = " or ".join(query_of(one.pack.name) for one in others)
+        go_on = GO_ON_IN_ONE.format(others=tools) if others else GO_ON
+        return (go_on, "It offered to look instead of looking.") if offers else ("", "")
+    # The same app again: another one's tool can't see what this question is about.
+    tool = query_of(looked[-1].app) if looked[-1].app else QUERY
     if looked[-1].error:
-        return TRY_AGAIN
+        return TRY_AGAIN.replace(QUERY, tool), "It stopped after a query that failed."
     found = any(
         cell is not None
         for step in looked
@@ -380,7 +398,9 @@ def _push(turn: Turn, reply: str) -> str:
         for row in step.table.rows
         for cell in row
     )
-    return "" if found else LOOK_WIDER
+    if found:
+        return "", ""
+    return LOOK_WIDER.replace(QUERY, tool), "It stopped after finding nothing."
 
 
 def answer(
@@ -453,9 +473,11 @@ def answer(
     # Once: a second look has it from the first.
     result = run(turn.asked, None if about is None else about.data)
     said = list(result.turn)
-    push = _push(turn, result.answer or "") if result.stop_reason == "answered" else ""
+    push = why = ""
+    if result.stop_reason == "answered":
+        push, why = _push(turn, result.answer or "", others)
     if push:  # once, never again, and the person sees that it happened
-        turn.steps.append(Step("again", WHY[push]))
+        turn.steps.append(Step("again", why))
         done.append(("earlier_turn", f"run {result.run_id}"))
         earlier += result.turn
         first, result = result, run(push)
@@ -489,5 +511,5 @@ def step_json(step: Step) -> dict[str, Any]:
         else {"columns": list(table.columns), "rows": [list(row) for row in table.rows]},
         "truncated": step.truncated,
         "error": step.error,
-        "app": step.app,
+        "app": step.called,
     }
