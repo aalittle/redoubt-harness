@@ -411,7 +411,7 @@ def test_a_members_chats_are_out_of_reach_for_another(web: World) -> None:
     assert tab.post("/api/chat/delete", {"id": one["id"]}).json() == {"deleted": 0}
     assert tab.post("/api/chat/delete", {"id": None}).json() == {"deleted": 0}
     tab.become(str(web.owner()))
-    assert tab.http.get("/api/chats").json() == {"chats": [one]}
+    assert tab.http.get("/api/chats").json() == {"chats": [one], "total": 1}
 
 
 def test_no_query_of_the_model_reads_a_chat(web: World) -> None:
