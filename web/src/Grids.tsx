@@ -168,9 +168,22 @@ function useSaving(rows: GridRow[]) {
   return { without, show, drop, send, save };
 }
 
+type Typed = { text: string | null; wrong: string };
+const AS_IT_WAS: Typed = { text: null, wrong: "" };
+
+/** What was typed and isn't saved, by row and field. It is kept here, because a row that goes to
+ * another group or is closed is drawn anew. */
+function useTyped() {
+  const [all, setAll] = useState<Record<string, Typed>>({});
+  const sent = useRef(new Map<string, string>());
+  const put = (at: string, to: (now: Typed) => Typed) => setAll((now) => ({ ...now, [at]: to(now[at] ?? AS_IT_WAS) }));
+  return { of: (at: string) => all[at] ?? AS_IT_WAS, put, sent: sent.current };
+}
+
 function Rows({ grid, owner, known }: { grid: Grid; owner: boolean; known: RefObject<Set<string> | null> }) {
   const { without, show, drop, send, save } = useSaving(grid.rows);
   const all = without();
+  const typed = useTyped();
   const [find, setFind] = useState("");
   const [kind, setKind] = useState("");
   const [later, setLater] = useState(false);
@@ -251,7 +264,15 @@ function Rows({ grid, owner, known }: { grid: Grid; owner: boolean; known: RefOb
   };
   const edit = (row: string, field: string, value: string) => {
     flush();
-    return save({ row, field, value }, grid.edits, { row, field, value });
+    setNote(null);
+    const spot = () => [...(box.current?.querySelectorAll<HTMLElement>("[data-spot]") ?? [])].find((one) => one.dataset.spot === `${row} ${field}`);
+    const before = spot();
+    const name = all.find(({ id }) => id === row)?.name;
+    return save({ row, field, value }, grid.edits, { row, field, value }).catch((error: unknown) => {
+      // The press that took the keyboard out of the field can also have moved or closed its row.
+      if (spot() !== before) setNote({ text: `${name}: “${value}” was not saved. ${why(error)}`, bad: true });
+      throw error;
+    });
   };
   const end = (row: string) => {
     flush();
@@ -274,6 +295,7 @@ function Rows({ grid, owner, known }: { grid: Grid; owner: boolean; known: RefOb
       want.current = `${row.id} title`;
       setOpen(open === row.id ? null : row.id);
     },
+    typed,
     onEdit: (field, value) => edit(row.id, field, value),
     onEnd: () => end(row.id),
     onGroup: (group) => {
@@ -417,6 +439,7 @@ type About = {
   owner: boolean;
   open: boolean;
   onOpen: () => void;
+  typed: ReturnType<typeof useTyped>;
   onEdit: (field: string, value: string) => Promise<void>;
   onEnd: () => void;
   onGroup: (group: string) => void;
@@ -556,10 +579,10 @@ function Grip({ row, drag, onStep }: About) {
 
 /** What stands in one column of a row. */
 function Value({ name, label, ...about }: About & { name: string; label: string }) {
-  const { row, grid, owner, onGroup, onEdit } = about;
+  const { row, grid, owner, onGroup, onEdit, typed } = about;
   if (name !== "group") {
     const cell = row.cells.find((one) => one.name === name);
-    return cell ? <Cell row={row.id} cell={cell} label={label} owner={owner} onEdit={onEdit} /> : null;
+    return cell ? <Cell row={row.id} cell={cell} label={label} owner={owner} typed={typed} onEdit={onEdit} /> : null;
   }
   if (!owner) return <span className="grid-fixed">{row.group}</span>;
   const waits = grid.groups.find((group) => group.label === row.group)?.waits;
@@ -587,17 +610,20 @@ function Cell({
   cell,
   label,
   owner,
+  typed,
   onEdit,
 }: {
   row: string;
   cell: GridCell;
   label: string;
   owner: boolean;
+  typed: ReturnType<typeof useTyped>;
   onEdit: (field: string, value: string) => Promise<void>;
 }) {
-  const [text, setText] = useState<string | null>(null);
-  const [wrong, setWrong] = useState("");
-  const sent = useRef<string | null>(null);
+  const at = `${row} ${cell.name}`;
+  const { text, wrong } = typed.of(at);
+  const type = (to: string) => typed.put(at, (now) => ({ ...now, text: to }));
+  const clear = () => typed.put(at, () => AS_IT_WAS);
   const id = `wrong-${row}-${cell.name}`;
   const under = cell.note && <small>{cell.note}</small>;
   if (!owner || !cell.edits) {
@@ -609,23 +635,22 @@ function Cell({
     );
   }
   const send = async (value: string) => {
-    if (sent.current === value) return; // Enter sends it, and then leaving the field would again
-    sent.current = value;
-    setWrong("");
+    if (typed.sent.get(at) === value) return; // Enter sends it, and then leaving the field would again
+    typed.sent.set(at, value);
+    typed.put(at, (now) => ({ ...now, wrong: "" }));
     try {
       await onEdit(cell.name, value);
-      setText((now) => (now === value ? null : now));
+      typed.put(at, (now) => (now.text === value ? AS_IT_WAS : now));
     } catch (error) {
-      setWrong(why(error));
+      typed.put(at, (now) => ({ ...now, wrong: why(error) }));
     } finally {
-      sent.current = null;
+      typed.sent.delete(at);
     }
   };
   const leave = () => {
-    if (text === null || text === sent.current) return; // it is on its way, and may be refused
+    if (text === null || text === typed.sent.get(at)) return; // it is on its way, and may be refused
     if (text.trim() !== cell.value) return void send(text);
-    setText(null);
-    setWrong("");
+    clear();
   };
   const typing = {
     value: text ?? cell.value,
@@ -640,10 +665,7 @@ function Cell({
         event.preventDefault();
         leave();
       }
-      if (event.key === "Escape" && text !== null) {
-        setText(null);
-        setWrong("");
-      }
+      if (event.key === "Escape" && text !== null) clear();
     },
   };
   return (
@@ -656,9 +678,9 @@ function Cell({
           onChoose={(value) => void send(value)}
         />
       ) : cell.long ? (
-        <textarea {...typing} rows={4} onChange={(event) => setText(event.target.value)} />
+        <textarea {...typing} rows={4} onChange={(event) => type(event.target.value)} />
       ) : (
-        <input {...typing} onChange={(event) => setText(event.target.value)} />
+        <input {...typing} onChange={(event) => type(event.target.value)} />
       )}
       {under}
       <p id={id} role="alert" className="wrong">
@@ -671,11 +693,11 @@ function Cell({
 /** All there is about a row. The first fields, up to the one with room for more than a line, stand
  * beside the others. */
 function Opened({ narrow = false, ...about }: About & { narrow?: boolean }) {
-  const { row, grid, owner, onEdit, onOpen, onStep, onTop, isTop, isLast } = about;
+  const { row, grid, owner, onEdit, typed, onOpen, onStep, onTop, isTop, isLast } = about;
   const fields = (cells: GridCell[]) =>
     cells.map((cell) => (
       <Labeled key={cell.name} label={cell.label}>
-        <Cell row={row.id} cell={cell} label={cell.label} owner={owner} onEdit={onEdit} />
+        <Cell row={row.id} cell={cell} label={cell.label} owner={owner} typed={typed} onEdit={onEdit} />
       </Labeled>
     ));
   const cut = row.more.findIndex(({ long }) => long) + 1;

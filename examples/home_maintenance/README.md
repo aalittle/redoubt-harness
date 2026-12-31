@@ -73,7 +73,7 @@ A house that you loaded before this was added has no costs in it. They come in a
 
 | File | What it shows |
 |---|---|
-| `demo.py` | The made-up house. Six things, seven jobs, what people noticed, and five repairs. |
+| `demo.py` | The made-up house. Eleven things, seven jobs, what people noticed, and five repairs. |
 | `migrations/` | The app's tables, and the views that questions may read. |
 | `house.py` | Every calculation. No model runs here. |
 | `purpose.py` | What the app answers, and what it won't. |
