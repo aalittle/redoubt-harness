@@ -34,7 +34,15 @@ def screen_for(
 @routes.get("/api/screens/{name}")
 def screen(here: Here, name: str, request: Request, pick: str | None = None) -> dict[str, Any]:
     found, pack, caller = screen_for(here, name, pick, request)
-    return strip_controls_value(open_screen(found, pack, here.services.trace_root, caller=caller))
+    front = here.surface.letter
+    shown = open_screen(
+        found,
+        pack,
+        here.services.trace_root,
+        caller=caller,
+        letter=pick is None and front is not None and front.name == name,
+    )
+    return strip_controls_value(shown)
 
 
 @routes.get("/api/screens/{name}/{question}")
