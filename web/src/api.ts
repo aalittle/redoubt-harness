@@ -279,8 +279,9 @@ export type Looked = {
     basis: string;
     note: string;
     tried: string | null; // the agent's own run, when it did not finish
-    general: string[]; // what the model knows in general, in its own words. The headline is then its own too
+    general: string[]; // what the model knows in general, in its own words. The headline is then its own too, unless `records_first`
     missing: string; // what was left out of it
+    records_first: boolean; // code wrote the headline, and the records are drawn before `general`
     instead: string; // a better question, where the app has no answer to this one
     drafts: { adding: AddingBlock; point: number | null }[]; // forms filled in from the answer
   } | null;

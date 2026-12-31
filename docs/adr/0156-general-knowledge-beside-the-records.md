@@ -10,7 +10,7 @@ A small model knows a lot in general. Refusing all of it made the agent safe, an
 
 ## Decision
 
-1. **An answer has two parts, and each has its own label.** What the records say is written by code, as before. What the model knows in general is in its own words, under "What the model knows in general", with a line that says nothing checked it. The first line of such an answer is the model's too, and is marked so.
+1. **An answer has two parts, and each has its own label.** What the records say is written by code, as before. What the model knows in general is in its own words, under "What the model knows in general", with a line that says nothing checked it. The first line of such an answer is the model's too, and is marked so. An app whose own code wrote that line sets `Found.records_first`, and what the records say then comes first (#125).
 2. **The harness has the check and the label.** An app gives the model's points to `general_knowledge`, and puts what comes back in `Found.general`. The page draws it the same way for every app.
 3. **In that part the model may name an interval or a count,** such as "every fall" or "about 10 years". What looks like a claim about the person's own records is left out: an amount of money, a date, a year since 2000 that the person didn't type, or a figure in a sentence about "your log" or "your roof was". So is a link, an address or a phone number, which a note in the records could have planted.
 4. **A point that breaks the rule is left out and counted, and the rest is shown.** A refusal uses up one of a run's two chances, and a small model often repeats what was refused. The answer says how many were left out, and why. If none is left, the model gets one more try.
