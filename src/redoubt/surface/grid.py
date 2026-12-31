@@ -42,6 +42,7 @@ class GridRow:
     line: str = ""  # the cells in one line, for a narrow screen
     kind: str = ""  # one of `Grid.kinds`
     later: bool = False  # left out until the person asks for these
+    removable: bool = False  # opening it shows the grid's `removes`
 
 
 @dataclass(frozen=True)
@@ -79,4 +80,6 @@ class Grid:
     places: str = ""
     ends: str = ""  # a press on a row that takes it off this list, and its words
     ends_label: str = ""
+    removes: str = ""  # a press in an opened row that takes it out for good, and its words
+    removes_label: str = ""
     adding: Adding | None = None

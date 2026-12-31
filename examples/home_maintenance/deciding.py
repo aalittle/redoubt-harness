@@ -47,8 +47,9 @@ from redoubt.app import (
 from redoubt.app.screens import Draft, Form, FormField, SurfaceError
 
 PLACED, EDITED, REOPENED, TAKEN_BACK = "work_placed", "work_edited", "work_reopened", "taken_back"
+REMOVED = "repair_removed"
 UNDOES = TakenBackBy(TAKEN_BACK, "change")
-CAN_UNDO = (PLACED, EDITED, REOPENED, DONE, FIXED, REPAIR)
+CAN_UNDO = (PLACED, EDITED, REOPENED, REMOVED, DONE, FIXED, REPAIR)
 
 Priority = Literal["now", "soon", "minor"]
 UNSET = "Not set"
@@ -98,6 +99,14 @@ class Reopened(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     row: str = Field(pattern=r"^[RW][1-9][0-9]{0,8}$")
+
+
+class Removed(BaseModel):
+    """A repair that is a mistake, is there twice, or won't be done."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    row: str = Field(pattern=r"^R[1-9][0-9]{0,8}$")
 
 
 class TakenBack(BaseModel):
@@ -341,6 +350,37 @@ def _reopen(conn: Connection, context: ApplyContext, payload: Reopened) -> Seque
     return [Change(table, str(id), now, None)]
 
 
+REMINDERS = "select id::text from reminder where repair_id = %s order by id"
+
+
+def _say_removed(conn: Connection, payload: Removed) -> Sequence[tuple[str, str]]:
+    many = len(conn.execute(REMINDERS, (int(payload.row[1:]),)).fetchall())
+    said = [("Remove", _title(conn, payload.row) or "not in the log any more")]
+    if many:
+        said.append(("With it", "1 reminder" if many == 1 else f"{many} reminders"))
+    return said
+
+
+def _remove(conn: Connection, context: ApplyContext, payload: Removed) -> Sequence[Change]:
+    """The row goes, and all of it is in the write log. Its reminders go too, as they are about
+    nothing without it. The thing in the house stays, with what was noticed about it."""
+    id = int(payload.row[1:])
+    now = row_of(conn, "repair", id, hold=True)  # held first, so no reminder can be added meanwhile
+    if now is None:
+        raise ApplyError(GONE)
+    if now["fixed"]:
+        raise ApplyError("This is done, so it stays in the log")
+    named = conn.execute("select name from item where id = %s", (now["item_id"],)).fetchone()
+    assert named is not None
+    changes: list[Change] = []
+    for [reminder] in conn.execute(REMINDERS, (id,)).fetchall():
+        changes.append(Change("reminder", reminder, row_of(conn, "reminder", reminder), None))
+    conn.execute("delete from reminder where repair_id = %s", (id,))
+    conn.execute("delete from repair where id = %s", (id,))
+    # The name too: once nothing is about the thing, an Undo of what added it can take it away.
+    return [*changes, Change("repair", str(id), {**now, "item": named[0]}, None)]
+
+
 def _say_taken_back(conn: Connection, payload: TakenBack) -> Sequence[tuple[str, str]]:
     many = len(changes_of(conn, payload.change))
     return [("Undo", "1 change in the work list" if many == 1 else f"{many} changes")]
@@ -352,9 +392,9 @@ def _can_take_back(conn: Connection, change: UUID, hold: bool = False) -> list[C
         raise ApplyError("This was undone already, or it can't be undone")
     changes = changes_of(conn, change)
     for one in changes:
-        if one.table not in ("item", *TABLES.values()):
+        if one.table not in ("item", "reminder", *TABLES.values()):
             raise ApplyError("This can't be undone")
-        now = row_of(conn, one.table, int(one.row_id), hold)
+        now = row_of(conn, one.table, one.row_id, hold)
         if one.after is None:
             if now is not None:
                 raise ApplyError(SINCE)
@@ -368,23 +408,32 @@ def _can_take_back(conn: Connection, change: UUID, hold: bool = False) -> list[C
 def _take_back(conn: Connection, context: ApplyContext, payload: TakenBack) -> Sequence[Change]:
     done: list[Change] = []
     for one in reversed(_can_take_back(conn, payload.change, hold=True)):
-        id = int(one.row_id)
         if one.after is None:
             assert one.before is not None
             if one.table == "work":
                 _only_time(conn, one.before["job_id"], one.before["done_on"])
+            before = dict(one.before)
+            if "item" in before:
+                before["item_id"], made = item_id(conn, before.pop("item"))
+                done += made
             conn.execute(
                 sql.SQL(
                     "insert into {0} select * from jsonb_populate_record(null::{0}, %s)"
                 ).format(sql.Identifier(one.table)),
-                (Jsonb(one.before),),
+                (Jsonb(before),),
             )
-            done.append(Change(one.table, one.row_id, None, one.before))
-        elif one.before is not None:
+            done.append(Change(one.table, one.row_id, None, before))
+            continue
+        id = int(one.row_id)
+        if one.before is not None:
             if one.table == "work" and "done_on" in one.before:
                 job = (row_of(conn, "work", id) or {})["job_id"]
                 _only_time(conn, job, one.before["done_on"], but=id)
-            done += _write(conn, one.table, id, one.before)
+            try:
+                with conn.transaction():
+                    done += _write(conn, one.table, id, one.before)
+            except ForeignKeyViolation:
+                raise ApplyError("The thing it was about is not in the log any more") from None
         else:
             try:
                 with conn.transaction():
@@ -406,6 +455,7 @@ KINDS = {
         ProposalKind(PLACED, Placed, "household", _place, _say_placed),
         ProposalKind(EDITED, Edited, "household", _edit, _say_edited),
         ProposalKind(REOPENED, Reopened, "household", _reopen, _say_reopened),
+        ProposalKind(REMOVED, Removed, "household", _remove, _say_removed),
         ProposalKind(TAKEN_BACK, TakenBack, "household", _take_back, _say_taken_back),
     )
 }
@@ -594,6 +644,19 @@ class ReopenForm(_Unlisted):
         return Draft(REOPENED, {"row": row}, 1, undo=TAKEN_BACK, said=said)
 
 
+class RemoveForm(_Unlisted):
+    name = REMOVED
+
+    def draft(self, conn: Connection, values: Mapping[str, str]) -> Draft:
+        row, title = _row(conn, values, "R")
+        id = int(row[1:])
+        if (row_of(conn, "repair", id) or {}).get("fixed"):
+            raise SurfaceError("This is done, so it stays in the log")
+        reminders = len(conn.execute(REMINDERS, (id,)).fetchall())
+        said = f"{title} is removed{', with its reminder' if reminders else ''}."
+        return Draft(REMOVED, {"row": row}, 1 + reminders, undo=TAKEN_BACK, said=said)
+
+
 class NewWorkForm(_Unlisted):
     """A repair, with a priority, from the list itself."""
 
@@ -642,6 +705,7 @@ def forms(today: Callable[[], date]) -> list[Form]:
         EditForm(today),
         DoneForm(today),
         ReopenForm(today),
+        RemoveForm(today),
         NewWorkForm(today),
         TakeBackForm(today),
     ]

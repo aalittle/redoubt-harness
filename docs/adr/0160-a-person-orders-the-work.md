@@ -16,6 +16,7 @@ A repair had no field for how much it matters, because nobody had written that d
 6. **Undo puts back what the write log says was there.** It refuses if the row is no longer as the change left it. A thing that was added along with a repair goes too, unless something else is about it by now.
 7. **`Grid` is a new kind of block**: rows in groups, in an order a person sets, whose cells can be changed in place. It knows nothing about houses. Any app with things to put in order can use it.
 8. **The agents don't get the priority yet.** It would change what they were scored on ([evals](../evals.md)), so it needs a change and a score of its own.
+9. **A repair can be removed without being done** (added Dec 31, 2026, #89), if it is a mistake, there twice, or not worth doing. Its row and its reminders are deleted, and the write log keeps all of them, so Undo brings them back. What is done stays, because costs rest on it. A mark on the row in place of deleting it was rejected: every view, form and agent would have to leave it out.
 
 ## Rejected
 

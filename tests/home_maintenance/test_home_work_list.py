@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from uuid import uuid4
 
 import pytest
@@ -13,10 +13,12 @@ from home_maintenance.agent import tools_for
 from home_maintenance.deciding import Edited, Placed, spans
 from home_maintenance.demo import HOUSE, REPAIRS
 from home_maintenance.pack import DB, build_pack
+from home_maintenance.reminders import REMIND, Remind
 from home_world import TODAY, Home, today
 from pydantic import ValidationError
 from web_world import Browser, World
 
+from redoubt.app import ApplyContext, ApplyError
 from redoubt.db.bootstrap import APP_ROLE, bootstrap
 from redoubt.db.migrate import run_migrations
 from redoubt.db.settings import DbSettings
@@ -359,6 +361,90 @@ def test_the_day_of_earlier_work_can_be_corrected_but_not_to_one_it_has(
     )
 
 
+# --- a repair that nobody will do ---
+
+
+def test_a_repair_is_removed_with_its_reminder_and_both_come_back(
+    web: World, owner: Browser, home: Home
+) -> None:
+    home.conn.execute(
+        "insert into reminder (id, repair_id, remind_on)"
+        " values (gen_random_uuid(), 2, '2026-12-01'), (gen_random_uuid(), 1, '2026-12-01')"
+    )
+    save(owner, "work_placed", row=FAN, group="Soon")
+    before = home.log()
+    gone = save(owner, "repair_removed", row=FAN)
+    after = home.log()
+    assert len(after["repair"]) == len(before["repair"]) - 1
+    assert len(after["reminder"]) == 1 and after["item"] == before["item"]
+    assert FAN not in [row["id"] for grid in grids(owner) for row in grid["rows"]]  # nor as done
+    undo(owner, gone)
+    assert home.log() == before
+
+
+def test_what_is_done_or_comes_back_or_is_gone_cannot_be_removed(
+    web: World, owner: Browser
+) -> None:
+    save(owner, "work_list_done", row=SHED)
+    refused(owner, "repair_removed", "stays in the log", row=SHED)
+    for row in ("J1", "W1", "R99"):
+        refused(owner, "repair_removed", "any more", row=row)
+    # Done in another window, before this is approved.
+    id = ask(owner, "repair_removed", row=FAN).json()["proposal"]
+    save(owner, "work_list_done", row=FAN)
+    late = owner.post(f"/api/proposals/{id}/approve")
+    assert late.status_code != 200 and "stays in the log" in late.text
+    assert web.value("select count(*) from repair where id = 2") == 1
+
+
+def test_an_earlier_undo_does_not_touch_a_repair_that_is_removed(
+    web: World, owner: Browser
+) -> None:
+    edited = save(owner, "work_edited", row=SHED, field="who", value="Ourselves")
+    gone = save(owner, "repair_removed", row=SHED)
+    refused(owner, deciding.TAKEN_BACK, "changed since", change=edited)
+    undo(owner, gone)
+    undo(owner, edited)
+    assert cells(owner, SHED)["who"] == "Not decided"
+
+
+def test_a_removed_repair_comes_back_when_its_thing_is_gone_too(web: World, owner: Browser) -> None:
+    first = save(owner, "work_list_add", item="Porch", name="It creaks")  # adds the porch as well
+    save(owner, "work_list_add", item="Porch", name="It creaks a lot")
+    second = f"R{web.value('select max(id) from repair')}"
+    gone = save(owner, "repair_removed", row=second)
+    undo(owner, first)
+    assert web.value("select count(*) from item where name = 'Porch'") == 0
+    undo(owner, gone)
+    assert cells(owner, second)["item"] == "Porch"
+
+
+def test_an_undo_that_needs_a_thing_that_is_gone_says_so(web: World, owner: Browser) -> None:
+    added = save(owner, "work_list_add", item="Porch", name="It creaks")
+    save(owner, "work_edited", row=SHED, field="item", value="Porch")
+    away = save(owner, "work_edited", row=SHED, field="item", value="Garage")
+    undo(owner, added)
+    id = ask(owner, deciding.TAKEN_BACK, change=away).json()["proposal"]
+    said = owner.post(f"/api/proposals/{id}/approve")
+    assert said.status_code != 200 and "not in the log any more" in said.text
+
+
+def test_a_reminder_for_a_repair_that_is_removed_at_that_moment_is_refused(
+    web: World, home: Home
+) -> None:
+    context = ApplyContext(uuid4(), uuid4(), uuid4(), cast(Any, None))  # it traces nothing
+    with home.settings.connect(APP_ROLE) as other, ThreadPoolExecutor(1) as pool:
+        other.execute("delete from repair where id = 5")
+        waits = pool.submit(
+            REMIND.apply, home.conn, context, Remind(repair_id=5, remind_on=date(2026, 12, 1))
+        )
+        with pytest.raises(TimeoutError):
+            waits.result(timeout=0.5)
+        other.commit()
+        with pytest.raises(ApplyError, match="gone"):
+            waits.result(timeout=10)
+
+
 # --- a new repair, and Undo ---
 
 
@@ -498,6 +584,7 @@ def test_a_viewer_sees_the_list_and_changes_nothing(web: World, home: Home) -> N
         "work_edited": {"row": SHED, "field": "name", "value": "x"},
         "work_list_done": {"row": SHED},
         "work_reopened": {"row": "W1"},
+        "repair_removed": {"row": SHED},
         "work_list_add": {"item": "Roof", "name": "It leaks"},
         "taken_back": {"change": change},
     }.items():
@@ -583,3 +670,13 @@ def test_a_house_from_before_keeps_everything(fresh_settings: DbSettings, tmp_pa
             "select count(priority), count(who), count(do_by), count(rank) from repair"
         ).fetchone()
     assert said == (0, 0, 0, 0)
+
+
+def test_only_repairs_can_be_removed_and_only_work_that_is_not_due_soon_is_held_back(
+    owner: Browser,
+) -> None:
+    rows = grids(owner)[0]["rows"]
+    held = {row["name"] for row in rows if row["later"]}
+    assert held == {"Furnace: Have it serviced", "Dryer: Clean the vent"}
+    assert {row["id"][0] for row in rows if row["removable"]} == {"R"}
+    assert all(row["removable"] for row in rows if row["id"][0] == "R")

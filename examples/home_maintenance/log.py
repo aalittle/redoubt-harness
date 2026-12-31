@@ -129,7 +129,9 @@ def _add_work(conn: Connection, context: ApplyContext, payload: WorkDone) -> Seq
     return [Change("work", str(row[0]), None, row_of(conn, "work", row[0]))]
 
 
-def row_of(conn: Connection, table: str, id: int, hold: bool = False) -> dict[str, Any] | None:
+def row_of(
+    conn: Connection, table: str, id: int | str, hold: bool = False
+) -> dict[str, Any] | None:
     """All of one row, as the write log keeps it. `rank` is text, so that no digit is lost. With
     `hold`, nobody else can change the row until this transaction ends."""
     query = "select to_jsonb(t), to_jsonb(t) ->> 'rank' from {} t where id = %s"

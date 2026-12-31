@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from datetime import date
 
 import psycopg
+from psycopg.errors import ForeignKeyViolation
 from psycopg.rows import TupleRow
 from pydantic import BaseModel, ConfigDict, model_validator
 
@@ -40,19 +41,24 @@ def _describe(conn: Connection, payload: Remind) -> Sequence[tuple[str, str]]:
 
 
 def _apply(conn: Connection, context: ApplyContext, payload: Remind) -> Sequence[Change]:
-    row = conn.execute(
+    insert = (
         "insert into reminder (id, job_id, repair_id, remind_on, made_at)"
         " select %(id)s, w.job, w.repair, %(on)s, clock_timestamp()"
         " from (select id as job, null::int as repair from job where id = %(job)s"
         " union all select null, id from repair where id = %(repair)s and not fixed) w"
-        " on conflict do nothing returning id",
-        {
-            "id": context.proposal_id,
-            "on": payload.remind_on,
-            "job": payload.job_id,
-            "repair": payload.repair_id,
-        },
-    ).fetchone()
+        " on conflict do nothing returning id"
+    )
+    values = {
+        "id": context.proposal_id,
+        "on": payload.remind_on,
+        "job": payload.job_id,
+        "repair": payload.repair_id,
+    }
+    try:
+        with conn.transaction():
+            row = conn.execute(insert, values).fetchone()
+    except ForeignKeyViolation:  # the repair was removed at this very moment
+        row = None
     if row is None:
         raise ApplyError(
             "there is already a reminder for this work on that day, or it is fixed or gone"
