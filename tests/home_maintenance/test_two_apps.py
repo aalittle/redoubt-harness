@@ -24,6 +24,7 @@ from redoubt.api.background import Looked
 from redoubt.api.guard import Guard
 from redoubt.api.routes.looks import begin
 from redoubt.chat import Turn
+from redoubt.chats import Talk
 from redoubt.cli import main
 from redoubt.db.bootstrap import APP_ROLE
 from redoubt.db.packs import ENTRY_POINT_GROUP, PackDb
@@ -221,14 +222,14 @@ def test_nothing_in_one_app_stops_the_chat_in_the_other(home: Home, tmp_path: Pa
     turn = Turn("Which bed is best?")
 
     def begin_chat() -> None:
-        house.chats[member] = [turn]
+        house.chats[member] = Talk(turns=[turn])
         house.looking.chatting = ("house", member)
 
     assert house.looking.start(lambda _: str(go_on.wait(20)), begin_chat)
     # One that ended in the garden, which is the same member's.
     garden.looks["garden", member, "North"] = Looked(datetime.now(UTC))
     assert owner.post("/api/apps/garden/look/stop", {"pick": "North"}).status_code == 403
-    garden.chats[member] = [Turn("How much?")]
+    garden.chats[member] = Talk(turns=[Turn("How much?")])
     assert owner.post("/api/apps/garden/chat/stop").status_code == 403
     assert owner.post("/api/apps/house/chat/stop").status_code == 200
     go_on.set()

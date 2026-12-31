@@ -38,7 +38,10 @@ SETUP_ONLY = {"schema_migrations", "installed_app"}  # how the database was set 
 # the table, so `set_config` in one could change which member redoubt_app acts for.
 PACK_MAY_CALL = ("clock_timestamp", "gen_random_uuid", "nextval", "random", "timeofday")
 APP_WRITES = {"SELECT", "INSERT", "UPDATE", "DELETE"}
-APP_MAY_NOT_UPDATE = {"write_log", "memory_change", "approval", "budget_ledger"}
+APP_MAY_NOT_UPDATE = {
+    *("write_log", "memory_change", "approval", "budget_ledger"),
+    *("chat", "chat_turn"),  # what was said is there, or it is deleted
+}
 APP_MAY_NOT_DELETE = {
     "write_log",
     "memory_change",
@@ -64,6 +67,8 @@ AGENT_MATCH = (
 EXPECTED_POLICIES = {
     ("memory_entry", "own_memory", f"(({MEMBER_MATCH}) AND ({AGENT_MATCH}))"),
     ("memory_change", "own_memory_changes", f"({MEMBER_MATCH})"),
+    ("chat", "own_chats", f"({MEMBER_MATCH})"),
+    ("chat_turn", "own_chat_turns", f"({MEMBER_MATCH})"),
 }
 EXPECTED_TRIGGERS = {
     ("household", "household_data_origin", "forbid_real_to_synthetic"),

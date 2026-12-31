@@ -17,7 +17,7 @@ from redoubt.db.migrate import run_migrations
 from redoubt.db.packs import discover_packs
 from redoubt.db.settings import SUPERUSER, DbSettings
 
-NOTES = ("memory_entry", "memory_change")
+NOTES = ("memory_entry", "memory_change", "chat", "chat_turn")
 
 
 def contents(settings: DbSettings) -> dict[str, list[tuple[object, ...]]]:
