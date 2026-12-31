@@ -7,7 +7,15 @@ from datetime import date
 import psycopg
 
 from home_maintenance.adviser import CANNOT, GAS, Advice, Study, advise, by_rule
-from home_maintenance.agent import Answer, fixed_order, look_at, nothing, unranked, with_agent
+from home_maintenance.agent import (
+    Answer,
+    fixed_order,
+    look_at,
+    nothing,
+    traced_rules,
+    unranked,
+    with_agent,
+)
 from home_maintenance.demo import load_house
 from home_maintenance.drafting import asked_to_add
 from home_maintenance.house import House, Look, as_read_role, day
@@ -113,7 +121,11 @@ def _ask(conn: Connection, args: argparse.Namespace) -> int:
         return report_purpose(told, pack.purpose, caller.role, sys.stdout)
 
     if asked_to_add(args.question) is not None:
+        why = "it asks to add work"
+        with traced_rules(args.question, "house_list", caller, root, why, False) as run:
+            run.declined = "work is added on the page"
         print("Nothing was added. Ask this on the page, under Ask: it fills in the job for you.")
+        print(f"Trace: {run.id}")
         return 2
 
     def study() -> Study:

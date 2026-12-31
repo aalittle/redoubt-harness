@@ -14,6 +14,7 @@ from redoubt.agents import Registry
 from redoubt.api.app import Services
 from redoubt.app import Act, unkept
 from redoubt.cli import main
+from redoubt.trace import RunEnd, read_trace
 
 
 def test_every_example_reaches_what_answers_it(web: World) -> None:
@@ -98,6 +99,21 @@ def test_the_command_for_open_questions_meets_the_limits_too(
     assert main(["house", "ask", "What is my house worth?"]) == 2
     assert "nothing about its value" in capsys.readouterr().out
     assert main(["house", "ask", "What can you do?"]) == 0
+
+
+def test_work_to_add_is_turned_away_in_the_terminal_and_the_trace_says_so(
+    home: Home, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    home.load()
+    monkeypatch.setenv("REDOUBT_DATABASE", home.settings.database)
+    monkeypatch.setenv("REDOUBT_TRACE_DIR", str(home.root))
+    assert main(["house", "ask", "Add a yearly chimney check"]) == 2
+    said = capsys.readouterr().out
+    assert "Nothing was added" in said
+    [path] = home.root.rglob(f"*{said.split('Trace: ')[1].strip()}*")
+    end = read_trace(path)[-1]
+    assert isinstance(end, RunEnd)
+    assert (end.stop_reason, end.error) == ("stopped", "work is added on the page")
 
 
 def test_the_terminal_says_what_to_do_about_gas_first(
