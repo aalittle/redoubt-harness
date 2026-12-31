@@ -619,6 +619,7 @@ class _Run:
             messages=messages,
             tools=[t.spec() for t in self.tools.values()],
             temperature=self.agent.temperature,
+            must_call=self.agent.finishes_with_tool,
             timeout_seconds=max(self.seconds_left(), 0.0),
             max_tokens=self.limits.max_reply_tokens,
         )

@@ -29,6 +29,7 @@ from redoubt.providers.r7b_template import TemplateInput
 QUOTE = '<|"|>'
 THOUGHT = ("<|channel>", "<channel|>")
 CALL = ("<|tool_call>", "<tool_call|>")
+CALL_OPENS = f"{CALL[0]}call:"  # how a reply that is a call starts
 # Generation stops at these. mlx-lm leaves them out of the text, and another version may not.
 _ENDS = ("<turn|>", "<|tool_response>", "<eos>")
 
@@ -163,7 +164,11 @@ def parse_gemma_output(raw: str, call_id_prefix: str) -> AssistantMessage:
         else:
             bodies[-1] += piece
 
-    if tokens[:1] == [THOUGHT[0]]:
+    if tokens[:1] == [THOUGHT[1]]:
+        # Thinking is off, and still Gemma can close a thought that it never opened. What stands
+        # before that mark is the thought.
+        tokens, bodies = tokens[1:], bodies[1:]
+    elif tokens[:1] == [THOUGHT[0]]:
         if len(tokens) == 1:
             raise ModelOutputError("truncated", "the reply stopped while thinking", raw)
         if tokens[1] != THOUGHT[1] or bodies[0].strip():
