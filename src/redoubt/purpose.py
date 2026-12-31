@@ -276,7 +276,9 @@ def unkept(pack: "PackSpec") -> list[str]:
             return "nobody"
         try:
             reader.run(found)
-        except ToolError:
+        except ToolError as error:
+            if error.outage:  # the database can't be reached, and the app did nothing wrong
+                raise
             return "a query that fails"
         return "rules"
 

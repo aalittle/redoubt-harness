@@ -3,7 +3,7 @@
 from collections.abc import Iterator, Mapping
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 import pytest
 from garden.pack import build_pack
@@ -145,6 +145,21 @@ def test_an_app_can_test_every_promise(web: World) -> None:
     assert "a name that is not in the records" in said[0]
     assert "'Any beans?' goes to nobody, not rules" in said[1]
     assert "goes to rules, not a look" in said[2] and "'Any news?' goes to nobody" in said[3]
+
+
+def test_a_database_that_is_gone_is_not_blamed_on_the_app(
+    web: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pack = garden(web)
+
+    def gone(*_: object) -> NoReturn:
+        raise ToolError("the database can't be reached", outage=True)
+
+    reader = pack.agents[0].reader
+    assert reader is not None
+    monkeypatch.setattr(type(reader), "run", gone)
+    with pytest.raises(ToolError, match="can't be reached"):
+        unkept(pack)
 
 
 def says(web: World) -> Any:
