@@ -130,6 +130,7 @@ function Adder({
 }
 
 type Pending = { change: Change; saved: boolean };
+type InLine = (work: () => Promise<unknown>) => Promise<unknown>;
 type Save = (change: Change, form: string, values: Record<string, string>, stay?: boolean) => Promise<void>;
 
 /** The rows as they will be once what was changed is saved. Each change is sent after the one before
@@ -167,12 +168,17 @@ function useSaving(rows: GridRow[]) {
   );
   const save: Save = useCallback((change, form, values, stay) => send(show(change), form, values, stay), [send, show]);
   const without = (one?: Pending) => changed(rows, pending.filter((other) => other !== one).map(({ change }) => change));
-  const rest = useCallback(() => line.current, []); // done when what was sent before has an answer
-  return { without, show, drop, send, save, rest };
+  /** Anything else that is saved, after what was sent before it, and before what is sent later. */
+  const inLine: InLine = useCallback((work) => {
+    const done = line.current.then(work);
+    line.current = done.catch(() => undefined);
+    return done;
+  }, []);
+  return { without, show, drop, send, save, inLine };
 }
 
-type Typed = { text: string | null; wrong: string };
-const AS_IT_WAS: Typed = { text: null, wrong: "" };
+type Typed = { text: string | null; wrong: string; was: string | null }; // was: what stood there before
+const AS_IT_WAS: Typed = { text: null, wrong: "", was: null };
 
 /** What was typed and isn't saved, by row and field. It is kept here, because a row that goes to
  * another group or is closed is drawn anew. */
@@ -184,7 +190,7 @@ function useTyped() {
 }
 
 function Rows({ grid, owner, known }: { grid: Grid; owner: boolean; known: RefObject<Set<string> | null> }) {
-  const { without, show, drop, send, save, rest } = useSaving(grid.rows);
+  const { without, show, drop, send, save, inLine } = useSaving(grid.rows);
   const all = without();
   const typed = useTyped();
   const [find, setFind] = useState("");
@@ -266,14 +272,12 @@ function Rows({ grid, owner, known }: { grid: Grid; owner: boolean; known: RefOb
     if (rests) resting.current = { one, timer: window.setTimeout(() => flushing.current(), PAUSE) };
     else void send(one, grid.places, place(row, to)).catch(failed);
   };
-  const edit = (row: string, field: string, value: string) => {
+  const edit = (row: string, field: string, value: string, was: string) => {
     flush();
     setNote(null);
     const spot = () => [...(box.current?.querySelectorAll<HTMLElement>("[data-spot]") ?? [])].find((one) => one.dataset.spot === `${row} ${field}`);
     const before = spot();
-    const now = all.find(({ id }) => id === row);
-    const name = now?.name;
-    const was = [...(now?.cells ?? []), ...(now?.more ?? [])].find((cell) => cell.name === field)?.value ?? "";
+    const name = all.find(({ id }) => id === row)?.name;
     return save({ row, field, value }, grid.edits, { row, field, value, was }).catch((error: unknown) => {
       // The press that took the keyboard out of the field can also have moved or closed its row.
       if (spot() !== before) setNote({ text: `${name}: “${value}” was not saved. ${why(error)}`, bad: true });
@@ -312,7 +316,7 @@ function Rows({ grid, owner, known }: { grid: Grid; owner: boolean; known: RefOb
       setOpen(open === row.id ? null : row.id);
     },
     typed,
-    onEdit: (field, value) => edit(row.id, field, value),
+    onEdit: (field, value, was) => edit(row.id, field, value, was),
     onEnd: () => leave(row.id, grid.ends),
     onRemove: () => leave(row.id, grid.removes),
     onGroup: (group) => {
@@ -418,11 +422,11 @@ function Rows({ grid, owner, known }: { grid: Grid; owner: boolean; known: RefOb
         <Several
           together={grid.together}
           rows={ticked}
-          before={() => {
+          inLine={(work) => {
             flush();
-            return rest();
+            return inLine(work);
           }}
-          onDone={() => setTicks(new Set())}
+          onDone={(ids) => tick(ids, false)}
           onUntick={() => {
             want.current = `${ticked[0]?.id} tick`; // the bar goes, with the button that had the keyboard
             setTicks(new Set());
@@ -438,14 +442,14 @@ function Rows({ grid, owner, known }: { grid: Grid; owner: boolean; known: RefOb
 function Several({
   together,
   rows,
-  before,
+  inLine,
   onDone,
   onUntick,
 }: {
   together: NonNullable<Grid["together"]>;
   rows: GridRow[];
-  before: () => Promise<unknown>; // what was changed until now is saved first
-  onDone: () => void;
+  inLine: InLine;
+  onDone: (ids: string[]) => void; // the rows that were changed
   onUntick: () => void;
 }) {
   const ask = useAsk();
@@ -455,7 +459,7 @@ function Several({
   const one = together.fields.find(({ name }) => name === field);
   if (!one) return null;
   const many = plural(rows.length, "row");
-  const none = one.options.length > 0 && value === "" && !one.options.includes("");
+  const none = one.options.length > 0 ? value === "" && !one.options.includes("") : one.required && value.trim() === "";
   return (
     <form
       className="grid-several"
@@ -463,10 +467,10 @@ function Several({
       onSubmit={(event) => {
         event.preventDefault();
         if (busy || none) return;
+        const ids = rows.map(({ id }) => id);
         void act(async () => {
-          await before();
-          await ask(together.form, { rows: rows.map(({ id }) => id).join("\n"), field, value });
-          onDone();
+          await inLine(() => ask(together.form, { rows: ids.join("\n"), field, value }));
+          onDone(ids);
         });
       }}
     >
@@ -552,7 +556,7 @@ type About = {
   open: boolean;
   onOpen: () => void;
   typed: ReturnType<typeof useTyped>;
-  onEdit: (field: string, value: string) => Promise<void>;
+  onEdit: (field: string, value: string, was: string) => Promise<void>;
   onEnd: () => void;
   onRemove: () => void;
   onGroup: (group: string) => void;
@@ -746,11 +750,12 @@ function Cell({
   label: string;
   owner: boolean;
   typed: ReturnType<typeof useTyped>;
-  onEdit: (field: string, value: string) => Promise<void>;
+  onEdit: (field: string, value: string, was: string) => Promise<void>;
 }) {
   const at = `${row} ${cell.name}`;
-  const { text, wrong } = typed.of(at);
-  const type = (to: string) => typed.put(at, (now) => ({ ...now, text: to }));
+  const { text, wrong, was } = typed.of(at);
+  // The screen can be read again while someone types. They saw what stood there when they began.
+  const type = (to: string) => typed.put(at, (now) => ({ ...now, text: to, was: now.was ?? cell.value }));
   const clear = () => typed.put(at, () => AS_IT_WAS);
   const id = `wrong-${row}-${cell.name}`;
   const under = cell.note && <small>{cell.note}</small>;
@@ -767,8 +772,8 @@ function Cell({
     typed.sent.set(at, value);
     typed.put(at, (now) => ({ ...now, wrong: "" }));
     try {
-      await onEdit(cell.name, value);
-      typed.put(at, (now) => (now.text === value ? AS_IT_WAS : now));
+      await onEdit(cell.name, value, was ?? cell.value);
+      typed.put(at, (now) => (now.text === value ? AS_IT_WAS : { ...now, was: null })); // typed on: over what was just saved
     } catch (error) {
       typed.put(at, (now) => ({ ...now, wrong: why(error) }));
     } finally {

@@ -145,14 +145,22 @@ def test_only_rows_that_are_shown_are_changed_together() -> None:
     rows, bar = (GRIDS[GRIDS.index(f"function {n}(") :].split("\n}\n")[0] for n in SEVERAL)
     assert "const ticked = shown.filter(({ id }) => ticks.has(id));" in rows
     assert "rows={ticked}" in rows and "rows.map(({ id }) => id)" in bar
-    # What was changed before is saved first, and the ticks go only once this one was.
-    assert (
-        bar.index("await before();") < bar.index("await ask(together.form") < bar.index("onDone();")
-    )
+    # In line with the other changes, and only the ticks of the rows that were sent go.
+    assert "await inLine(() => ask(together.form, { rows: ids.join" in bar
+    assert bar.index("await inLine(") < bar.index("onDone(ids);")
+    assert "onDone={(ids) => tick(ids, false)}" in rows
 
 
-def test_an_edit_says_what_the_person_saw() -> None:
+def test_text_that_is_required_is_not_sent_empty_for_several_rows() -> None:
+    bar = GRIDS[GRIDS.index("function Several(") :].split("\n}\n")[0]
+    assert 'one.required && value.trim() === ""' in bar and "if (busy || none) return;" in bar
+
+
+def test_an_edit_says_what_stood_there_when_the_person_began_to_type() -> None:
     assert "grid.edits, { row, field, value, was })" in GRIDS
+    cell = GRIDS[GRIDS.index("function Cell(") :].split("\n}\n")[0]
+    assert "text: to, was: now.was ?? cell.value" in cell
+    assert "await onEdit(cell.name, value, was ?? cell.value);" in cell
 
 
 @pytest.mark.parametrize(
