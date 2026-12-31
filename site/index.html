@@ -1,0 +1,198 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Redoubt: use AI on your private data without the cloud</title>
+<meta name="description" content="Use AI on your private data without sending it to the cloud. Redoubt runs the AI on your own computer, and it changes nothing until you say yes.">
+<meta property="og:title" content="Redoubt: use AI on your private data without sending it to the cloud">
+<meta property="og:description" content="Redoubt runs the AI on your own computer, and it changes nothing until you say yes.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://aalittle.github.io/redoubt-harness/">
+<meta property="og:image" content="https://aalittle.github.io/redoubt-harness/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ff4a1c' d='M16 3 29 14v15H3V14z'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:"Host Grotesk";src:url(fonts/host-grotesk.woff2) format("woff2");font-weight:300 800;font-display:swap}
+:root{--bg:#e8eaec;--ink:#121416;--soft:#565c62;--hot:#ff4a1c;--hott:#c22f08;--line:#c5cacf}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:60px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.55 "Host Grotesk",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;color-scheme:light}
+h1,h2,h3{font-weight:400;letter-spacing:-.045em;line-height:1;margin:0;text-wrap:balance}h2{font-size:clamp(40px,6.4vw,96px)}h3{font-size:clamp(23px,2vw,28px);letter-spacing:-.025em;line-height:1.15;font-weight:500}
+p{margin:0;text-wrap:pretty}a{color:inherit;text-underline-offset:.22em;text-decoration-thickness:1px}a:hover{color:var(--hott)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+nav{position:sticky;top:0;z-index:9;background:var(--bg)}nav div{max-width:1360px;margin:auto;padding:0 28px;height:58px;display:flex;align-items:center;gap:clamp(18px,2.4vw,34px);overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;text-decoration:none;font-size:15px;padding:12px 0}nav a:first-child{font-weight:600;font-size:19px;letter-spacing:-.03em;margin-right:auto}
+.w{max-width:1360px;margin:auto;padding:0 28px}
+.stage{position:relative}.pin{position:sticky;top:58px;height:calc(100vh - 58px);height:calc(100svh - 58px);overflow:hidden}
+.pin canvas,.pin img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tag{position:absolute;left:0;top:0;font-size:15px;font-weight:500;white-space:nowrap;padding:5px 11px;background:#fff;border-radius:20px;opacity:0;transition:opacity .4s,background .3s,color .3s;pointer-events:none}.tag.on{background:var(--hot);color:#1c0600}.top .tag{opacity:1}
+.over{position:relative;margin-top:calc(58px - 100vh);margin-top:calc(58px - 100svh);pointer-events:none}.over .w{pointer-events:none}.over .w>*{pointer-events:auto}
+.hero{min-height:calc(100vh - 58px);min-height:calc(100svh - 58px);display:flex;flex-direction:column;justify-content:space-between;padding-top:clamp(20px,4vh,48px)!important;padding-bottom:44px!important;width:100%}
+.hero h1{font-size:clamp(48px,8.3vw,130px);line-height:.92;letter-spacing:-.06em;font-weight:400;max-width:10em}
+.hero .b{max-width:440px}.hero .b p{font-size:19px;line-height:1.42}.hero .b .fine{font-size:15px;margin-top:14px;color:var(--soft)}
+.btns{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-top:24px}
+.btn,button.go{display:inline-flex;align-items:center;min-height:50px;padding:0 26px;border-radius:30px;background:var(--ink);color:#fff;text-decoration:none;font-weight:500;font-size:17px}.btn:hover{background:#000;color:#fff}
+.o1 h1{font-size:clamp(44px,6.9vw,108px);max-width:10.4em;line-height:.94}.beat{min-height:88vh;display:flex;align-items:center}.beat .w{width:100%}.beat .w>div{max-width:500px}.beat h2{font-size:clamp(38px,4.8vw,74px)}.beat p{margin-top:22px;font-size:20px;line-height:1.5}.try{min-height:108vh;padding:clamp(16px,5vh,70px) 0;display:flex;align-items:start}.try .w{width:100%}.try .w>div{max-width:470px}#try{scroll-margin-top:-60px}.try h2{font-size:clamp(38px,4.6vw,68px)}.try .w p{margin-top:18px;color:var(--soft)}
+.opts{display:grid;margin-top:26px;border-top:1px solid var(--line)}
+.opts button{all:unset;box-sizing:border-box;cursor:pointer;padding:9px 0;min-height:46px;border-bottom:1px solid var(--line);font-size:18px;display:flex;gap:14px;align-items:center}
+.opts button::before{content:"";flex:none;width:13px;height:13px;border-radius:9px;box-shadow:inset 0 0 0 1.5px var(--ink)}.opts button[aria-pressed=true]{font-weight:600}.opts button[aria-pressed=true]::before{background:var(--hot);box-shadow:none}.opts button:hover{color:var(--hott)}.opts button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#res{margin-top:18px!important;min-height:8.6em;font-size:17px;color:var(--ink)!important;background:#fff;border-radius:14px;padding:20px 22px}.try .w .fine{font-size:15px;margin-top:12px}#res p{margin:0;color:inherit}#res small{display:block;margin-top:8px;font-size:14.5px;line-height:1.45;color:var(--soft)}#res b{display:block;font-weight:600;font-size:20px;letter-spacing:-.02em;margin-bottom:5px}
+section{padding:clamp(84px,11vw,170px) 0}.lead{font-size:clamp(20px,1.8vw,25px);line-height:1.42;letter-spacing:-.01em;max-width:720px;margin-top:28px;color:var(--soft)}
+.white{background:#fff}
+.path{list-style:none;margin:72px 0 0;padding:0}.path li{display:grid;grid-template-columns:3fr 4fr 4fr;gap:32px;padding:26px 0;border-top:1px solid var(--line);align-items:baseline}.path p{color:var(--soft)}.path span{font:15px/1.5 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.path .stop{border-top:3px solid var(--hot)}
+.big{margin:72px 0 0}.big img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 50px 90px -30px #1214164d,0 0 0 1px #1214160f}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:56px}.pair p{color:var(--soft);margin-top:10px}
+.hot{background:var(--hot);color:#1c0600}.hot .lead{color:#1c0600}.hot .pair p{color:#1c0600}.hot h3{border-top:2px solid #1c0600;padding-top:16px}
+.bars{margin-top:72px}.bars>div{display:grid;grid-template-columns:270px 1fr;gap:12px 32px;padding:22px 0;border-top:1px solid var(--line);align-items:center}
+.bar{display:flex;align-items:center;gap:14px;font-weight:500;margin:4px 0;white-space:nowrap}.bar i{height:26px;background:var(--hot);border-radius:3px}.bar.f i{background:#a9b0b6}.bar small{font-size:15px;color:var(--soft);font-weight:400}
+.bars .all{border-top:3px solid var(--ink)}.bars .all h3{font-size:clamp(30px,3vw,44px)}.bars .all .bar{font-size:clamp(26px,2.6vw,38px);letter-spacing:-.03em}.bars .all .bar i{height:52px}
+.note{max-width:780px;margin-top:44px;color:var(--soft)}
+.ink{background:var(--ink);color:#fff}.ink .lead,.ink p{color:#b8bfc5}.ink .split>div+div{background:#1f2327}.ink a:hover{color:var(--hot)}
+.g{display:grid;grid-template-columns:5fr 7fr;gap:72px;align-items:start}pre{margin:0;overflow-x:auto;font:15px/1.65 ui-monospace,Menlo,monospace;background:#1f2327;color:#e4e8eb;padding:28px 30px;border-radius:14px}pre i{font-style:normal;color:#ff9a7d}pre b{font-weight:500;color:#fff}
+.split{display:grid;grid-template-columns:1fr 1fr;margin-top:72px}.split>div{padding:32px 36px;background:#f1f2f4}.split>div+div{background:var(--ink);color:#fff}.three{grid-template-columns:1fr 1fr 1fr}.three>div{background:#fff}.split.three>div+div{background:#fff;color:inherit}.split.three>div:last-child{background:var(--hot);color:#1c0600}.split.three>div+div+div li{border-color:#1c060066}.three>div+div:not(:last-child){border-left:1px solid var(--line)}.split ul{list-style:none;margin:18px 0 0;padding:0}.split li{padding:11px 0;border-top:1px solid #8a919766}
+button.cp{font:500 16px "Host Grotesk",sans-serif;min-height:46px;padding:0 22px;border-radius:30px;border:1px solid #fff;background:none;color:#fff;margin-top:16px;cursor:pointer}button.cp:hover{background:#fff;color:#000}
+.made{display:grid;grid-template-columns:repeat(12,1fr);gap:72px 32px;margin-top:88px}.made>div{grid-column:span 4}.made strong{display:block;font-weight:300;font-size:clamp(80px,10vw,150px);line-height:.85;letter-spacing:-.07em;margin-bottom:22px}.made p{color:var(--soft);margin-top:8px}
+.made .ex{grid-column:span 12;display:grid;grid-template-columns:5fr 7fr;gap:48px;border-top:3px solid var(--ink);padding-top:30px}.ex h3{font-size:clamp(32px,3.8vw,56px);line-height:1;letter-spacing:-.045em;font-weight:400}.ex p+p{margin-top:16px}
+.why{display:grid;grid-template-columns:5fr 7fr;gap:72px;align-items:start}.why h2{position:sticky;top:110px}.ink .why p{font-size:clamp(19px,1.65vw,24px);line-height:1.5;letter-spacing:-.01em;color:#eef0f2}.why p+p{margin-top:1.15em}.ink .why .by{font-size:clamp(30px,2.8vw,42px);letter-spacing:-.045em;line-height:1;margin-top:1.3em}footer{padding:56px 0}footer .w{display:flex;flex-wrap:wrap;gap:14px 34px}footer p{margin-right:auto}
+@media(max-width:900px){body{font-size:17px}nav a:first-child{margin-right:4px}.w{padding:0 20px}nav div{padding:0 20px}
+.why{gap:32px}.why h2{position:static}#try{scroll-margin-top:46vh}.pin{height:46vh;height:46svh;z-index:1;background:var(--bg)}.over{margin-top:0}.beat{min-height:0;padding:56px 0}.beat p{font-size:18px}.hero{min-height:0;gap:22px;padding-top:12px!important}.hero h1{font-size:clamp(42px,12vw,84px);max-width:none}.try{min-height:0;padding:36px 0 80px;align-items:start}.tag{font-size:13px;padding:3px 9px}
+.why,.path li,.pair,.g,.split,.three,.made .ex,.bars>div{grid-template-columns:minmax(0,1fr);gap:14px}.pair,.g{gap:36px}.made{grid-template-columns:minmax(0,1fr)}.made>div,.made .ex{grid-column:auto}pre{font-size:13px;padding:20px}.split>div{padding:26px 22px}#res{min-height:12em}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+<nav aria-label="Main"><div><a href="#top">Redoubt</a><a href="#try">Try the walls</a><a href="#why">Why</a><a href="#home">What it does</a><a href="#yours">Your data</a><a href="#made">How it was built</a><a href="#builders">For developers</a><a href="https://github.com/aalittle/redoubt-harness">GitHub</a></div></nav>
+<main id="top">
+<div class="stage" id="stage"><div class="pin" id="pin"><img src="img/fort.webp" alt="" id="still"><canvas id="c" role="img" aria-label="A white model of the fort on Citadel Hill in Halifax, with a star-shaped wall inside another and an orange building in the yard"></canvas><span class="tag">Your computer</span><span class="tag">Read only</span><span class="tag">Your approval</span><span class="tag">Your data</span></div>
+<div class="over"><div class="w hero o1"><h1>Use AI on your private data without sending it to the cloud.</h1><div class="b"><p>Redoubt runs the AI on your own computer. You give it what you want it to see, such as the records of your house, and it helps you decide what to do. It changes nothing until you say yes.</p><div class="btns"><a class="btn" href="#home">See what it does</a><a href="#demo">Run it yourself, if you're a developer</a></div><p class="fine">It comes with an app for looking after a house. Today it takes a developer to set it up. Built by <a href="#why">Andrew Little</a>.</p></div></div>
+<div class="beat"><div class="w"><div><h2>The best questions are about private things.</h2><p>Where does our money go? What should we fix before winter? AI is good at helping with questions like those, but usually you have to send your records to somebody else's computer to get an answer.</p></div></div></div>
+<div class="beat"><div class="w"><div><h2>So bring the AI to your data.</h2><p>Redoubt runs a small open source model right where your data already is. It looks things up, weighs them and makes a suggestion, and you're the one who decides.</p></div></div></div>
+<div class="try" id="try"><div class="w"><div><h2>And it has to behave. Go ahead, test it.</h2><p>The black ball is something the AI might try, or another website. Pick one, and the wall that stops it turns orange.</p>
+<div class="opts" id="opts"></div><div id="res" aria-live="polite"></div><p class="fine">These walls hold the AI back. They don't stop somebody who can use your computer, because Redoubt has no login and your records aren't encrypted.</p><p class="fine">The fort is modelled on Citadel Hill in Halifax, Nova Scotia.</p></div></div></div></div></div>
+
+<section class="ink" id="why"><div class="w why"><h2>Why I'm building this</h2><div>
+<p>I'm Andrew Little. I've spent the last couple of years using AI models all day, every day, both the frontier ones and open source. I'm still deeply invested in Claude and the other frontier models. But I'm seeing an increasing need for us to keep control over our own data, and to do it without giving up access to AI, because there's a great deal that AI can help you see in it.</p>
+<p>That's why I started building Redoubt. I wanted a place where I could work on my own personal data, such as my finances, my family and my home, without ever sending it to a cloud provider. In some ways it's a bit too late for me, because some of that data is already in the cloud. But I'm hoping you might be early enough in your journey to decide to use something like Redoubt, or at least to start thinking about AI sovereignty and keeping your private data private.</p>
+<p>The idea is that your private data stays on your machine. You give Redoubt what you want it to have, and the AI behaves in a way where you, as the owner of the data, are always in control. <a href="#ends">There are limits to that, and I've listed them.</a></p>
+<p>I hope you find it useful. And please think of it as just a starting point for the kinds of agents we can build on top of our own private data, with open source models that run on your own computer.</p>
+<p class="by">Andrew Little</p></div></div></section>
+
+<section class="white" id="home"><div class="w"><h2>Say you're looking after a house.</h2><p class="lead">There's a list of things to fix, and there are the notes people leave, such as a puddle by the water heater that keeps coming back. So you ask what matters most, and the AI reads all of it and gives you an answer you can check.</p>
+<div class="big"><img src="img/gemma.webp" width="1920" height="1350" alt="The question What is the most important thing to fix next, answered with Water heater: Check and flush the tank, and the reasons under it"></div>
+<div class="pair"><div><h3>It tells you why</h3><p>This is a real answer from the AI, about a made-up house. It picked the water heater because of the puddle and the rust, and you can open the notes behind it. Its own words are marked as its own, because nothing checked them.</p></div><div><h3>The list is still yours</h3><p>You put the work in order, below, and the AI doesn't touch that. If you like a suggestion you approve it, and if you don't, nothing has changed.</p></div></div>
+<div class="big"><img loading="lazy" src="img/work.webp" width="1920" height="1290" alt="The work list, with work grouped by how soon it matters"></div>
+<p class="note">This is Redoubt Home, the app that comes with Redoubt. A house is just the example. Developers can build an app like it for other records you'd rather keep to yourself.</p></div></section>
+
+<section class="hot" id="yours"><div class="w"><h2>It's yours, so it stays with you.</h2><p class="lead">When you ask a cloud assistant about your own data, that data has to go to somebody's server to get you an answer. And then you depend on their policy for what's kept, who reads it and what it's used for. With Redoubt the AI, your records and the page all run on your computer.</p>
+<div class="pair"><div><h3>There's no account</h3><p>There's no sign-up, and no server of ours for your data to go to. You need the internet to install Redoubt and to download a model, and after that you don't.</p></div><div><h3>It doesn't report back</h3><p>There's no usage data, no crash report and no check for updates. The page doesn't even load a font from another site.</p></div><div><h3>The cloud is off, and real data can't use it</h3><p>Redoubt can use an AI in the cloud, for made-up data only, and it's off unless you set it up. If your data is real, it's refused.</p></div><div><h3>You can check</h3><p>Redoubt keeps a record on your computer of every step: which AI answered, what it read and who approved. And the code is open, so anybody can read it.</p></div></div></div></section>
+
+<section id="local"><div class="w"><h2>You only need a little intelligence, and it can be local.</h2><p class="lead">The AI is a small one, small enough to run on your own computer, so Redoubt doesn't ask it to do everything. Each part of a decision goes to whoever is good at it.</p>
+<div class="split three"><div><h3>Ordinary code gets the facts</h3><ul><li>Looks up your records</li><li>Works out the dates and adds up the amounts</li><li>Checks what the AI picked</li></ul></div><div><h3>The AI weighs them</h3><ul><li>Reads the notes people left</li><li>Picks what matters most</li><li>Suggests what to do about it</li></ul></div><div><h3>You decide</h3><ul><li>Look at what the answer is based on</li><li>Say yes or no</li><li>Nothing is saved before that</li></ul></div></div>
+</div></section>
+
+<section id="ends" style="padding-top:0"><div class="w"><h2>Where the walls end</h2><p class="lead">It's early, and there are things it doesn't protect you from. I'd rather you read them here than find out later.</p>
+<div class="pair"><div><h3>An app you add</h3><p>Its code has all of Redoubt's rights, the internet included, so only add one whose author you trust.</p></div><div><h3>Somebody at your computer</h3><p>Choosing a name on the page isn't a login. The database and the backups aren't encrypted, so turn on your disk encryption.</p></div><div><h3>A wrong answer</h3><p>A small local model can be wrong. Read what it proposes before you approve it.</p></div><div><h3>What nobody has checked</h3><p>No outside firm has reviewed the security. If you find a hole, <a href="https://github.com/aalittle/redoubt-harness/blob/main/SECURITY.md">report it in private</a>.</p></div></div></div></section>
+
+<section class="white" id="made"><div class="w"><h2>How it was built</h2><p class="lead">If you're here to see how I think about building with agents, this is the part to read.</p>
+<div class="made"><div class="ex"><h3>An answer that looked right, to a different question</h3><div><p>"What is the most important thing to fix next?" used to be answered by a rule. The rule saw "next," passed over "most important," and sorted the jobs by how late they were. So door hinges that were 105 days late came first, and a water heater with a puddle that had come back was fourth.</p><p>Now a rule only answers when it knows every word of the question. Anything else goes to the AI, which weighs facts that code has already looked up, and code checks what it picked. <a href="https://github.com/aalittle/redoubt-harness/blob/main/docs/adr/0152-a-model-weighs-what-code-looked-up.md">Read the decision</a></p></div></div>
+<div><strong>0</strong><h3>agent frameworks used</h3><p>The code that checks what the AI may do has to stand between the AI and everything it can use. A ready-made framework brings its own way around that, so this part is written from scratch. <a href="https://github.com/aalittle/redoubt-harness/blob/main/docs/adr/0003-no-agent-framework.md">Why</a></p></div><div><strong>74</strong><h3>written decisions</h3><p>Each one says what was decided, why, and usually what was turned down. A reversed decision gets a new record, and the old one stays. <a href="https://github.com/aalittle/redoubt-harness/tree/main/docs/adr">Read them</a></p></div><div><strong>12</strong><h3>rules that never break</h3><p>Claude, an AI from Anthropic, writes code here, and it works to these rules. A second Claude reviews each change, and a person decides on everything it finds. <a href="https://github.com/aalittle/redoubt-harness/blob/main/CLAUDE.md">The rules</a></p></div>
+<div class="ex"><h3>Tests that have to be able to fail</h3><div><p>There are more than 1,500 tests. The rule for the ones about security is that each must fail when you take its protection away. If it still passes, it wasn't testing anything.</p></div></div></div></div></section>
+
+<section class="white" id="run"><div class="w"><h2 id="builders">From here on, it's for developers.</h2><p class="lead">Redoubt is a harness: the code around a model that decides what it may read, what it may propose and when it has to stop. When you ask the sample app what should be fixed first, this is the run you get, step by step, and it's all in a trace you can open. The model is Gemma 4 E4B, a 6.86 GB download that takes about 6 GB of memory on a Mac with Apple Silicon.</p>
+<ol class="path">
+<li><h3>You ask</h3><p>The harness makes short-lived tokens for your role. An owner gets tools that read and tools that propose, and a viewer only gets the ones that read.</p><span>What should be fixed first in this house?</span></li>
+<li><h3>It looks at the log</h3><p>Each tool call is checked before it runs. What comes back is cleaned, and the model gets it as data.</p><span>noticed_again: Something was noticed about the water heater 2 times in 90 days</span></li>
+<li><h3>It looks at past work</h3><p>Code works out every date, so the model never writes a number about your house that you'd take for a fact.</p><span>past_work: Work on the water heater was done late 1 of 1 times</span></li>
+<li class="stop"><h3>It proposes, and stops</h3><p>The last tool returns a proposal and the run ends. That's as far as an agent can go by itself.</p><span>remind: Water heater, check and flush the tank, January 2, 2027</span></li>
+<li><h3>You decide</h3><p>If you approve, it's saved, and the trace says who approved it. If you don't, nothing has changed.</p><span>decision: approved</span></li></ol></div></section>
+
+<section class="white" id="scores"><div class="w"><h2>How often does the AI get it right?</h2><p class="lead">31 made-up houses, each with one right answer to what should be fixed first. The agent runs beside the same checks in a fixed order, with no model.</p>
+<div class="bars" id="bars"></div>
+<p class="note">Read these with care. It's one run each, with Gemma 4 E4B, and most of the houses were used while the agent was being changed. The server also held the model's replies to their form, which nothing does on a Mac. The 3 misses are notes that say all is well, which the agent took for a problem. On 42 open questions, set up the way a Mac runs the model, 35 were right. <a href="https://github.com/aalittle/redoubt-harness/blob/main/docs/evals.md">Every number, and how it was run</a></p></div></section>
+
+<section class="ink" id="build"><div class="w"><div class="g"><div><h2 style="font-size:clamp(40px,5vw,76px)">Build your own on it.</h2><p class="lead">An app is a Python package. The version is 0.8, so what an app may import can still change. This is a whole tool and the agent that uses it. The tool returns a proposal, and the harness holds it until a person approves.</p><p style="margin-top:24px"><a href="https://github.com/aalittle/redoubt-harness/blob/main/docs/build-an-app.md" style="color:#fff">Build an app in five steps</a></p></div><pre tabindex="0" aria-label="Code of a tool and an agent"><code><b>def</b> lend(context: ToolContext, loan: Lend) -&gt; Proposal:
+    <b>return</b> Proposal(<i>"lend"</i>, loan.model_dump(),
+                    <i>"You said that this was lent."</i>, affected_rows=1)
+
+LEND_TOOL = Tool(
+    name=<i>"lend"</i>,
+    description=<i>"Note that something was lent to somebody."</i>,
+    args_model=Lend,
+    effect=<i>"propose_write"</i>,
+    scope=<i>"household"</i>,
+    roles=frozenset({<i>"owner"</i>}),
+    handler=lend,
+)
+
+LENDER = AgentSpec(
+    name=<i>"lender"</i>,
+    pack=<i>"loans"</i>,
+    description=<i>"Notes what you lent."</i>,
+    instructions=<i>"When the person says that something "</i>
+                 <i>"was lent, call the tool lend."</i>,
+    tools=frozenset({<i>"lend"</i>}),
+)</code></pre></div>
+<div class="split" style="color:#121416"><div><h3>You bring</h3><ul><li>Tables, and views of them that questions may read</li><li>Tools that read or propose</li><li>Agents, with instructions and a list of tools</li><li>What the page shows</li><li>What the app answers, and what it won't</li></ul></div><div><h3>The harness does</h3><ul><li>The agent loop, and its limits on time and steps</li><li>A permission check on every tool call</li><li>Proposals, approvals and the write itself</li><li>Queries, as a role that can only read</li><li>The page, the traces and the scores</li></ul></div></div>
+<div class="g" id="demo" style="margin-top:110px;scroll-margin-top:100px"><div><h3 style="font-size:clamp(30px,3.2vw,46px)">Or run the demo first</h3><p style="margin-top:14px">You need a Mac or Linux, uv, and Docker running. You don't need a model. On a Mac with Apple Silicon, add --with-model and it offers to download Gemma, which is 6.86 GB.</p></div><div><pre id="cmd" tabindex="0" aria-label="Commands that start the demo"><code>git clone https://github.com/aalittle/redoubt-harness.git
+cd redoubt-harness
+uv run python scripts/demo.py</code></pre><button class="cp" data-copy type="button">Copy the commands</button></div></div></div></section>
+
+</main>
+<footer><div class="w"><p>Built by Andrew Little. Open source under Apache 2.0.</p><a href="https://github.com/aalittle/redoubt-harness">GitHub</a><a href="https://github.com/aalittle/redoubt-harness/blob/main/docs/README.md">Docs</a><a href="https://github.com/aalittle/redoubt-harness/blob/main/docs/architecture.md">Architecture</a></div></footer>
+<script src="three.min.js"></script>
+<script>{
+const $=i=>document.getElementById(i),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// wall: 2 your computer, 1 read-only, 0 approval, -1 nothing. out: starts at the data
+const T=[
+{t:'Send your data to an AI in the cloud',w:2,a:.3,out:1,h:'It stays on your computer',p:'Real data is never sent to one. That holds even if you have an account with one and have turned it on.',d:'Before every call, the code checks whether the household holds real or made-up data.'},
+{t:'Delete your records',w:1,a:2.5,h:'It can look, and it can\'t delete',p:'When the AI asks your database a question, it can only read what the app has opened up to it.',d:'Its SQL runs as a Postgres role that can only select from views, one statement at a time, for at most 5 seconds.'},
+{t:'Save a change without asking',w:0,a:.55,h:'It has to ask you',p:'The most it can do is write up a suggestion. You see exactly what would change, and you say yes or no.',d:'Tools read or return a proposal. Only an approval writes.'},
+{t:'Follow a trick hidden in a note',w:0,a:-.75,h:'It might be fooled, and it still has to ask you',p:'Somebody could hide an instruction in your records. The worst you get is a bad suggestion, and you can turn it down.',d:'Records reach the model as data, with its special tokens taken out.'},
+{t:'Let another website read your records',w:2,a:-2.3,h:'It never gets an answer',p:'Websites you visit can try to talk to your own computer. Redoubt checks who is asking and turns them away.',d:'Each request is checked for its host and origin before anything else runs.'},
+{t:'Give you a wrong answer',w:-1,a:3.6,h:'Nothing here stops that one',p:'An AI can be wrong. So the page shows you what the AI chose and what it\'s based on, and you make the decision.',d:'The scores further down show how often it missed, and why.'}];
+let pick=0,t0=0;const opts=$('opts');
+opts.innerHTML=T.map((x,i)=>`<button type="button" data-i="${i}" aria-pressed="${!i}">${x.t}</button>`).join('');
+const show=i=>{pick=i;t0=performance.now();[...opts.children].forEach((b,k)=>b.setAttribute('aria-pressed',k==i));$('res').innerHTML=`<b>${T[i].h}</b><p>${T[i].p}</p><small>${T[i].d}</small>`};
+opts.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)});show(0);
+$('bars').innerHTML=[['All 31 houses',28,15,31,1],['A rule can find it from dates and risks',5,5,5],['A note has to be read',9,3,12],['There are open repairs',4,1,4],['A second set, all mixed',10,6,10]].map(([n,a,f,o,all])=>`<div class="${all?'all':''}"><h3>${n}</h3><div><div class="bar"><i style="width:${a/o*62}%"></i>${a} of ${o} <small>agent</small></div><div class="bar f"><i style="width:${f/o*62}%"></i>${f} of ${o} <small>fixed order</small></div></div></div>`).join('');
+document.querySelector('[data-copy]').addEventListener('click',e=>navigator.clipboard.writeText($('cmd').textContent).then(()=>e.target.textContent='Copied',()=>e.target.textContent='Select it and copy'));
+let R3;try{R3=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,preserveDrawingBuffer:false})}catch(e){$('c').remove();$('pin').classList.remove('top')}
+if(R3){const V=THREE,sc=new V.Scene(),cam=new V.PerspectiveCamera(28,1,.1,200),pin=$('pin'),tags=[...pin.querySelectorAll('.tag')];
+const BG=0xe8eaec;sc.background=new V.Color(BG);R3.outputEncoding=V.sRGBEncoding;R3.shadowMap.enabled=true;R3.shadowMap.type=V.PCFSoftShadowMap;R3.setPixelRatio(Math.min(devicePixelRatio,2));
+sc.add(new V.HemisphereLight(0xffffff,0xc9d2da,.56));const sun=new V.DirectionalLight(0xfff6ea,.56);sun.position.set(-11,15,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,far:50});sun.shadow.radius=5;sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;sc.add(sun);
+const ground=new V.Mesh(new V.PlaneGeometry(200,200),new V.ShadowMaterial({color:0x26323c,opacity:.24}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;sc.add(ground);
+// the plan of Citadel Hill in Halifax, simplified. North is up. The origin is the long building in the yard
+const plan=a=>a.map(([x,y])=>new V.Vector2((x-655)/88,(525-y)/88));
+const OUT=plan([[118,372],[400,350],[440,392],[690,330],[712,268],[962,168],[1032,392],[1112,648],[820,692],[692,908],[486,782],[182,882],[184,622]]);
+const RAM=plan([[182,417],[385,400],[424,448],[724,376],[746,312],[924,240],[974,428],[1044,620],[786,656],[670,858],[480,728],[238,818],[240,604]]);
+const YARD=plan([[268,492],[362,474],[398,524],[774,434],[782,376],[862,352],[902,470],[958,582],[748,606],[652,768],[486,664],[300,738],[304,600]]);
+// moves every side of an outline in by d
+const inset=(p,d)=>p.map((q,i)=>{const a=p[(i+p.length-1)%p.length],b=p[(i+1)%p.length],u=q.clone().sub(a).normalize(),w=b.clone().sub(q).normalize(),n=new V.Vector2(u.y-0+w.y,-u.x-w.x).normalize(),c=n.x*u.y-n.y*u.x;return q.clone().add(n.multiplyScalar(d/Math.max(.45,c)))});
+const mat=c=>new V.MeshStandardMaterial({color:c,roughness:.95}),solid=(shape,h,c,b=0,y=0)=>{const o=new V.Mesh(new V.ExtrudeGeometry(shape,{depth:h,bevelEnabled:!!b,bevelThickness:b,bevelSize:b,bevelSegments:3}),mat(c));o.rotation.x=-Math.PI/2;o.position.y=y;o.castShadow=!!b;o.receiveShadow=true;sc.add(o);return o};
+const wall=(p,th,h,y)=>{const f=new V.Shape(p);f.holes.push(new V.Path(inset(p,th)));return solid(f,h,0xf7f8f8,.06,y)};
+const RR=[YARD,RAM,OUT],W=[wall(YARD,.22,.72,.42),wall(RAM,.42,.9,.1),wall(OUT,.3,.42,0)];
+solid(new V.Shape(OUT),.05,0xc9cfd4);solid(new V.Shape(RAM),.55,0xd9dee1);solid(new V.Shape(YARD),.02,0xe9e6df,0,.56);
+// the three outworks, each a low triangle with a wall around it
+[[[522,186],[448,338],[652,306]],[[1176,380],[992,306],[1052,496]],[[8,632],[176,734],[172,520]]].forEach(t=>{let p=plan(t);if(V.ShapeUtils.isClockWise(p)==false)p=p.reverse();wall(p,.2,.3,0);solid(new V.Shape(p),.06,0xd3d9dc)});
+const block=(x,y,w,d,h,roof,turn,m)=>{const g=new V.Group(),b=new V.Mesh(new V.BoxGeometry(w,h,d),m);b.position.y=h/2;g.add(b);
+// a hipped roof
+const e=.07,X=w/2+e,Z=d/2+e,k=X-Z*.9,P=[[-X,0,Z],[X,0,Z],[X,0,-Z],[-X,0,-Z],[-k,roof,0],[k,roof,0]],F=[0,1,5,0,5,4,1,2,5,2,3,4,2,4,5,3,0,4,0,2,1,0,3,2],G=new V.BufferGeometry();G.setAttribute('position',new V.Float32BufferAttribute(F.flatMap(i=>P[i]),3));G.computeVertexNormals();const q=new V.Mesh(G,m);q.position.y=h;g.add(q);
+g.children.forEach(o=>{o.castShadow=o.receiveShadow=true});const [c]=plan([[x,y]]);g.position.set(c.x,.58,-c.y);g.rotation.y=turn;sc.add(g);return g};
+const hot=new V.MeshStandardMaterial({color:0xff4a1c,emissive:0xff2a00,emissiveIntensity:.25,roughness:.6});
+const house=block(655,525,2.5,.82,.72,.42,.23,hot);[-1,-.6,-.2,.2,.6,1].forEach(x=>[-.3,.3].forEach(z=>{const c=new V.Mesh(new V.BoxGeometry(.09,.36,.09),hot);c.position.set(x,.98,z);c.castShadow=true;house.add(c)}));
+block(322,520,.85,.42,.3,.2,.23,mat(0xf7f8f8));block(826,408,.95,.42,.3,.2,.23,mat(0xf7f8f8));
+const lamp=new V.PointLight(0xff5a24,.6,5,1.6);lamp.position.set(0,2.2,0);sc.add(lamp);
+const ball=new V.Mesh(new V.SphereGeometry(.2,32,24),new V.MeshStandardMaterial({color:0x121416,roughness:.4}));ball.castShadow=true;sc.add(ball);
+const trail=new V.Mesh(new V.BoxGeometry(1,.02,.05),new V.MeshBasicMaterial({color:0x121416}));sc.add(trail);
+const white=new V.Color(0xf7f8f8),red=new V.Color(0xff4a1c),E=x=>x<0?0:x>1?1:x*x*(3-2*x),mix=(a,b,t)=>a+(b-a)*t;let vw=0,vh=0,cur=0;
+// how far out a wall reaches in one direction
+const edge=(p,a)=>{let best=0;const dx=Math.cos(a),dy=Math.sin(a);for(let i=0;i<p.length;i++){const A=p[i],B=p[(i+1)%p.length],ex=B.x-A.x,ey=B.y-A.y,d=dx*ey-dy*ex;if(Math.abs(d)<1e-6)continue;const t=(A.x*ey-A.y*ex)/d,u=(A.x*dy-A.y*dx)/d;if(t>best&&u>=0&&u<=1)best=t}return best};
+const size=()=>{const w=pin.clientWidth,h=pin.clientHeight;if(w!=vw||h!=vh){vw=w;vh=h;R3.setSize(w,h,false)}};
+const v=new V.Vector3(),put=(el,x,y,z)=>{v.set(x,y,z).project(cam);el.style.transform=`translate(${(v.x+1)/2*vw}px,${(1-v.y)/2*vh}px) translate(-50%,-50%)`};
+let seen=true;const frame=now=>{requestAnimationFrame(frame);const b=$('stage').getBoundingClientRect();if(b.bottom<0){return}size();const wide=innerWidth>900;
+let goal=E(1-($('try').getBoundingClientRect().top-(wide?0:innerHeight*.5))/(innerHeight*(wide?.7:.4)));cur=still?goal:mix(cur,goal,.14);const s=cur;
+const el=mix(.7,1.5,s),az=mix(.35,0,s)+(still?0:Math.sin(now/5200)*.05*(1-s)),D=wide?mix(28,29,s):mix(27,31,s)*(vw/vh<1?vh/vw*.95:1);cam.aspect=vw/vh;
+cam.position.set(Math.sin(az)*Math.cos(el)*D,Math.sin(el)*D,Math.cos(az)*Math.cos(el)*D);cam.lookAt(0,.2,0);
+wide?cam.setViewOffset(vw,vh,mix(-.215,-.2,s)*vw,mix(-.07,0,s)*vh,vw,vh):cam.clearViewOffset();cam.updateProjectionMatrix();
+const x=T[pick],on=s>.55,k=still?1:E((now-t0-250)/1300),far=8.2;let a0,a1;
+if(x.out){a0=1.5;a1=edge(RR[2],x.a)-.85}else{a0=far;a1=x.w<0?.75:edge(RR[x.w],x.a)+.32}
+const r=mix(a0,a1,k),cx=Math.cos(x.a),sz=-Math.sin(x.a);ball.visible=trail.visible=on;ball.position.set(cx*r,1.8,sz*r);const L=Math.abs(r-a0)+.01;trail.scale.x=L;trail.position.set(cx*(r+a0)/2,1.75,sz*(r+a0)/2);trail.rotation.y=x.a;
+W.forEach((o,i)=>{const hit=on&&x.w==i&&k>.93;o.material.color.lerp(hit?red:white,still?1:.16);tags[2-i].classList.toggle('on',hit)});tags[3].classList.toggle('on',on&&x.w<0&&k>.93);
+pin.classList.toggle('top',s>.8);[[RR[2],-1.571,.62],[RR[1],3.8,.1],[RR[0],-.6,.25]].forEach(([q,a,g],i)=>{const d=edge(q,a)+g;put(tags[i],Math.cos(a)*d,1,-Math.sin(a)*d)});put(tags[3],0,1,-1.15);
+R3.render(sc,cam)};requestAnimationFrame(frame);$('still').remove()}
+}</script></body></html>
