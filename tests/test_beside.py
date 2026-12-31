@@ -29,6 +29,14 @@ def test_what_lies_under_it_is_out_of_reach() -> None:
     assert 'event.key === "Escape" && over' in CHAT
 
 
+def test_what_a_question_is_about_is_what_stands_there() -> None:
+    # What a page's lists are set to is in the address, and not in the place that the page went to.
+    assert "pick: set?.on === on ? set.pick : at, row: null" in PAGE
+    # Another row can be chosen while the question is on its way, and a failed turn gives it back.
+    assert "setAbout((now) => (now?.is === on ? null : now))" in PAGE
+    assert "if (last.problem && !about)" in CHAT and "onAbout(asked.current)" in CHAT
+
+
 def test_the_styles_and_the_script_agree_on_where_it_has_room() -> None:
     [width] = re.findall(r"max-width: (\d+)px", (SRC / "beside.ts").read_text())
     over = f"@media (max-width: {width}px) {{\n  .talk {{ position: fixed;"

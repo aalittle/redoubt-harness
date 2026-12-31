@@ -64,6 +64,7 @@ export function Chat({
   page,
   about,
   onAbout,
+  onAsked,
   onHide,
   onSteps,
   onChanged,
@@ -76,6 +77,7 @@ export function Chat({
   page: Subject | null; // the page that is open, if it can be asked about
   about: Subject | null; // what the next question is about
   onAbout: (about: Subject | null) => void;
+  onAsked: (about: Subject) => void; // it went with a question. Another can have been chosen since
   onHide: () => void;
   onSteps: (run: string) => void;
   onChanged: () => void;
@@ -116,8 +118,18 @@ export function Chat({
   }, [working, fresh]);
 
   const worked = useRef(false);
+  const asked = useRef<Subject | null>(null); // what the last question was about
+  const back = useRef<Subject | null>(null); // put above the field again, and not by a press
   useEffect(() => {
     if (worked.current && !working && last) setTold(heard(last));
+    if (!working && last && asked.current) {
+      // A turn that came to nothing is not in the conversation, so the next question needs this again.
+      if (last.problem && !about) {
+        back.current = asked.current;
+        onAbout(asked.current);
+      }
+      asked.current = null;
+    }
     if (working) setTold("");
     worked.current = working;
   }, [working, last]);
@@ -135,7 +147,7 @@ export function Chat({
 
   // A row was put here from the page, and a question about it comes next.
   useEffect(() => {
-    if (!about) return;
+    if (!about || about === back.current) return; // that one takes the keyboard from nobody
     setListing(false);
     const timer = window.setTimeout(() => field.current?.focus()); // the list stood in its place
     return () => window.clearTimeout(timer);
@@ -150,7 +162,8 @@ export function Chat({
         await load().catch(() => undefined); // another tab can have opened another chat
         throw error;
       }
-      if (on) onAbout(null); // the questions after it have it from the conversation
+      asked.current = on;
+      if (on) onAsked(on); // the questions after it have it from the conversation
       // Only once it was taken, so that a refusal loses nothing. An example isn't what stands there.
       setText((now) => (now === typed ? "" : now));
       await load();
@@ -159,6 +172,7 @@ export function Chat({
   const other = (what: "new" | "open", body: { id?: string }) =>
     act(async () => {
       await post(`${PATH}/${what}`, body, false);
+      asked.current = null;
       atEnd.current = true;
       await load();
       setListing(false);
