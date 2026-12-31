@@ -140,7 +140,12 @@ def test_a_purpose_that_is_not_kept_is_named(reader: Reader) -> None:
     asking.write_text(asking.read_text().replace('"what is lent"', '"what did I lend"'))
     said = reader.run("purpose", code=1)
     assert "'What is lent?' goes to nobody, not rules" in said
-    assert "Limit: nobody answers 'What is lent?'" in said
+    assert "Limit: 'What is lent?' goes to nobody" in said
+    reading = reader.folder / "reading.py"
+    asking.write_text(asking.read_text().replace('"what did I lend"', '"what is lent"'))
+    reading.write_text(reading.read_text().replace("SELECT thing,", "SELECT thingy,"))
+    said = reader.run("purpose", code=1)
+    assert "'What is lent?' goes to a query that fails, not rules" in said
 
 
 def test_records_that_cannot_be_read_are_an_error_and_no_crash(reader: Reader) -> None:

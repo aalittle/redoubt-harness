@@ -144,7 +144,7 @@ def test_an_app_can_test_every_promise(web: World) -> None:
     assert len(said) == 4
     assert "a name that is not in the records" in said[0]
     assert "'Any beans?' goes to nobody, not rules" in said[1]
-    assert "goes to rules, not a look" in said[2] and "nobody answers 'Any news?'" in said[3]
+    assert "goes to rules, not a look" in said[2] and "'Any news?' goes to nobody" in said[3]
 
 
 def says(web: World) -> Any:
