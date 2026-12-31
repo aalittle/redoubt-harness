@@ -88,6 +88,8 @@ An app takes part with `PackSpec.chat`, a `ChatPart`: the function that runs a q
 
 On the page the chat is a panel beside every page that is not part of any (`web/src/Chat.tsx`), so the conversation, what is typed and the place in it stay when the page changes. It starts again for another member. In a window under 1,280 px it lies over the page, which then can't be reached until it is closed. Whether it is hidden is the one thing that the page keeps in the browser, and not a record of anything. `GET /api/pack` says whether the app takes part, and with no model the panel says what to do. A saved change has Undo where the app gives a way in `ChatPart.undo`: the form that takes it back, and for which kinds.
 
+A question can be about a row or a page ([ADR 0164](adr/0164-the-chat-can-be-asked-about-a-row.md)). The browser sends the names of the screen and the row (`about` in `POST /api/chat`). The server opens the screen again as that member, `src/redoubt/about.py` turns what stands there into data, and `run_question(about=...)` puts it before the question, as the result of a look at the page that the scanner has checked. `GridRow.record` says where a query finds the row.
+
 **Naming in this doc.** Each app has a read schema and a read role of its own, such as `home` and `redoubt_read_home_maintenance` ([ADR 0170](adr/0170-names-of-its-own.md)). The role can see only that schema. This doc writes `ask` and `redoubt_ask` for them, which are the names of an app that came first.
 
 **Routing.** The harness provides the mechanism (try rules, then local, then API if allowed, recording reasons). Each agent's `RoutingPolicy` supplies the policy. The table in section 4 shows such a policy.

@@ -43,6 +43,8 @@ class GridRow:
     kind: str = ""  # one of `Grid.kinds`
     later: bool = False  # left out until the person asks for these
     removable: bool = False  # opening it shows the grid's `removes`
+    # Where a query finds it, such as "home.jobs, id 3". The chat is told when it is asked about it
+    record: str = ""
 
 
 @dataclass(frozen=True)

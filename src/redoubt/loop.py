@@ -81,6 +81,7 @@ MEMORY_CALL_ID = "member_notes"
 MEMORY_TOOL_NAME = "read_member_notes"
 DATA_CALL_ID = "job_data"
 DATA_TOOL_NAME = "read_job_data"
+ABOUT_TOOL_NAME = "look_at_the_page"  # what the person has in front of them. No such tool either
 
 
 @dataclass(frozen=True)
@@ -739,6 +740,17 @@ class _Run:
             self.document(MEMORY_CALL_ID, notes, private=True, answers_rest_on_it=True),
         ]
 
+    def about_turn(self, about: dict[str, Any]) -> list[Message]:
+        """What a question is about, as a document that stands before it. A conversation can have
+        several, so each has an id of its own."""
+        id = f"about_{self.context.run_id.hex[:12]}"
+        self.seen_call_ids.add(id)
+        call = ToolCall(id=id, function=FunctionCall(name=ABOUT_TOOL_NAME, arguments="{}"))
+        return [
+            AssistantMessage(tool_calls=[call]),
+            self.document(id, about, answers_rest_on_it=True),
+        ]
+
     def data_turn(self, data: dict[str, Any]) -> list[Message]:
         """What a job works on, as a document: the same shape as memory, for the same reason."""
         self.seen_call_ids.add(DATA_CALL_ID)
@@ -780,10 +792,13 @@ class _Run:
             self.trace.emit(ToolCallEvent, call_id=call, tool=name, arguments="", effect="read")
             self.trace.emit(ToolResultEvent, call_id=call, ok=True, summary=found, duration_ms=0)
 
-    def loop(self, user_input: str, data: dict[str, Any] | None) -> None:
+    def loop(
+        self, user_input: str, data: dict[str, Any] | None, about: dict[str, Any] | None = None
+    ) -> None:
         messages: list[Message] = [
             SystemMessage(content=self.agent.instructions),  # the pack's words, not data
             *self.earlier,  # turns of this conversation that ended well, checked when they ran
+            *([] if about is None else self.about_turn(about)),
             self.question(user_input),
         ]
         begins = 1 + len(self.earlier)
@@ -913,6 +928,7 @@ def run_agent(
     end: EndRun | None = None,
     stopped: Callable[[], bool] = lambda: False,
     earlier: Sequence[Message] = (),
+    about: dict[str, Any] | None = None,
 ) -> RunResult:
     """Run one agent on one question.
 
@@ -924,6 +940,8 @@ def run_agent(
     `stopped` says whether a person wants it to stop. It is asked between model calls and between
     tool calls, because a call that has started can't be interrupted.
     `earlier` is the `turn` of each run before this one in a conversation, one after the other.
+    `about` is what the person has in front of them and asks about. The model gets it as a document
+    before the question, checked like a tool result.
 
     Nothing the model, a tool, or the authorizer does escapes as an exception, and a run_end is
     always attempted. Only a wrong setup (see _check_boundary) or an interrupt such as Ctrl-C is
@@ -959,12 +977,12 @@ def run_agent(
             user_input=user_input,
             harness_version=redoubt.__version__,
             eval_mode=eval_mode,
-            kind="question" if data is None else "job",
+            kind="question" if data is None and about is None else "job",
         )
         if begin is not None:
             begin()
         run.trace_done(done)
-        run.loop(user_input, data)
+        run.loop(user_input, data, about)
     except _Stop as stop:
         result.stop_reason = stop.reason
         result.error = strip_controls(stop.error) if stop.error else None

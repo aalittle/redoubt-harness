@@ -2,11 +2,11 @@
 
 **Result: a small local model can lead, and gets more right than Ask.** Gemma 4 E4B got 35 of 50 questions right when it chose the lookups and wrote its own SQL. Ask got 19 of the same 50, and 14 of those are of a kind it was not built for. On the other 36 it is 26 to 18. The chat can do things that Ask can't: follow-ups, sums that nobody planned, and changes asked for in plain words. But it is sometimes wrong in a sure voice, and only the query shows it. Measured on December 31, 2026, on made-up data ([#104](https://github.com/aalittle/redoubt-harness/issues/104)).
 
-This measured a prototype ([88da73e](https://github.com/aalittle/redoubt-harness/commit/88da73e)). [ADR 0161](../adr/0161-the-model-leads-the-chat.md) then decided to build the chat, and the chat has changed since. **These scores are the prototype's**, and what it could not do yet is about the prototype too.
+These are the numbers of the prototype. The chat that was built from it is in [ADR 0161](../adr/0161-the-model-leads-the-chat.md), and what these scores settled is in [ADR 0165](../adr/0165-what-is-typed-in-the-chat-goes-to-the-chat.md).
 
 ## How it works
 
-In Ask, code decides what to look up and writes every figure. In the chat, the model does.
+In Ask, code decides what to look up and writes every figure from the records. In the chat, the model does.
 
 1. It gets the question, up to six earlier turns, and what each of the app's four views holds.
 2. It writes one SELECT at a time. Each runs as the app's read role, through the same isolation as any generated SQL ([technical design, section 6](../technical-design.md)). It sees the rows, and goes on for up to 12 steps or 5 minutes.
@@ -42,7 +42,7 @@ So the score holds, and a single answer does not. Ask was run once.
 
 The first version got 22 of the 36 right by words. The last one got 26. In between:
 
-- **An error that the model can read.** After a failed query it said that it would try again, and stopped. Now the error ends with what to do. In the last run 7 questions had a refused query, and 6 of those still ended in a right answer by words.
+- **An error that the model can read.** After a failed query it said that it would try again, and stopped. Now the error ends with what to do. In the run in the table above, 7 questions had a refused query, and 6 of those still ended in a right answer by words.
 - **One push.** If it only offers to look, or stops after a query that failed or found nothing, code tells it once to go on. Nobody has to say yes to reading.
 - **More exact instructions** about dates in Postgres and one query at a time.
 
@@ -50,7 +50,7 @@ One version in between did worse, because of Redoubt itself. The scanner blanks 
 
 ## Where it fails
 
-Every miss of the last run, read by hand:
+Every miss of the run in the table above, read by hand:
 
 | Asked | What went wrong |
 |---|---|
@@ -82,7 +82,7 @@ It used a skill for 3 of the 50 questions.
 
 - **Ask has no earlier turns**, so it got each follow-up bare, and none right. It can draft a change from a question only where code can read one, which was 1 of 7. That leaves 36 questions that are fair to both.
 - **Ask misses in the open.** For 11 of the 50 it said that the model could not answer, and listed the facts. One of those was its time limit, which a faster computer might not meet. Most of its other misses show true facts about something else.
-- **The chat misses in a sure voice**, as with the $1097. In Ask, code writes every figure, so that can't happen there.
+- **The chat misses in a sure voice**, as with the $1097. In Ask, code writes every figure from the records, so that can't happen there. Its general knowledge is the model's own words too. It can hold a wrong figure, and is labelled as not checked ([ADR 0156](../adr/0156-general-knowledge-beside-the-records.md)).
 - **Ask is better at what it was made for**, by 9 to 8. It was right 4 times where the chat was not: the last work on the water heater, the cost of next year, the smoke alarms and the chimney check.
 - A check by words gives Ask 25. That is too kind: Ask lists many facts, and a right name among them counts.
 
@@ -102,4 +102,4 @@ It used a skill for 3 of the 50 questions.
 ## If this goes on
 
 - Keep the page's lists, forms and sums in code. They are right each time.
-- Let the chat use the app's own checks as tools beside SQL, such as "what is late" and "what will it cost". Ask already has them, and they answer what the model got wrong most.
+- Let the chat use the app's own checks as tools beside SQL, such as "what is late" and "what will it cost". Ask has them. It got 4 of the chat's 15 misses right, and 2 of those are about what is due or what it will cost. So that they would help more is a guess, to be tested.
