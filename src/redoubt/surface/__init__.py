@@ -54,6 +54,9 @@ from redoubt.surface.figures import (
     Step,
     Way,
     Word,
+    typed,
+    typed_in,
+    typed_part,
 )
 from redoubt.surface.forms import (
     Draft,
@@ -198,4 +201,7 @@ __all__ = [
     "found_json",
     "screen_json",
     "told_json",
+    "typed",
+    "typed_in",
+    "typed_part",
 ]

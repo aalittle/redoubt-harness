@@ -24,11 +24,13 @@ export type Field = {
   only_if: [string, string] | null;
 };
 export type Option = { pick: string; label: string; under: string };
-/** One list of a screen's filters. */
+/** One list of a screen's filters, or a field to type in. */
 export type Word = {
   name: string;
   options: Option[];
   chosen: string;
+  text: string | null; // what was typed in the field. null: it is a list
+  example: string;
 };
 /** What the importer must be told before it can read a file. Nothing has been saved yet. */
 export type FileQuestion = {

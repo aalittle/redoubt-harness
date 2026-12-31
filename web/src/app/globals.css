@@ -1057,6 +1057,9 @@ button.grid-name:hover:not([aria-disabled]) { background: none; text-decoration:
 /* The lists that narrow what a page shows. */
 .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 12px 16px; margin: 20px 0; }
 .filters .field { margin: 0; min-width: 0; }
+.filters .field:has(> .typed) { grid-column: 1 / -1; max-width: 560px; }
+.typed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.typed input { flex: 1 1 180px; min-width: 0; }
 .aside { color: var(--quiet); font: 400 13px/1.38 var(--plain); margin-left: 4px; }
 .finding { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
 .finding > * { min-width: 0; }

@@ -79,6 +79,9 @@ from redoubt.surface import (
     Way,
     Word,
     Wording,
+    typed,
+    typed_in,
+    typed_part,
 )
 
 __all__ = [
@@ -160,4 +163,7 @@ __all__ = [
     "Way",
     "Word",
     "Wording",
+    "typed",
+    "typed_in",
+    "typed_part",
 ]
