@@ -348,6 +348,13 @@ html:has(.saves > .note) [role="status"].note.low:not(.empty) { position: static
 .talk-about > .link { margin-inline-end: 12px; }
 .talk-about > span + .link { margin-inline-start: 12px; }
 @media (pointer: coarse), (max-width: 700px) { .talk p.talk-about > .link { min-height: 44px; } }
+.talk .typed:has(.talk-also) { flex-wrap: wrap; gap: 8px 12px; }
+.talk-also { display: flex; flex: 0 0 100%; flex-wrap: wrap; align-items: center; gap: 0 20px; margin: 0; padding: 0; border: 0; }
+.talk-also > legend { float: left; margin-inline-end: 4px; padding: 0; }
+.talk .talk-also > .tick { flex: none; align-items: center; min-height: 32px; }
+.talk .talk-also :is(.tick > span, .label) { margin: 0; font: inherit; }
+.talk .talk-also input { width: 18px; margin: 0; }
+@media (pointer: coarse), (max-width: 700px) { .talk .talk-also > .tick { min-height: 44px; } .talk .talk-also input { width: 24px; } }
 .said > .quiet { display: block; }
 .talk textarea { display: block; width: 100%; max-height: 160px; padding: 8px 12px; border: 1px solid var(--quiet); border-radius: 4px; background: var(--field); resize: none; field-sizing: content; min-height: 60px; }
 .cap { display: inline-block; text-decoration: underline; text-decoration-color: var(--act); text-underline-offset: 0.17em; }

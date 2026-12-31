@@ -7,6 +7,7 @@ because the schemas and roles were made by it. See docs/adr/0146-add-and-remove-
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import LiteralString
 
 import psycopg
 from psycopg import errors, sql
@@ -45,6 +46,13 @@ def recorded_apps(conn: psycopg.Connection[TupleRow]) -> list[PackDb]:
     return [PackDb(name, Path(), read_role, schema) for name, read_role, schema in rows]
 
 
+# The chats that hold something of an app: its own, and another app's that looked in it (ADR 0167).
+ABOUT: LiteralString = (
+    "(c.app = %(app)s or exists (select 1 from public.chat_turn t where t.chat_id = c.id"
+    " and t.came->'steps' @> jsonb_build_array(jsonb_build_object('app', %(app)s::text))))"
+)
+
+
 def what_it_holds(settings: DbSettings, pack: PackDb, harness_kinds: Sequence[str]) -> Holds:
     with settings.connect(SUPERUSER, autocommit=True) as conn:
         conn.execute("set search_path = pg_catalog")
@@ -64,8 +72,9 @@ def what_it_holds(settings: DbSettings, pack: PackDb, harness_kinds: Sequence[st
         assert row is not None
         said = None
         if _has(conn, "public.chat"):
-            about = "select count(*) from public.chat where app = %s"
-            said = conn.execute(about, (pack.name,)).fetchone()
+            said = conn.execute(
+                "select count(*) from public.chat c where " + ABOUT, {"app": pack.name}
+            ).fetchone()
         return Holds(len(tables), rows, row[0], row[1], 0 if said is None else said[0])
 
 
@@ -133,7 +142,7 @@ def take_out(
                     "delete from public.schema_migrations where migration_set = %s", (pack.name,)
                 )
                 if _has(conn, "public.chat"):  # what was said about its data holds some of it
-                    conn.execute("delete from public.chat where app = %s", (pack.name,))
+                    conn.execute("delete from public.chat c where " + ABOUT, {"app": pack.name})
                 conn.execute("delete from public.installed_app where name = %s", (pack.name,))
             ensure_search_path(conn, settings.database, others)
             return [

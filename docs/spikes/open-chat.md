@@ -60,6 +60,22 @@ The worst misses still state something false in a sure voice. The most expensive
 
 Of the 14 questions that the prototype was not improved with, it got 7 right, where the prototype got 10. Of the other 36 it got 28, where the prototype got 25. With one run, neither says much. No question changed the data. The middle answer took 35 seconds, and the longest 129, on the same 4 cores.
 
+## With a second app ticked
+
+The chat can also look in another app that a person ticks ([ADR 0167](../adr/0167-a-query-tool-for-each-app.md)). The same 50 questions about the house, once more with the made-up garden of the tests ticked: how much worse does it get when it is told of another app's tables and has one more tool? One run of each, and the one with one app is the run above.
+
+| | One app | A second one ticked |
+|---|---|---|
+| By words | 37 of 50 | 33 of 50 |
+| **Read by hand** | **35 of 50** | **33 of 50** |
+
+- Right only with one app: the average cost of the gutters, the yearly chimney check, and the month with the highest costs. For the month it wrote two queries that the database refused.
+- Right only with a second one ticked: when the most urgent repair was noticed.
+- 5 questions changed between two runs of the same version, so 2 says little. It doesn't say that a second app is free.
+- No query about the house was put to the garden.
+
+Of 6 more questions, 3 about the garden and 3 about both apps, it got 4 right: both counts in one answer, which there is more of, the tomatoes, and the slugs. It failed to find the best bed and what the north bed gave. Both times it joined two views on columns that don't match.
+
 ## What helped
 
 The first version got 22 of the 36 right by words. The last one got 26. In between:
