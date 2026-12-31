@@ -1,6 +1,6 @@
 # ADR 0053: When something is gone, the page says what still works
 
-Status: proposed (#203)
+Status: accepted, Dec 31, 2026 (#203).
 
 ## Context
 

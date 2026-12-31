@@ -1,6 +1,6 @@
 # ADR 0030: An agent has a screen of its own, and a rule can be taken back
 
-Status: proposed
+Status: accepted, Dec 31, 2026.
 
 ## Context
 

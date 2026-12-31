@@ -1,6 +1,6 @@
 # ADR 0111: Five places, down the side and along the bottom of a phone
 
-Status: proposed (#403). It takes the place of [ADR 0065](0065-one-bar-on-every-view.md), except that the ways are links, that old addresses still work, and that the letter and an answer stay when another view is open. It changes one point of ADR 0059: Review is called To do.
+Status: accepted, Dec 31, 2026 (#403). It takes the place of [ADR 0065](0065-one-bar-on-every-view.md), except that the ways are links, that old addresses still work, and that the letter and an answer stay when another view is open. It changes one point of ADR 0059: Review is called To do.
 
 ## Context
 

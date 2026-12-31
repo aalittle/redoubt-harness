@@ -1,6 +1,6 @@
 # ADR 0019: A token is for one run, and storing a proposal checks it again
 
-Status: proposed (#76)
+Status: accepted, Dec 31, 2026 (#76).
 
 ## Context
 

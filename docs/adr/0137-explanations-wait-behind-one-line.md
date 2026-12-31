@@ -1,6 +1,6 @@
 # ADR 0137: Explanations wait behind one line
 
-Status: proposed (#430). It changes where the promises of [ADR 0017](0017-promises-report-what-they-cannot-check.md) stand, and nothing about how they are checked.
+Status: accepted, Dec 31, 2026 (#430). It changes where the promises of [ADR 0017](0017-promises-report-what-they-cannot-check.md) stand, and nothing about how they are checked.
 
 ## Context
 

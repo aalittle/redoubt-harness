@@ -1,6 +1,6 @@
 # ADR 0020: After reading private text, prose is hashed and quotes are blanked
 
-Status: proposed (#31)
+Status: accepted, Dec 31, 2026 (#31).
 
 ## Context
 

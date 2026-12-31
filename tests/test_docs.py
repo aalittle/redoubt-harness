@@ -79,3 +79,14 @@ def test_every_decision_that_a_decision_names_is_here_or_listed_as_left_out() ->
             named |= set(re.findall(r"\d{4}", some))
     listed = re.findall(r"^\| (\d{4}) \|", (ROOT / "docs" / "README.md").read_text(), re.MULTILINE)
     assert sorted(named - here) == sorted(listed)
+
+
+@pytest.mark.parametrize(
+    "record", sorted((ROOT / "docs" / "adr").glob("*.md")), ids=lambda path: path.name[:4]
+)
+def test_a_decision_says_whether_it_holds(record: Path) -> None:
+    """ "Proposed" is only for what is not built. Sixty records once said it of code that ran."""
+    found = re.search(r"^Status: (.*)$", record.read_text(), re.MULTILINE)
+    assert found is not None
+    known = r"accepted, |replaced by \[ADR \d{4}\]|proposed, .*\. Not built: "
+    assert re.match(known, found[1]), found[1]

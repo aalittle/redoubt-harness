@@ -1,6 +1,6 @@
 # ADR 0028: A pack describes a screen, and owns the words for its data
 
-Status: proposed (#139)
+Status: accepted, Dec 31, 2026 (#139). [ADR 0151](0151-the-page-has-no-parts-for-one-subject.md) has the kinds of block there are now, in place of the five in point 2.
 
 ## Context
 

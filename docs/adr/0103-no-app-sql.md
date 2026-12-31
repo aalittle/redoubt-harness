@@ -1,6 +1,6 @@
 # ADR 0103: An app has no SQL on the harness's tables
 
-Status: proposed (#355). Adds to [ADR 0100](0100-one-public-interface-for-apps.md).
+Status: accepted, Dec 31, 2026 (#355). Adds to [ADR 0100](0100-one-public-interface-for-apps.md).
 
 ## Context
 

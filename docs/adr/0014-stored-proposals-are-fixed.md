@@ -1,6 +1,6 @@
 # ADR 0014: A stored proposal can't be edited, and every decision has its own trace
 
-Status: proposed (#75)
+Status: accepted, Dec 31, 2026 (#75).
 
 ## Context
 

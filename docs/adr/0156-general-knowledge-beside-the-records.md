@@ -1,6 +1,6 @@
 # ADR 0156: An answer can hold the model's general knowledge, kept apart from the records
 
-Status: proposed (#54). Changes point 3 of [ADR 0148](0148-an-agent-for-open-questions.md), and changes what point 4 of [ADR 0152](0152-a-model-weighs-what-code-looked-up.md) says of an agent that did not finish.
+Status: accepted, Dec 31, 2026 (#54). Changes point 3 of [ADR 0148](0148-an-agent-for-open-questions.md), and changes what point 4 of [ADR 0152](0152-a-model-weighs-what-code-looked-up.md) says of an agent that did not finish.
 
 ## Context
 

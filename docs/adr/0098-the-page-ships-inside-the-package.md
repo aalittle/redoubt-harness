@@ -1,6 +1,6 @@
 # ADR 0098: The page ships inside the package
 
-Status: proposed (#331). Adds to ADR 0015.
+Status: accepted, Dec 31, 2026 (#331). Adds to ADR 0015.
 
 ## Context
 

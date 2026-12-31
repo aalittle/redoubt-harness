@@ -1,6 +1,6 @@
 # ADR 0083: The page opens only from the link that Redoubt prints
 
-Status: proposed (#286)
+Status: accepted, Dec 31, 2026 (#286). [ADR 0142](0142-one-command-shows-it-working.md) replaces point 6: `redoubt web --open` opens the page on a Mac, and hands the link over where no other account can read it.
 
 ## Context
 

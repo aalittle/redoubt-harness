@@ -1,6 +1,6 @@
 # ADR 0140: The sample app is a package of its own
 
-Status: proposed (#334). Adds to [ADR 0100](0100-one-public-interface-for-apps.md) and ADR 0105.
+Status: accepted, Dec 31, 2026 (#334). Adds to [ADR 0100](0100-one-public-interface-for-apps.md) and ADR 0105.
 
 ## Context
 

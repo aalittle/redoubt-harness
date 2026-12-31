@@ -1,6 +1,6 @@
 # ADR 0017: The three promises report what they could not check
 
-Status: proposed (#94)
+Status: accepted, Dec 31, 2026 (#94).
 
 ## Context
 
