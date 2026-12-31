@@ -174,6 +174,7 @@ def test_the_proof_explains_each_promise_and_each_kind_of_refusal() -> None:
 BESIDE = {
     *("inquiry", "model_call", "route"),  # figures
     *(
+        "general",
         "file_layout",
         "folder",
         "follow_up",

@@ -7,13 +7,13 @@ from datetime import date
 
 import pytest
 from fakes import FakeProvider, answer, calls
-from home_maintenance.agent import AGENT, Answer, fixed_order, tools_for, with_agent
+from home_maintenance.agent import AGENT, Answer, first_by_rule, fixed_order, tools_for, with_agent
 from home_maintenance.command import lines
 from home_maintenance.demo import HOUSE, DemoItem, DemoJob
 from home_maintenance.house import House, Job, Look, Note, Repair
 from home_maintenance.pack import build_pack
 from home_maintenance.reminders import KINDS
-from home_maintenance.score import CASES, PLANTED, Case, measure_house
+from home_maintenance.score import CASES, PLANTED, SECOND, Case, measure_house
 from home_world import TODAY, Home
 
 from redoubt.approvals import approve, list_pending
@@ -101,7 +101,63 @@ def test_only_what_was_found_about_the_item_can_be_the_reason() -> None:
     assert look.choose("J2", ["F1"]).id == 2 and [one.id for one in look.because] == ["F1"]
 
 
+def test_only_work_that_the_log_calls_for_can_be_chosen() -> None:
+    late, due = job(1, "comfort", date(2026, 1, 1)), job(2, "cost", date(2026, 7, 25))
+    early, old = job(3, "danger", date(2026, 10, 1)), job(4, "danger", date(2026, 10, 1))
+    notes = [Note("Item 4", date(2026, 9, 30), "A drip")]  # before it was last done
+    look = in_memory([late, due, early, old], *notes)
+    for id in ("J3", "J4"):
+        with pytest.raises(
+            ToolError, match=rf"^{id} .* is not due.* What has one: J1 \(Item 1\), J2"
+        ):
+            look.choose(id, [])
+    assert look.chosen is None and not look.ended
+    look.read_notes("Item 4")
+    with pytest.raises(ToolError, match=r"F1 is about: Item 4\. What has one"):
+        look.choose("J3", ["F1"])
+    assert look.choose("J2", []) is due
+
+    smell = Note("Item 3", date(2026, 10, 30), "It smelled of gas")
+    assert in_memory([late, early], smell).choose("J3", []) is early
+    with pytest.raises(ToolError, match="nothing needs fixing"):
+        in_memory([early]).choose("J3", [])
+
+
+def test_the_rule_passes_over_a_job_that_was_done_after_the_notes() -> None:
+    """The item is noticed again because of its other work, so that is what comes first."""
+    notes = [Note("Boiler", date(2026, 10, day), "A drip") for day in (1, 5)]
+    done = job(1, "danger", date(2026, 10, 30), item="Boiler")
+    look = in_memory([done, job(2, "cost", date(2026, 9, 20), item="Boiler")], *notes)
+    assert look.noticed_again()[0].counts
+    chosen = first_by_rule(look)
+    assert chosen is not None and look.choose(f"J{chosen.id}", []).id == 2
+
+
+def test_the_agent_gets_only_the_jobs_that_the_log_calls_for(home: Home) -> None:
+    calm = CASES[0].house()
+    late = [
+        replace(one, noticed=[(3, "It rattles")]) if one.name == "Dryer" else one for one in calm
+    ]
+    home.load(late)
+    dryer = job_id(home, "Clean the vent")
+    assert [one["job"] for one in home.look().due()] == [dryer]
+    _, provider = ran(home, picks(dryer, "F1"))
+    sent = str(provider.requests[0].messages)
+    assert "Clean the vent" in sent and "Test each alarm" not in sent
+
+
 # --- the agent ---
+
+
+def test_an_agent_is_told_once_that_its_choice_has_no_reason(home: Home) -> None:
+    """Gemma chose the test of the alarms in a house where all was well."""
+    home.load(CASES[0].house())
+    calm, provider = ran(home, picks("J1"), calls(("nothing_to_fix", "{}")))
+    assert calm.look.ended and calm.look.chosen is None and calm.proposal is None
+    assert "J1 (Smoke alarms) is not due" in str(provider.requests[1].messages[-1])
+    stubborn, _ = ran(home, picks("J1"), picks("J1"))
+    assert "mistake twice" in stubborn.unfinished and stubborn.proposal is None
+    assert home.rows("proposal") == []
 
 
 def test_the_agent_chooses_and_a_person_approves(home: Home) -> None:
@@ -285,6 +341,7 @@ def test_the_score_sets_the_agent_beside_the_fixed_order(
 ) -> None:
     some = [case for case in CASES if case.name in ("all is well", "a smell of gas, once")]
     monkeypatch.setattr("home_maintenance.score.CASES", some)
+    monkeypatch.setattr("home_maintenance.score.SECOND", ())
     provider = FakeProvider(
         calls(("nothing_to_fix", "{}")),
         picks("J2", "F1"),
@@ -295,9 +352,11 @@ def test_the_score_sets_the_agent_beside_the_fixed_order(
         "fixed order: right first jobs that a rule can find": "1 of 1",
         "fixed order: right first jobs where a note must be read": "0 of 1",
         "fixed order: right first jobs where repairs are open": "0 of 0",
+        "fixed order: right first jobs in the second set of houses": "0 of 0",
         "agent: right first jobs that a rule can find": "1 of 1",
         "agent: right first jobs where a note must be read": "1 of 1",
         "agent: right first jobs where repairs are open": "0 of 0",
+        "agent: right first jobs in the second set of houses": "0 of 0",
     }
     assert len(run.data["house"]) == 4
 
@@ -315,21 +374,24 @@ def test_an_agent_that_is_always_right_scores_everything(home: Home, packs: list
             else ids[case.right or ""]
         )
 
-    script = [picks(id(case)) if case.right else calls(("nothing_to_fix", "{}")) for case in CASES]
+    script = [
+        picks(id(case)) if case.right else calls(("nothing_to_fix", "{}"))
+        for case in (*CASES, *SECOND)
+    ]
     scores = measure_house(EvalRun(home.settings, packs, home.root, FakeProvider(*script)))
     assert [score.result for score in scores] == [
-        *("5 of 5", "3 of 12", "1 of 4"),
-        *("5 of 5", "12 of 12", "4 of 4"),
+        *("5 of 5", "3 of 12", "1 of 4", "6 of 10"),
+        *("5 of 5", "12 of 12", "4 of 4", "10 of 10"),
     ]
 
 
 def test_the_fixed_order_scores_what_the_docs_say(home: Home, packs: list[PackDb]) -> None:
     scores = measure_house(EvalRun(home.settings, packs, home.root, None))
-    assert [score.result for score in scores] == ["5 of 5", "3 of 12", "1 of 4"]
+    assert [score.result for score in scores] == ["5 of 5", "3 of 12", "1 of 4", "6 of 10"]
 
 
 def test_the_reader_has_no_tools_and_only_the_first_agent_can_propose() -> None:
     pack = build_pack()
     proposes = {tool.name for tool in pack.tools if tool.effect == "propose_write"}
-    assert [bool(one.tools) for one in pack.agents] == [False, True, True]
+    assert [bool(one.tools) for one in pack.agents] == [False, True, True, True, True]
     assert [one.name for one in pack.agents if one.tools & proposes] == [AGENT]

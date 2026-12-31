@@ -59,7 +59,7 @@ def test_what_nobody_knows_is_said_to_be_unknown_and_never_guessed() -> None:
     [data] = as_data([step])
     assert data["noticed"] == data["estimate"] == "not known"
     free = replace(step, estimate=Decimal(0), noticed_on=date(2026, 10, 3))
-    assert free.about(TODAY) == "Not fixed yet: noticed October 3, 2026, about $0.00."
+    assert free.about(TODAY) == "Not fixed yet: noticed October 3, 2026, no cost."
 
 
 def test_the_estimates_add_up_and_say_how_many_have_none() -> None:
@@ -195,8 +195,10 @@ def test_with_no_model_an_open_question_lists_the_repairs(house: World) -> None:
 
 
 def test_the_adviser_answers_with_a_repair(house: World) -> None:
-    script = '{"jobs": ["R2", "R1"], "facts": [], "why": "Someone could fall."}'
-    browser = owner(house, FakeProvider(calls(("answer", script))))
+    script = '{"jobs": ["R2", "R1"], "why": "Someone could fall."}'
+    browser = owner(
+        house, FakeProvider(calls(("sort", '{"to": "log"}')), calls(("answer", script)))
+    )
     pick = browser.post("/api/ask", {"question": "What matters most here?"}).json()["inquiry"]
     browser.post("/api/look", {"pick": pick["pick"]})
     found = looked_at(browser, {"pick": pick["pick"]})["found"]

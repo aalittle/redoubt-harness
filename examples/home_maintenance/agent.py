@@ -54,7 +54,8 @@ QUESTION = "What should be fixed first in this house?"
 LIMITS = Limits(max_steps=8, max_tool_calls_per_step=20, wall_clock_seconds=180.0)
 
 INSTRUCTIONS = """You decide which job in a house should be done first.
-You get every job, when it is due, and what is at risk if it waits: danger, damage, cost or comfort.
+You get each job that is due, or whose item somebody noticed something about, and what is at risk if
+it waits: danger, damage, cost or comfort. Work that is not in the list needs nothing now.
 You also get the open repairs: work that is done once. Judge from the words what is at risk if one
 waits. A repair can come before a job that is late, and a late job before a repair.
 And you get what people noticed. Each result has an id, such as F1.
@@ -65,7 +66,7 @@ Rules:
 - A note can also say that all is well, or that a problem was solved. Then it is no reason.
 - past_work and noticed_again only help to choose between two that matter the same. Most of the
   time you need neither.
-- Work that is due later, and where nobody noticed a problem, needs nothing now.
+- Work that is due later, and where what was noticed is no problem, needs nothing now.
 - To finish, call propose_reminder with the id of one job or repair, such as J3 or R2, and the ids
   of the results about that item that are the reason. Leave the list empty if there are none.
 - If no job is late, no repair is open and nothing noticed needs work, call nothing_to_fix.
@@ -214,8 +215,9 @@ def with_agent(
     """Let the agent choose. Without its answer, `unfinished` says why."""
     agent = next(one for one in pack.agents if one.name == AGENT)
     # Code looks these up first. A small model asks for one at a time, and runs out of time.
-    notes = [look.read_notes(item) for item in noted(look.house)]
-    look.given = len(notes)
+    items = noted(look.house)
+    look.given = len(items)  # first: each look tells the page at once
+    notes = [look.read_notes(item) for item in items]
     result, _ = run_question(
         QUESTION,
         agent,
@@ -292,7 +294,12 @@ def first_by_rule(look: Look) -> Job | None:
     """An item noticed again and again, then the worst risk among late jobs, then the most late."""
     house = look.house
     again = {one.item for one in look.findings if one.check == "Noticed again" and one.counts}
-    ready = [one for one in house.waiting() if house.lateness(one) > 0 or one.item in again]
+    ready = [
+        one
+        for one in house.waiting()
+        # A note from before this job was last done is about the item's other work.
+        if house.lateness(one) > 0 or (one.item in again and house.noted(one))
+    ]
     return min(
         ready,
         key=lambda one: (one.item not in again, RISKS.index(one.risk), -house.lateness(one)),
