@@ -19,6 +19,7 @@ from redoubt.api.replies import error_reply
 from redoubt.api.routes import (
     asking,
     changes,
+    chat,
     imports,
     looks,
     memory,
@@ -40,7 +41,20 @@ from redoubt.trace import SavedWithoutTrace, TraceError
 
 __all__ = ["Services", "create_app"]
 
-SUBJECTS = (people, changes, pack, screens, models, starting, queue, imports, memory, looks, asking)
+SUBJECTS = (
+    people,
+    changes,
+    pack,
+    screens,
+    models,
+    starting,
+    queue,
+    imports,
+    memory,
+    looks,
+    asking,
+    chat,
+)
 
 page = APIRouter()
 

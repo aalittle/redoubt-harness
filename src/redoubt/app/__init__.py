@@ -11,6 +11,7 @@ from redoubt import (
 from redoubt.agents import (
     AgentSpec,
     AnyTool,
+    ChatPart,
     MemoryType,
     PackSpec,
     RoutingPolicy,
@@ -193,6 +194,7 @@ __all__ = [
     "Blocked",
     "Caller",
     "Change",
+    "ChatPart",
     "CorrectionError",
     "DbSettings",
     "ErrorEvent",
