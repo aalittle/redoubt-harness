@@ -64,7 +64,7 @@ def _in_full(tool: str, schema: dict[str, Any]) -> dict[str, Any]:
             return {**written, "$ref": full(ref, inside)} if "$ref" in found else written
         name = ref.removeprefix("#/$defs/")
         if name in inside:
-            raise ToolContractError(f"an argument of tool {tool} holds itself: {name}")
+            raise ValueError(f"tool {tool}: an argument holds itself: {name}")
         return {**full(parts[name], (*inside, name)), **written}
 
     return full({key: one for key, one in schema.items() if key != "$defs"}, ())
@@ -160,6 +160,7 @@ class Tool[ArgsT: BaseModel]:
         # like a valid call. Forbidding them makes it a malformed call instead.
         if self.args_model.model_config.get("extra") != "forbid":
             raise ValueError(f"tool {self.name}: args_model must set extra='forbid'")
+        _in_full(self.name, self.args_model.model_json_schema())  # refuses what no model can see
 
     @property
     def finishes(self) -> bool:
