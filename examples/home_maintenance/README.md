@@ -28,6 +28,7 @@ Press **Add to the log** on the page.
 - **Something to repair** takes work that is done once, such as a cracked window. If you don't know the day or the cost, leave it empty. The thing doesn't have to be in the log yet.
 - **A repair that is fixed** takes the day and what it cost. It is shown once a repair is open.
 - **Work I did** takes a job, the day and what it cost. The job is then no longer late, and a reminder for it goes away.
+- **Work that comes back** takes a new job: what it is about, the work, how often, such as "every 6 months", and what is at risk if it waits.
 
 Each waits in **To do** until you approve it. After that, **Find out** counts it.
 
@@ -56,6 +57,7 @@ Ask "What is the most important thing to fix next?" or "How expensive will the m
 
 - **With a model,** an agent gets every job, every open repair and every note, and can look up more, such as the costs of a year. It weighs them, and answers with a job, a repair or the facts. It says in one sentence why they answer the question. That sentence is marked as its own. Code refuses it if it finds a figure in it, and leaves it out the second time.
 - **If the log alone can't answer it,** as in "What are we forgetting to maintain?", another agent answers from what the model knows about houses. The harness has a model sort the questions between the two first. It also knows the questions that the app has no answer to, so "What could I sell the house for?" is refused with a reason and a better question. General knowledge has its own part of the answer, "What the model knows in general", because nothing checked it and it can be wrong. It may say how often to do something. Code leaves out a point with an amount of money, a date, or a figure about your own records, and says how many it left out. What your log says stays apart, and code writes that.
+- **Advice can go on your list.** Under "Have the chimney swept every fall" is a button, **Add to my list**. It opens a form that code filled in: the chimney, the work, every year. You can change it, and the job waits in **To do** until you approve it. "Add a yearly chimney check" under **Ask** opens the same form, also with no model.
 - **If the model can't answer,** the page says so in one sentence. What the log has is folded away under it.
 - **With no model,** a rule answers questions about what the work costs. For any other open question the page lists the facts, and says that nothing weighed them. The steps page says why no model answered: none was on, or how it failed.
 
@@ -79,9 +81,11 @@ A house that you loaded before this was added has no costs in it. They come in a
 | `purpose.py` | What the app answers, and what it won't. |
 | `agent.py` | The agent's instructions and tools, and the same checks in a fixed order. |
 | `reminders.py` | The one change the agent can propose. It is made once a person approves. |
-| `log.py` | The four forms that a person fills in, and the changes they propose. |
+| `log.py` | The five forms that a person fills in, and the changes they propose. |
 | `deciding.py` | The changes a person makes in the work list, and how each is taken back. |
 | `work_screen.py` | The work list: its rows, its columns and what they mean. |
+| `often.py` | How often work comes back, read from words such as "twice a year". |
+| `drafting.py` | A job drafted from advice, or from what a person typed. |
 | `screen.py` | What the web page shows. The app draws nothing itself. |
 | `cost_screen.py` | The Costs page: what was paid each month, and what it went to. |
 | `todo_screen.py` | Late work and coming work, as To do shows them. |

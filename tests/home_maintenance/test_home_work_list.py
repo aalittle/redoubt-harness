@@ -231,7 +231,7 @@ def test_each_field_is_changed_in_the_row_and_put_back(
         ("J1", "do_by", "Spring 2027", "can't be changed"),
         ("J1", "every_days", "0", "number of days"),
         ("J1", "every_days", "1.5", "number of days"),
-        ("J1", "every_days", "3651", "number of days"),
+        ("J1", "every_days", "7301", "number of days"),
         ("J1", "risk", "Doom", "from the list"),
         ("W1", "name", "x", "can't be changed"),
         ("W1", "done_on", "", ""),
@@ -466,6 +466,20 @@ def test_two_changes_at_the_same_moment_go_one_after_the_other(
         assert done.status_code == 200
         undo(owner, id)
         assert cells(owner, SHED)["estimate_cents"] == "$99"
+
+
+def test_a_job_that_was_just_added_waits_for_a_priority(web: World, owner: Browser) -> None:
+    asked = ask(
+        *(owner, "job"),
+        **{"item": "Range hood", "name": "Wash the filter", "every": "every 3 months"},
+        risk="danger",
+    )
+    assert asked.status_code == 200, asked.text
+    assert owner.post(f"/api/proposals/{asked.json()['proposal']}/approve").status_code == 200
+    row = f"J{web.value('select max(id) from job')}"
+    assert row in order(owner)["Not set"]
+    save(owner, "work_placed", row=row, group="Immediate", before=RAILING)
+    assert order(owner)["Immediate"] == [row, RAILING]
 
 
 # --- who may, and what is shown ---

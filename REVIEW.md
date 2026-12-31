@@ -14,7 +14,7 @@ The automated reviewer reads this file before it looks at a pull request ([how t
 
 ## Leave out
 
-- Generated Python on Linux. It runs only in macOS's sandbox (ADR 0024), and the tests that need it skip elsewhere.
+- Generated Python on Linux. It runs only in macOS's sandbox (ADR 0024), and the tests that need it skip elsewhere. `.github/workflows/sandbox.yml` runs them.
 
 ## Settled
 

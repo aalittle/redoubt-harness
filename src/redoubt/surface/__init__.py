@@ -19,6 +19,7 @@ One module for each subject. Each imports only from those above it in this list:
 
 from redoubt.surface.agent import (
     Cause,
+    Drafted,
     Found,
     Happened,
     Inquirer,
@@ -125,6 +126,7 @@ __all__ = [
     "ColumnName",
     "Connection",
     "Draft",
+    "Drafted",
     "Fact",
     "Figure",
     "FileAdded",
