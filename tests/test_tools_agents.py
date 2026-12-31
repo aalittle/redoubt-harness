@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 from fakes import EchoArgs, Ran, make_agent, make_pack, make_tools
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from redoubt.agents import AgentSpec, MemoryType, PackSpec, Registry, RegistryError, RoutingPolicy
 from redoubt.tools import Tool, ToolResult
@@ -209,3 +209,36 @@ def test_an_agent_that_finishes_with_a_tool_needs_one_that_can(can: str) -> None
 def test_make_agent_helper_lists_all_tools() -> None:
     tools = make_tools(Ran())
     assert make_agent(tools).tools == frozenset(tools)
+
+
+class Part(BaseModel):
+    says: str
+    sure: bool
+
+
+class Whole(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    parts: list[Part] = Field(description="Each one")
+    first: Part = Field(description="The one that matters most")
+
+
+class Endless(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    under: "list[Endless]"
+
+
+def test_spec_shows_the_fields_inside_a_list() -> None:
+    """Gemma's template shows a pointer without the part, so Gemma made the names up."""
+    shown = replace(tool(), args_model=Whole).spec().function.parameters
+    assert "$ref" not in str(shown) and "$defs" not in str(shown)
+    assert set(shown["properties"]["parts"]["items"]["properties"]) == {"says", "sure"}
+    first = shown["properties"]["first"]
+    assert first["description"] == "The one that matters most"
+    assert first["required"] == ["says", "sure"]
+
+
+def test_an_argument_that_holds_itself_is_refused() -> None:
+    with pytest.raises(ValueError, match="holds itself: Endless"):
+        replace(tool(), args_model=Endless)

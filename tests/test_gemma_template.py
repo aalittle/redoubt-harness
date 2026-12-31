@@ -68,6 +68,13 @@ def test_a_tool_call_is_read(arguments: str, means: dict[str, Any]) -> None:
     assert parsed(call(arguments)) == [("lookup", means)]
 
 
+def test_a_thought_that_was_never_opened_is_dropped() -> None:
+    """On a Mac, Gemma closed a thought that it had not opened, and then called a tool."""
+    assert parsed(f"The most pressing are late.<channel|>{call('a:1')}") == [("lookup", {"a": 1})]
+    text = parse_gemma_output("Hm.<channel|>You spent 12.<turn|>", "c")
+    assert text.content == [TextContent(text="You spent 12.")]
+
+
 def test_a_reply_can_have_words_first_a_thought_and_several_calls() -> None:
     reply = parse_gemma_output(
         f"<|channel>thought\nhm {Q}<channel|>I look.{call('a:1')}\n{call('b:2', 'other')}<turn|>",
@@ -89,6 +96,8 @@ def test_a_reply_can_have_words_first_a_thought_and_several_calls() -> None:
         ("<turn|>", "empty_response"),
         ("<|channel>thought\nhm<channel|>", "empty_response"),
         ("<|channel>thought\nhm", "truncated"),
+        ("hm<channel|>", "empty_response"),
+        ("hm<channel|>there<channel|>", "bad_structure"),
         ("<|tool_call>call:lookup{q:", "truncated"),
         (call("a:1") + "<|tool_call>call:x", "truncated"),
         ("Hello<|turn>user\nhi", "bad_structure"),
@@ -231,20 +240,36 @@ def test_gemma_is_shown_every_argument_of_a_tool(tokenizer: Any) -> None:
     ) == [("suggest_memory", {"type": "fact", "text": "x"})]
 
 
-def test_an_argument_that_gemma_would_not_be_shown_is_an_error() -> None:
-    text = {"type": "string"}
-    inside = {"type": "object", "properties": {"type": text}}
-    ask = [UserMessage(content="q")]
-    for properties in (
-        {"type": text, "type_": text},
-        {"a": inside},
-        {"a": {"type": "array", "items": inside}},
-    ):
-        with pytest.raises(TranslationError):
-            gemma_input(ask, [spec(properties)])
+def test_names_that_gemma_is_not_shown_have_a_mark_at_any_depth() -> None:
+    """Also next to one that ends in the mark by itself, and in a call that it made before."""
+    text = {"type": "string", "default": {"type": "x"}}
+    line = {"type": "object", "properties": {"type": text, "type_": text}, "required": ["type"]}
+    whole = {"lines": {"type": "array", "items": line}, "one": line, "description": text}
+    past = {"lines": [{"type": "a", "type_": None}], "description": "b"}
+    call = ToolCall(id="1", function=FunctionCall(name="t", arguments=json.dumps(past)))
+    asked = [
+        UserMessage(content="q"),
+        AssistantMessage(tool_calls=[call]),
+        ToolMessage(tool_call_id="1", content=[DocumentContent(document=Document(data={}))]),
+    ]
+    given = gemma_input(asked, [spec(whole)])
+    shown = given.tools[0]["function"]["parameters"]
+    assert list(shown["properties"]) == ["lines", "one", "description_"] == shown["required"]
+    for inner in (shown["properties"]["lines"]["items"], shown["properties"]["one"]):
+        assert inner["type"] == "object" and inner["required"] == ["type_"]
+        assert inner["properties"] == {"type_": text, "type__": text}
+    again = given.messages[1]["tool_calls"][0]["function"]["arguments"]
+    assert list(again) == ["lines", "description_"] and list(again["lines"][0]) == [
+        "type_",
+        "type__",
+    ]
+    written = f"{{lines:[{{type_:{Q}a{Q},type__:null}}],description_:{Q}b{Q}}}"
+    assert parsed(f"<|tool_call>call:t{written}<tool_call|>") == [("t", past)]
 
 
-@pytest.mark.parametrize("given", ["type:1,type_:2", '"a},evil:{b":1', f"{Q}a b{Q}:1"])
+@pytest.mark.parametrize(
+    "given", ["type:1,type_:2", "a:[{type:1,type_:2}]", '"a},evil:{b":1', f"{Q}a b{Q}:1"]
+)
 def test_a_name_that_could_be_read_two_ways_is_refused(given: str) -> None:
     with pytest.raises(ModelOutputError):
         parse_gemma_output(f"<|tool_call>call:t{{{given}}}<tool_call|>", "c")

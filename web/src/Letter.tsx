@@ -307,6 +307,7 @@ export function Letter({
               onBack={() => onOpen(askedOn)}
               onSteps={onSteps}
               onFound={look}
+              onAsk={(run) => onAsk(null, run)}
             />
           ) : open === REVIEW ? (
             <Review

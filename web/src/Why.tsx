@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from "react";
 import { post, type Block, type Looked } from "./api";
-import { AtWork, Causes, More, useLook } from "./Inquiry";
-import { Failure, Message } from "./messages";
+import { AtWork, Causes, InGeneral, More, useLook } from "./Inquiry";
+import { By, Failure, Message } from "./messages";
 import { Button } from "./parts";
 import { when } from "./shared";
 import type { Target } from "./Ask";
@@ -73,8 +73,11 @@ export function Why({
       <div ref={answer} tabIndex={-1} className="came">
         {found && (
           <>
-            <p className="sums-up">{found.headline}.</p>
+            {found.general.length > 0 && <By agent wrote />}
+            <p className="sums-up">{found.headline.replace(/\.$/, "")}.</p>
             {found.note && <p>{found.note}</p>}
+            <InGeneral found={found} />
+            {found.general.length > 0 && <h4>What your records say</h4>}
             <Causes parts={[...found.causes, found.left].map((part) => ({ ...part, paint: "" }))} found={found} detail={shown?.detail ?? ""} guess={shown?.guess ?? ""} />
             <p className="quiet">
               {found.by_agent

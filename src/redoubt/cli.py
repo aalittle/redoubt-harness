@@ -17,10 +17,12 @@ from redoubt.app_command import add_app_commands
 from redoubt.apps import AppError, entry_points, load_part
 from redoubt.ask import (
     Caller,
+    ask_purpose,
     choose_agent,
     identify,
     one_line,
     report,
+    report_purpose,
     report_reading,
     run_question,
     run_reading,
@@ -220,6 +222,13 @@ def _ask(
     if agent.mode != "chat":
         print(f"error: {agent.name} works on batches and answers no questions", file=sys.stderr)
         return 1
+    if not pairs and pack.purpose is not None:
+        try:
+            told = ask_purpose(question, pack.purpose, pack.name, trace_dir(), caller=caller)
+        except OSError as error:
+            return _no_trace(error)
+        if told is not None:
+            return report_purpose(told, pack.purpose, caller.role, sys.stdout)
     if model_sql and pairs:
         print("error: --set corrects the reading; --model-sql skips it. Use one.", file=sys.stderr)
         return 1
@@ -255,10 +264,7 @@ def _ask(
             master_key=master_key,
         )
     except OSError as error:  # the trace could not be created, so the run must not happen
-        print(
-            f"error: cannot write the trace under {trace_dir()}: {error.strerror}", file=sys.stderr
-        )
-        return 1
+        return _no_trace(error)
     code = report(result, path, sys.stdout, sys.stderr)
     if result.rules_only and agent.reader is not None:  # the last step down: no model at all
         print("Notice: No model can be used, so this answer is from fixed rules.\n")
@@ -266,14 +272,16 @@ def _ask(
     return code
 
 
+def _no_trace(error: OSError) -> int:
+    print(f"error: cannot write the trace under {trace_dir()}: {error.strerror}", file=sys.stderr)
+    return 1
+
+
 def _read(caller: Caller, question: str, agent: AgentSpec, reader: Reader, pairs: list[str]) -> int:
     try:
         outcome, path = run_reading(question, agent, reader, pairs, trace_dir(), caller=caller)
     except OSError as error:
-        print(
-            f"error: cannot write the trace under {trace_dir()}: {error.strerror}", file=sys.stderr
-        )
-        return 1
+        return _no_trace(error)
     return report_reading(outcome, path, reader.fields(), sys.stdout, sys.stderr)
 
 

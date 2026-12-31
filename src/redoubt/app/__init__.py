@@ -37,8 +37,10 @@ from redoubt.ask import (
     NO_MEMBER,
     NO_SESSION,
     Caller,
+    ask_purpose,
     identify,
     one_line,
+    report_purpose,
     run_question,
     run_reading,
     trace_dir,
@@ -60,6 +62,7 @@ from redoubt.db.settings import (
     SettingsError,
     load_settings,
 )
+from redoubt.general import GENERAL, NOT_CHECKED, General, general_knowledge
 from redoubt.history import (
     Applied,
     Asked,
@@ -116,6 +119,7 @@ from redoubt.providers.choice import (
 from redoubt.providers.local_server import (
     add_server_options,
 )
+from redoubt.purpose import Act, Advise, Judge, Limit, LookUp, Purpose, unkept
 from redoubt.query_isolation import (
     MAX_READING_CHARS,
     QueryError,
@@ -143,6 +147,7 @@ from redoubt.signing import (
     derive_key,
     load_or_create_key,
 )
+from redoubt.sorting import Sorted, limited, sort_question
 from redoubt.tools import (
     Proposal,
     Role,
@@ -170,11 +175,15 @@ from redoubt.trace import (
 
 __all__ = [
     "BUDGET_REACHED",
+    "GENERAL",
     "HARNESS_VERSION",
     "LOST_WHILE_SAVING",
     "MAX_READING_CHARS",
+    "NOT_CHECKED",
     "NO_MEMBER",
     "NO_SESSION",
+    "Act",
+    "Advise",
     "AgentSpec",
     "AnyTool",
     "Applied",
@@ -187,10 +196,14 @@ __all__ = [
     "CorrectionError",
     "DbSettings",
     "ErrorEvent",
+    "General",
     "HouseholdError",
     "How",
     "Imported",
+    "Judge",
+    "Limit",
     "Limits",
+    "LookUp",
     "Member",
     "MemberError",
     "MemoryType",
@@ -204,6 +217,7 @@ __all__ = [
     "Proposal",
     "ProposalError",
     "ProposalKind",
+    "Purpose",
     "QueryError",
     "QueryResult",
     "QueryTimedOut",
@@ -221,6 +235,7 @@ __all__ = [
     "SavedWithoutTrace",
     "SettingsError",
     "Signable",
+    "Sorted",
     "Source",
     "Surface",
     "Table",
@@ -237,6 +252,7 @@ __all__ = [
     "add_server_options",
     "already_saved",
     "approve",
+    "ask_purpose",
     "asked",
     "changed_since",
     "changes_of",
@@ -251,6 +267,7 @@ __all__ = [
     "find_member",
     "finish_import",
     "first_owner",
+    "general_knowledge",
     "household_id",
     "identify",
     "import_profiles",
@@ -259,6 +276,7 @@ __all__ = [
     "labelled",
     "last_applied",
     "last_written",
+    "limited",
     "load_or_create_key",
     "load_settings",
     "local_model",
@@ -268,11 +286,13 @@ __all__ = [
     "one_line",
     "read_only",
     "reject",
+    "report_purpose",
     "run_generated_sql",
     "run_question",
     "run_reading",
     "signature",
     "skipped_later",
+    "sort_question",
     "start_import",
     "still_applied",
     "suggest_tool",
@@ -280,6 +300,7 @@ __all__ = [
     "together",
     "trace_dir",
     "trace_path",
+    "unkept",
     "written_after_import",
     "written_at",
     "written_since",

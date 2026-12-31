@@ -1484,6 +1484,7 @@ def test_plain_text_is_no_answer_from_an_agent_that_finishes_with_a_tool(harness
         answer("It is F1. <|START_ACTION|>"), calls(("finish", '{"text": "F1"}'))
     )
     assert (result.stop_reason, result.answer) == ("answered", None)
+    assert all(one.must_call for one in provider.requests)
     said, asked = provider.requests[1].messages[-2:]
     assert "It is F1." in said.model_dump_json() and "<|START" not in said.model_dump_json()
     assert isinstance(asked, UserMessage)

@@ -84,7 +84,7 @@ def test_an_amount_is_worked_out_again_each_time() -> None:
 def test_a_question_that_is_declined_for_good_goes_nowhere_else() -> None:
     ask = PAGE.split("const ask = (question: string) =>")[1].split("\n    });\n")[0]
     assert ask.index("if (reply.final) {") < ask.index("await whole(question, {}, null)")
-    assert "What it can answer, such as:" in PAGE
+    assert "What it can answer" in PAGE
 
 
 def test_the_steps_wait_behind_a_press() -> None:

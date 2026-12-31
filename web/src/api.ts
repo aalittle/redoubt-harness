@@ -117,6 +117,7 @@ export type Pack = {
   to_do: string | null; // what To do shows beside the queue
   wording: Wording;
   /** What the columns of an answer are called, by their name in the query. */
+  purpose: Purpose | null; // null: the app doesn't say
   columns: Names;
   /** The agent for questions that take several looks. */
   inquirer: { title: string } | null;
@@ -132,6 +133,12 @@ export type Pack = {
 export type Needs = { count: number | null; said: string[]; last: { at: string; by: string } | null };
 /** What the pack calls things. The page itself has no words for what the data is about. */
 export type Wording = { example: string; ask: string; examples: string[]; item: string; group: string; choice: string; guarded: string; taught: string };
+/** What the app says it answers, by what the answers rest on, and what it won't. */
+export type Purpose = {
+  description: string;
+  answers: { title: string; rests_on: string; without: string; examples: string[] }[];
+  limits: { question: string; why: string; instead: string }[];
+};
 export type Point = { label: string; size: number; value: string; unfinished: boolean };
 /** `question` is set when the row has rows of its own to open, and `pick` when there is a closer look. */
 export type ListedRow = {
@@ -583,6 +590,9 @@ export type Looked = {
     basis: string;
     note: string;
     tried: string | null; // the agent's own run, when it did not finish
+    general: string[]; // what the model knows in general, in its own words. The headline is then its own too
+    missing: string; // what was left out of it
+    instead: string; // a better question, where the app has no answer to this one
   } | null;
   stopped: boolean;
   problem: string;
@@ -719,6 +729,7 @@ export type Run = {
   opens: string | null;
   heard: Record<string, string>; // the typed words that filled in each list
   missing: string[]; // why the sentence declined it
+  instead: string | null; // a question that is answered, where this one is refused
   again: boolean; // its answer can be worked out again from the words alone
 };
 export type TraceEvent = { type: string; seq: number; ts: string } & Record<string, unknown>;

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { ended, get, post, type Block, type Followed, type Looked } from "./api";
+import { ended, get, post, type Answer as Answered, type Block, type Followed, type Looked } from "./api";
 import { By, Failure, Loading, Message } from "./messages";
 import { Button, Field, List, picks } from "./parts";
 import { ModelProgress } from "./Progress";
-import { Heading, plural, useAction, when } from "./shared";
+import { Heading, Info, plural, useAction, when } from "./shared";
 import type { Target } from "./Ask";
 
 const EVERY = 1000; // milliseconds between looks at how the agent is doing
@@ -144,6 +144,7 @@ export function Looking({
   onBack,
   onSteps,
   onFound,
+  onAsk,
 }: {
   pick: string;
   onLook: (pick: string) => Promise<void>;
@@ -151,6 +152,7 @@ export function Looking({
   onBack: () => void;
   onSteps: (open: Target) => void;
   onFound: () => Promise<void>; // the agent may have proposed a change, which now waits in To do
+  onAsk: (run: string) => void; // opens the answer to a question
 }) {
   const look = useLook(pick);
   const { shown, busy, note, act, working, answer } = look;
@@ -159,6 +161,13 @@ export function Looking({
     if (came !== undefined) void onFound();
   }, [came, onFound]);
   const [way, setWay] = useState(pick);
+  const askInstead = (question: string) =>
+    act(async () => {
+      const body = { question, corrections: {}, corrects: null };
+      const answer = await post<Answered | { inquiry: { pick: string } }>("/api/ask", body, false);
+      if (answer.inquiry !== null) return onLook(answer.inquiry.pick);
+      onAsk(answer.run_id);
+    });
   const back = (
     <Button className="link" onClick={onBack}>
       Back to {from}
@@ -201,7 +210,11 @@ export function Looking({
       {shown.working && shown.model && <AtWork look={look} steps={steps} />}
       {shown.working && !shown.model && <p role="status">Running the checks…</p>}
       <div ref={answer} tabIndex={-1} className="came">
-        {found && <Answer found={found} detail={shown.detail} guess={shown.guess} />}
+        {found?.instead ? (
+          <Refused found={found} busy={busy} onAsk={(text) => void askInstead(text)} />
+        ) : (
+          found && <Answer found={found} detail={shown.detail} guess={shown.guess} />
+        )}
         {!working && shown.stopped && (
           <p role="status">You stopped it, so there is no answer. What it had checked is below.</p>
         )}
@@ -211,7 +224,7 @@ export function Looking({
         )}
         {!working && (
           <div className="row">
-            {start(shown.at === null ? "Find out why" : found ? "Look again" : "Start again")}
+            {!found?.instead && start(shown.at === null ? "Find out why" : found ? "Look again" : "Start again")}
             {found && (
               <Button className="link" onClick={() => onSteps({ id: found.run_id })}>
                 See every step
@@ -219,18 +232,18 @@ export function Looking({
             )}
             {found?.tried && (
               <Button className="link" onClick={() => onSteps({ id: found.tried as string })}>
-                See where the agent stopped
+                {found.by_agent ? "See the step before that" : "See where the agent stopped"}
               </Button>
             )}
           </div>
         )}
-        {found && shown.at !== null && (
+        {found && !found.instead && shown.at !== null && (
           <p className="quiet">
             From {when(shown.at)}. If your data changed after that, look again. Nothing was changed.
           </p>
         )}
       </div>
-      {found && shown.follow_ups && <More look={look} shown={shown} pick={pick} onLook={onLook} onSteps={onSteps} />}
+      {found && !found.instead && fromRecords(found) && shown.follow_ups && <More look={look} shown={shown} pick={pick} onLook={onLook} onSteps={onSteps} />}
       {steps.length > 0 && (
         <section>
           <h3>What was checked</h3>
@@ -256,18 +269,54 @@ export function Looking({
           <div>
             <By agent />
             <p>
-              The model on this computer. It chose{" "}
-              {steps.some((step) => step.chosen) && "the checks that have this label, and "}which findings answer the
-              question. It can be wrong.
+              The model on this computer.{" "}
+              {found && !fromRecords(found) ? (
+                "It wrote the whole answer."
+              ) : (
+                <>
+                  It chose {steps.some((step) => step.chosen) && "the checks that have this label, and "}which findings
+                  answer the question.
+                  {found && found.general.length > 0 && " It wrote the first line and the general knowledge."}
+                </>
+              )}{" "}
+              It can be wrong.
             </p>
           </div>
-          <div>
-            <By agent={false} />
-            <p>Code. It ran each check and worked out every number. The model can’t write or change one.</p>
-          </div>
+          {steps.length > 0 && (
+            <div>
+              <By agent={false} />
+              <p>
+                Code. It ran each check and worked out every number from your records. The model can’t write or change one
+                of those.
+              </p>
+            </div>
+          )}
         </section>
       )}
     </div>
+  );
+}
+
+/** Whether your records had a part in the answer. An explanation of a word has none. */
+const fromRecords = (found: Found) => found.causes.length > 0 || found.left.said !== "";
+
+/** What the model said in its own words, apart from the records and with its warning. */
+export function InGeneral({ found }: { found: Found }) {
+  if (found.general.length === 0) return null;
+  return (
+    <section className="general">
+      <div className="heading">
+        <h4>What the model knows in general</h4>
+        <Info about="general" />
+      </div>
+      <p>This is not from your records, and nothing checked it. It can be wrong, so check it before you act on it.</p>
+      <ul>
+        {found.general.map((point) => (
+          <li key={point}>{point}</li>
+        ))}
+      </ul>
+      {found.missing && <p className="quiet">{found.missing}</p>}
+    </section>
   );
 }
 
@@ -502,19 +551,41 @@ export function Causes({
   );
 }
 
+/** A model says that the question is one the app has no answer to. It can be wrong, so this says what
+ * it took the question for. */
+function Refused({ found, busy, onAsk }: { found: Found; busy: boolean; onAsk: (text: string) => void }) {
+  return (
+    <section className="answer-card">
+      {found.note && <p><strong>{found.note}</strong></p>}
+      <h3>{found.headline}</h3>
+      {found.causes.map(({ said }) => (
+        <p key={said}>{said}</p>
+      ))}
+      <p>{found.left.said}</p>
+      <p>You can ask this instead:</p>
+      <div className="row">
+        <Button className="main" busy={busy} onClick={() => onAsk(found.instead)}>
+          Ask “{found.instead}”
+        </Button>
+      </div>
+    </section>
+  );
+}
+
 function Answer({ found, detail, guess }: { found: Found; detail: string; guess: string }) {
   const parts = [
     ...found.causes.map((cause, at) => ({ ...cause, paint: `var(--hue-${at % 8})` })),
     { ...found.left, paint: "var(--rest)" },
   ];
   const all = parts.reduce((sum, part) => sum + part.size, 0);
+  const own = found.general.length > 0;
   return (
     <section className="answer-card">
       <div className="heading">
-        <By agent={found.by_agent} />
+        <By agent={found.by_agent} wrote={own} />
         <h3>{found.headline}</h3>
       </div>
-      {found.by_agent && <p>The agent picked what is listed here, and it can be wrong. Code worked out the rest.</p>}
+      {found.by_agent && !own && <p>The agent picked what is listed here, and it can be wrong. Code worked out the rest.</p>}
       {found.summary && <p>{found.summary}</p>}
       {found.note && <p>{found.note}</p>}
       {all > 0 && (
@@ -526,7 +597,13 @@ function Answer({ found, detail, guess }: { found: Found; detail: string; guess:
           )}
         </div>
       )}
-      <Causes parts={parts} found={found} detail={detail} guess={guess} />
+      <InGeneral found={found} />
+      {(!own || fromRecords(found)) && (
+        <>
+          {own && <h4>What your records say</h4>}
+          <Causes parts={parts} found={found} detail={detail} guess={guess} />
+        </>
+      )}
       <p className="quiet">{found.basis}</p>
     </section>
   );

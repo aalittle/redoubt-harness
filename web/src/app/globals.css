@@ -635,6 +635,11 @@ td.unbroken { white-space: nowrap; }
 .lines { padding: 0; list-style: none; }
 .lines > li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .lines button { flex-shrink: 0; }
+/* What can be asked, by what the answers rest on. An example can be long, so it wraps. */
+.kinds { display: grid; gap: 32px; margin: 24px 0; }
+.kinds .lines { margin-top: 12px; }
+.kinds .lines button { flex-shrink: 1; min-width: 0; text-align: left; }
+@media (min-width: 1100px) { .kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .lines .both { display: flex; flex-shrink: 0; gap: 8px; }
 /* What made two amounts differ, and the closer look it is part of. */
 .lines .apart { flex: 1; min-width: 0; }
@@ -1177,6 +1182,9 @@ input.amount { width: 112px; text-align: right; font-variant-numeric: tabular-nu
 .divided .line-head { margin-bottom: 4px; }
 .divided .line-head > span { font-variant-numeric: tabular-nums; }
 .split { display: flex; gap: 2px; height: 40px; }
+.general { display: grid; gap: 8px; padding: 16px 0 8px; border-top: 1px solid var(--line); }
+.general ul { display: grid; gap: 8px; margin: 0; padding-left: 20px; }
+.general li { overflow-wrap: anywhere; }
 .split i { min-width: 2px; border-radius: 4px; }
 .causes { padding: 0; list-style: none; }
 .causes > li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
