@@ -4,7 +4,7 @@ in the background. There is one `Server` for each start of `redoubt web`."""
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import replace
-from typing import Annotated, Any, cast
+from typing import Annotated, cast
 from uuid import UUID
 
 import psycopg
@@ -47,9 +47,6 @@ class Server:
         self.log = ServerLog(services.trace_root)
         self.cookie_key = derive_key(services.master_key, "redoubt/cookie/v1")
         self.csrf_key = derive_key(services.master_key, "redoubt/csrf/v1")
-        # Typed words that the model on this computer reads: one at a time, for whoever asked.
-        self.reading = Background()
-        self.read_last: dict[str, Any] = {}
         self.first_list = Background()
         self.adding = OneFile()
         # One at a time: there is one model. The last of `looks` is being looked into now.

@@ -17,7 +17,7 @@ from garden.surface import save_rows
 from test_web_server import IMPORT, add_crop
 from test_web_server import owner as owner
 from test_web_server import world as world
-from web_world import Browser, World, promises, questions, section_types
+from web_world import Browser, World, promises, questions
 
 from redoubt.api.app import create_app
 from redoubt.providers.base import ChatRequest, ChatResponse, ModelProvider, ProviderError
@@ -69,7 +69,7 @@ def test_the_page_learns_what_the_app_has(owner: Browser) -> None:
     )
     assert pack["screens"] == [{"name": "garden", "title": "The garden"}]
     assert pack["tabs"] == []  # it names no places, and every screen still opens
-    assert (pack["letter"], pack["asking"]) == ({"name": "garden_letter"}, "asking")
+    assert pack["letter"] == {"name": "garden_letter"}
     assert pack["to_do"] is None  # a pack need not have one
     assert pack["inquirer"] == {"title": "Garden agent"}
     assert (pack["wording"]["item"], pack["wording"]["group"]) == ("harvest", "note")
@@ -233,67 +233,6 @@ def test_one_signature_can_be_looked_up_and_taken_back(world: World, ready: Brow
     assert ready.post("/api/queue/take-back", back).status_code == 409
 
 
-# --- typed words ---
-
-
-def test_typed_words_pick_a_place_on_the_screen(owner: Browser) -> None:
-    typed = owner.post("/api/screens/asking/typed", {"text": "the north one"}).json()
-    assert (typed["pick"], typed["declined"], typed["inquiry"]) == ("north", False, None)
-    assert typed["search"] is None  # this screen looks for no words
-    assert owner.http.get("/api/screens/asking?pick=north").status_code == 200
-    unread = owner.post("/api/screens/asking/typed", {"text": "the dry one"}).json()
-    assert unread["declined"] and unread["title"] == "Which bed?"
-    assert unread["model"] is False  # there is none to ask
-    assert owner.post("/api/screens/garden/typed", {"text": "hello"}).status_code == 404
-    assert owner.post("/api/screens/asking/typed", {"text": "x" * 501}).status_code == 422
-
-
-def test_a_question_that_belongs_elsewhere_is_sent_there(owner: Browser) -> None:
-    said = owner.post("/api/ask", {"question": "The north bed"}).json()
-    assert said["missing"] and said["elsewhere"]["screen"] == "asking"
-    said = owner.post("/api/ask", {"question": "How much did the north bed give?"}).json()
-    assert said["table"] is not None and said["elsewhere"] is None
-
-
-def test_the_model_reads_typed_words_for_the_owner_who_asked(world: World, owner: Browser) -> None:
-    provider = Slow(answer("south"))
-    browser = with_model(world, provider)
-    words = {"text": "the dry one"}
-    assert browser.post("/api/screens/asking/typed", words).json()["model"] is True
-    assert browser.post("/api/screens/garden/read", words).status_code == 404
-    mine = browser.post("/api/screens/asking/read", words).json()["id"]
-    assert provider.asked.wait(20)
-    assert browser.http.get(f"/api/read/{mine}").json()["working"] is True
-    assert browser.post("/api/screens/asking/read", words).status_code == 409  # one at a time
-    provider.go.set()
-    read = until(
-        lambda: browser.http.get(f"/api/read/{mine}").json(), lambda now: not now["working"]
-    )
-    assert read["reply"]["pick"] == "south"
-    assert section_types(browser, read["reply"]["run_id"])[0][0] == "Run"
-
-    browser.become(world.add_viewer())
-    assert browser.http.get(f"/api/read/{mine}").json()["reply"] is None
-    assert browser.post("/api/screens/asking/typed", words).json()["model"] is False
-    assert browser.post("/api/screens/asking/read", words).status_code == 403
-    assert browser.post("/api/read/stop").status_code == 403
-
-
-def test_a_stop_drops_what_the_model_read(world: World, owner: Browser) -> None:
-    provider = Slow(answer("south"))
-    browser = with_model(world, provider)
-    mine = browser.post("/api/screens/asking/read", {"text": "the dry one"}).json()["id"]
-    assert provider.asked.wait(20)
-    assert browser.post("/api/read/stop").json() == {"stopping": True}
-    provider.go.set()
-    read = until(
-        lambda: browser.http.get(f"/api/read/{mine}").json(), lambda now: not now["working"]
-    )
-    assert read["reply"] is None
-    without = owner.post("/api/screens/asking/read", {"text": "the dry one"})
-    assert without.status_code == 409 and "no local model" in without.json()["error"]
-
-
 # --- the first list ---
 
 
@@ -431,33 +370,12 @@ def test_a_typed_why_goes_to_the_agent_and_an_amount_does_not(world: World, owne
     assert why == {"inquiry": {"pick": "north", "label": label}}
     much = owner.post("/api/ask", {"question": "How much did the north bed give?"}).json()
     assert much["inquiry"] is None and much["table"]["rows"] == [["42.50"]]
-    typed = owner.post("/api/screens/asking/typed", {"text": "Why north?"}).json()
-    assert typed["inquiry"]["pick"] == "north"
     traces = "".join(path.read_text() for path in world.traces.glob("*/*.jsonl"))
     assert f"a question of {world.owner()} goes to the agent: north" in traces
     assert promises(owner)["not_checked"] == 0
 
 
 # --- a question has an address ---
-
-
-def test_a_question_opens_again_by_its_run_alone(world: World, owner: Browser) -> None:
-    asked = {"text": "the north one", "ask": True}
-    typed = owner.post("/api/screens/asking/typed", asked).json()
-    run = owner.http.get(f"/api/runs/{typed['run_id']}").json()["run"]
-    assert (run["input"], run["opens"], run["again"]) == ("the north one", "north", False)
-    assert [r["id"] for r in questions(owner)] == [typed["run_id"]]
-    # Only to fill in the lists, or not understood: it is no question of theirs.
-    owner.post("/api/screens/asking/typed", {"text": "the south one"})
-    owner.post("/api/screens/asking/typed", {"text": "the dry one", "ask": True})
-    assert len(questions(owner)) == 1
-    assert owner.post("/api/screens/garden/typed", asked).status_code == 404
-
-    why = {"text": "Why did the north bed give so much?", "ask": True}
-    sent = owner.post("/api/screens/asking/typed", why).json()
-    assert sent["inquiry"]["pick"] == "north"
-    newest = questions(owner)[0]
-    assert (newest["id"], newest["opens"]) == (sent["run_id"], "look:north")
 
 
 def test_an_answer_is_worked_out_again_and_is_no_new_question(world: World, owner: Browser) -> None:
@@ -474,8 +392,6 @@ def test_an_answer_is_worked_out_again_and_is_no_new_question(world: World, owne
     assert listed == [second["run_id"], first["run_id"]]
 
     assert owner.post(f"/api/runs/{uuid4()}/answer").status_code == 404
-    typed = owner.post("/api/screens/asking/typed", {"text": "north", "ask": True}).json()
-    assert owner.post(f"/api/runs/{typed['run_id']}/answer").status_code == 409  # a sentence is
     owner.become(world.add_viewer())
     assert owner.post(f"/api/runs/{first['run_id']}/answer").status_code == 404
     assert owner.http.get("/api/runs").json()["runs"] == []

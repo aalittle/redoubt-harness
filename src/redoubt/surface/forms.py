@@ -3,7 +3,7 @@
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Any, Protocol
 from uuid import UUID
 
 from redoubt.members import Member
@@ -60,61 +60,6 @@ class Form(Protocol):
         ...
 
     def draft(self, conn: Connection, values: Mapping[str, str]) -> Draft: ...
-
-
-@dataclass(frozen=True)
-class Act:
-    """Something to do with the one thing that is open. With no fields and no note it is done on the
-    press. Otherwise the press opens them under it, and a button there does it. The form gets
-    `values`, and what is in the fields."""
-
-    label: str
-    form: str
-    values: Mapping[str, str]
-    fields: Sequence[FormField] = ()
-    does: str = ""  # what the button under them says
-    note: str = ""  # what it will do, so that it is known before the press
-    off: str = ""  # why it can't be done now. Then it can't be pressed
-    # How many times the fields can be filled in. The form gets the second ones with `_2` after
-    # their names, and so on.
-    most: int = 1
-
-    def __post_init__(self) -> None:
-        if (self.fields or self.note) and not self.does:
-            raise ValueError(f"what {self.label!r} opens needs a button")
-        if self.most > 1 and not self.fields:
-            raise ValueError(f"{self.label!r} has no fields to fill in more than once")
-
-
-@dataclass(frozen=True)
-class Move:
-    """What one total comes to now, and what it will after a change."""
-
-    label: str
-    before: str
-    after: str  # the same as `before` when it stays
-
-
-@dataclass(frozen=True)
-class Together:
-    """The ticked rows of a `Sheet`, beside it: how many and how much, and what can be done with all
-    of them. Nothing here is a change yet. Each press sends an `Act` to its form."""
-
-    move: Act  # its label stands on top, and its field is always in view
-    label: str  # over `moves`
-    moves: Sequence[Move]  # what `move` does, once its field is filled in
-    comes_to: Sequence[Move]  # the same, for what holds all of them
-    said: str  # the same in words, where there is no room for the list
-    acts: Sequence[Act]
-
-
-@runtime_checkable
-class Gathers(Form, Protocol):
-    """A form that also says what stands beside the list while rows are ticked."""
-
-    def together(self, conn: Connection, values: Mapping[str, str]) -> Together:
-        """It gets what the form would, `rows` among it. Reads only."""
-        ...
 
 
 @dataclass(frozen=True)

@@ -15,7 +15,7 @@ from redoubt.approvals import create_proposal, take_place_of
 from redoubt.db.errors import database_errors_traced
 from redoubt.injection import strip_controls_value
 from redoubt.members import list_members
-from redoubt.surface import Gathers, Record
+from redoubt.surface import Record
 from redoubt.trace import TraceWriter, trace_path
 
 routes = APIRouter()
@@ -54,7 +54,6 @@ def pack(here: Here, request: Request) -> dict[str, Any]:
             "teaches": list(here.surface.teaches),
             "tabs": [asdict(tab) for tab in here.surface.tabs],
             "letter": None if here.surface.letter is None else {"name": here.surface.letter.name},
-            "asking": None if here.surface.asking is None else here.surface.asking.name,
             "to_do": None if here.surface.to_do is None else here.surface.to_do.name,
             "inquirer": None
             if here.surface.inquirer is None
@@ -126,18 +125,3 @@ def submit_form(here: Here, name: str, body: FormBody, request: Request) -> dict
                 raise HTTPException(409, outcome.message)
     said = {"said": draft.said, "undo": draft.undo} if draft.undo else {}
     return strip_controls_value({"proposal": str(proposal), **said})
-
-
-@routes.post("/api/forms/{name}/together")
-def together(here: Here, name: str, body: FormBody, request: Request) -> dict[str, Any]:
-    """What stands beside a list while rows of it are ticked. It is a POST because the rows can
-    be too many for an address. Nothing can be written here."""
-    form = next((f for f in here.surface.forms if f.name == name), None)
-    if not isinstance(form, Gathers):
-        raise HTTPException(404, "no such form")
-    with here.database() as conn:
-        here.owner_of(conn, request, "change these")
-        with conn.transaction():
-            conn.execute("set transaction read only")
-            found = form.together(conn, body.values)
-    return strip_controls_value(asdict(found))

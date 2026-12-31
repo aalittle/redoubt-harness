@@ -21,7 +21,7 @@ const location = {
 };
 globalThis.History = class { replaceState(state, title, to) { location.at = to; } };
 globalThis.window = { location, history: new History() };
-const beds = (pick, asked = null) => ({ screen: "Letter", part: "beds", asked, pick });
+const beds = (pick) => ({ screen: "Letter", part: "beds", pick });
 """
 
 
@@ -46,12 +46,12 @@ def test_the_address_follows_the_lists_without_a_step_for_each() -> None:
     assert run(script) == [["may.all", "#/Letter/beds//may.all"], ["#/Letter/beds"]]
 
 
-def test_a_question_beside_the_page_stays_in_the_address() -> None:
-    script = "step(beds(null, 'q.1')); keep(beds('may')); said.push(read())"
-    said = run(script)
-    assert said == [
-        [{"screen": "Letter", "part": "beds", "asked": "q.1", "pick": "may"}],
-        ["#/Letter/beds/q.1"],
+def test_an_address_from_before_still_opens_its_page() -> None:
+    """The third name was a question made of listed words, until 0.8."""
+    script = "location.at = '#/Letter/beds/q.1/may'; said.push(read(), address(read()))"
+    assert run(script)[0] == [
+        {"screen": "Letter", "part": "beds", "pick": "may"},
+        "#/Letter/beds//may",
     ]
 
 
@@ -85,11 +85,11 @@ ALEX, SAM = "aaaaaaaa-1", "bbbbbbbb-2"
 # Alex sets the lists of two views, and `back` goes to each of them later.
 CHOSEN = f"""
 belongs("{ALEX}"); step(beds(null)); keep(beds("may")); const first = location.hash;
-step({{ ...beds(null, "q.1"), part: "sheds" }}); const second = location.hash;
+step({{ ...beds("q.1"), part: "sheds" }}); const second = location.hash;
 const back = () => [second, first].map((one) => {{
   location.at = one; sent();
   const now = found();
-  return [now.asked ?? now.pick, location.hash];
+  return [now.pick, location.hash];
 }});
 """
 
@@ -97,7 +97,7 @@ const back = () => [second, first].map((one) => {{
 def test_what_a_person_chose_has_their_name_on_it() -> None:
     assert run(f"{CHOSEN} said.push(first, second, address(beds(null)))")[0] == [
         "#/Letter/beds//may/aaaaaaaa",
-        "#/Letter/sheds/q.1//aaaaaaaa",
+        "#/Letter/sheds//q.1/aaaaaaaa",
         "#/Letter/beds",
     ]
 
@@ -105,7 +105,7 @@ def test_what_a_person_chose_has_their_name_on_it() -> None:
 def test_back_does_not_open_what_the_last_person_chose() -> None:
     """The view they were on, and each one before it, opens as it starts."""
     assert run(f"{CHOSEN} said.push(belongs('{SAM}'), back())")[0] == [
-        {"screen": "Letter", "part": "sheds", "asked": None, "pick": None},
+        {"screen": "Letter", "part": "sheds", "pick": None},
         [[None, "#/Letter/sheds"], [None, "#/Letter/beds"]],
     ]
 
@@ -119,11 +119,11 @@ def test_a_reload_before_or_after_the_switch_changes_nothing(reloaded_as: list[s
         f" const again = await import({json.dumps((WEB / 'places.ts').as_uri() + '?again')});"
         f" {after.replace('belongs', 'again.belongs')}"
         " for (const one of [second, first]) { location.at = one;"
-        " const now = again.found(); said.push(now.asked, now.pick, location.hash); }"
+        " const now = again.found(); said.push(now.pick, location.hash); }"
     )
     assert run(script)[0] == [
-        *(None, None, "#/Letter/sheds"),
-        *(None, None, "#/Letter/beds"),
+        *(None, "#/Letter/sheds"),
+        *(None, "#/Letter/beds"),
     ]
 
 
@@ -164,11 +164,3 @@ def test_the_way_back_stays_when_the_lists_are_set_to_something_else() -> None:
     page = (WEB / "app" / "page.tsx").read_text()
     assert "const arrived = trip !== null && (here === trip.to || here === trip.now);" in page
     assert "back={arrived ?" in page and "onPick={settled}" in page
-
-
-def test_a_change_that_is_being_checked_is_not_in_the_address() -> None:
-    """A reload in the middle of one goes back to the rows, not to the change."""
-    figures = (WEB / "Figures.tsx").read_text()
-    assert "if (shown && !checking) onPick(pick);" in figures
-    # And a step that belongs in another place, which has nothing to check.
-    assert "return onPick(next);" in figures and figures.count("onPick(") == 2

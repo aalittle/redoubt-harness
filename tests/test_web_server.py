@@ -745,9 +745,10 @@ def test_a_choice_on_a_screen_opens_its_own_figures_and_rows(world: World, owner
     screen = PickingScreen()
     services = replace(world.services, screens=lambda: ("garden_pack", [screen]))
     http = Browser(create_app(services)).http
-    (choice,) = http.get("/api/screens/garden").json()["view"]["blocks"]
-    assert choice["type"] == "choice"
-    assert [option["pick"] for option in choice["options"]] == ["north", "south"]
+    (filters,) = http.get("/api/screens/garden").json()["view"]["blocks"]
+    assert filters["type"] == "filters"
+    (beds,) = filters["words"]
+    assert [option["pick"] for option in beds["options"]] == ["both", "north", "south"]
     screen.ran.clear()
     shown = http.get("/api/screens/garden?pick=south").json()
     assert shown["view"]["headline"] == "The garden: South has 7 more"

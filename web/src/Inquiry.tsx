@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { ended, get, post, type Block, type Followed, type Looked } from "./api";
+import { ended, get, post, type Answer as Answered, type Block, type Followed, type Looked } from "./api";
 import { By, Failure, Loading, Message } from "./messages";
 import { Button, Field, List, picks } from "./parts";
 import { ModelProgress } from "./Progress";
@@ -144,7 +144,7 @@ export function Looking({
   onBack,
   onSteps,
   onFound,
-  onAskThis,
+  onAsk,
 }: {
   pick: string;
   onLook: (pick: string) => Promise<void>;
@@ -152,7 +152,7 @@ export function Looking({
   onBack: () => void;
   onSteps: (open: Target) => void;
   onFound: () => Promise<void>; // the agent may have proposed a change, which now waits in To do
-  onAskThis: (text: string) => void;
+  onAsk: (run: string) => void; // opens the answer to a question
 }) {
   const look = useLook(pick);
   const { shown, busy, note, act, working, answer } = look;
@@ -161,6 +161,13 @@ export function Looking({
     if (came !== undefined) void onFound();
   }, [came, onFound]);
   const [way, setWay] = useState(pick);
+  const askInstead = (question: string) =>
+    act(async () => {
+      const body = { question, corrections: {}, corrects: null };
+      const answer = await post<Answered | { inquiry: { pick: string } }>("/api/ask", body, false);
+      if (answer.inquiry !== null) return onLook(answer.inquiry.pick);
+      onAsk(answer.run_id);
+    });
   const back = (
     <Button className="link" onClick={onBack}>
       Back to {from}
@@ -204,7 +211,7 @@ export function Looking({
       {shown.working && !shown.model && <p role="status">Running the checks…</p>}
       <div ref={answer} tabIndex={-1} className="came">
         {found?.instead ? (
-          <Refused found={found} busy={busy} onAsk={onAskThis} />
+          <Refused found={found} busy={busy} onAsk={(text) => void askInstead(text)} />
         ) : (
           found && <Answer found={found} detail={shown.detail} guess={shown.guess} />
         )}

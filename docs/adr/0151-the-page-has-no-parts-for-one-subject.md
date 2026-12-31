@@ -4,7 +4,7 @@ Status: proposed (#34). It replaces [ADR 0130](0130-both-plans-are-kept.md), and
 
 ## Context
 
-An app describes its screens with blocks, and the page draws them ([ADR 0028](0028-packs-describe-screens.md)). There were 34 kinds. The sample app and the guide used 4. Many of the others were made for one app about money, which is not in this repository. A reader has to go through all of them to learn what the harness is, and nothing here shows most of them working.
+An app describes its screens with blocks, and the page draws them ([ADR 0028](0028-packs-describe-screens.md)). There were 34 kinds. The sample app and the guide used 4. Many of the others were made for one app about money, which is not in this repository. A reader has to go through all of them to learn what the harness is, and nothing here showed most of them working.
 
 ## Decision
 
@@ -16,8 +16,9 @@ An app describes its screens with blocks, and the page draws them ([ADR 0028](00
 6. **What only that group used goes too:** keeping what was typed while a person looks elsewhere (ADR 0107), because a list of merges was the last thing that needed it. So do `TakesBack` and `GET /api/forms/{name}/last`, which found the newest merge to undo. An Undo after a change that was just saved works as before.
 7. **Five of the 18 that nothing used get a use in Redoubt Home, and stay.** `Figure`, `Past` and `Filters` make its Costs page: what was paid, by month, for the house or for one thing in it. `Notices` and `Suggestions` are its part of To do: late work to settle, and work that comes up. An app about almost any subject has numbers, a course over time, a way to narrow them, and things to do.
 8. **The other 13 go last.** Some are a second way to do what a kept one does: `Series`, `Lines` and `Columns` beside `Past`, `Differences` beside `Listing`, `Choice` beside `Filters`, `Asking` beside `Notices`. The rest are a table to edit many rows in, and typing that fills in lists (`Sheet`, `Opened`, `Check`, `Typing`, `Sentence`), a screen in steps (`Steps`), and a link to a queue (`QueueLink`). They are large, and Redoubt Home has no work for them. An invented use would teach a reader nothing. Any of them can come back from the history, once an app here needs it.
-9. **Each group that goes raises the version of the interface for apps.** The first made it 5 and the harness 0.5. The second made them 6 and 0.6, and the third 7 and 0.7. An app made for an earlier version is refused when Redoubt starts, with a message that names both versions.
-10. **An app that uses a removed kind stays on the last version that had it.** For `Planning` and `Balance` that is 0.4, for the second group 0.5, and for the third 0.6. It can't bring its own part of the page.
+9. **What only those 13 used goes too:** `PackSurface.asking` and `elsewhere`, the endpoints that read typed words and the rows of a sheet, the reading that ran while someone typed, and the part of `Word` that stepped through time. In a trace, `opens` no longer holds the words of a sentence or what an agent looked into. The field stays in `ReadingEvent`, because a trace from before has them, and because [ADR 0157](0157-an-app-says-what-it-answers.md) uses it for "What can you do?".
+10. **Each group that goes raises the version of the interface for apps.** The first made it 5 and the harness 0.5. The second made them 6 and 0.6, the third 7 and 0.7, and the last 8 and 0.8. An app made for an earlier version is refused when Redoubt starts, with a message that names both versions.
+11. **An app that uses a removed kind stays on the last version that had it.** For `Planning` and `Balance` that is 0.4, for the second group 0.5, for the third 0.6, and for the last 0.7. It can't bring its own part of the page.
 
 ## The kinds
 
@@ -30,22 +31,22 @@ An app describes its screens with blocks, and the page draws them ([ADR 0028](00
 | `Adding` | Sample app, guide | Stays: a form to add one thing |
 | `Inquiry` | Sample app | Stays: it offers what the app's agent can look into |
 | `Figure` | Sample app, tests | Stays: one number and the rows behind it |
-| `Series` | Tests | Goes next |
-| `Lines` | Tests | Goes next |
+| `Series` | Tests | Removed in 0.8 |
+| `Lines` | Tests | Removed in 0.8 |
 | `Past` | Sample app | Stays: one thing over time, a column for each step |
-| `Columns` | Nothing | Goes next |
-| `Differences` | Tests | Goes next |
-| `Sheet` | Tests | Goes next |
-| `Opened` | Tests | Goes next |
+| `Columns` | Nothing | Removed in 0.8 |
+| `Differences` | Tests | Removed in 0.8 |
+| `Sheet` | Tests | Removed in 0.8 |
+| `Opened` | Tests | Removed in 0.8 |
 | `Filters` | Sample app, tests | Stays: it narrows what a screen shows |
-| `Choice` | Tests | Goes next |
-| `Sentence` | Nothing | Goes next |
-| `Typing` | Nothing | Goes next |
-| `Check` | Nothing | Goes next |
+| `Choice` | Tests | Removed in 0.8 |
+| `Sentence` | Nothing | Removed in 0.8 |
+| `Typing` | Nothing | Removed in 0.8 |
+| `Check` | Nothing | Removed in 0.8 |
 | `Notices` | Sample app, tests | Stays: questions from fixed checks |
-| `Asking` | Nothing | Goes next |
-| `QueueLink` | Tests | Goes next |
-| `Steps` | Nothing | Goes next |
+| `Asking` | Nothing | Removed in 0.8 |
+| `QueueLink` | Tests | Removed in 0.8 |
+| `Steps` | Nothing | Removed in 0.8 |
 | `Invite` | Nothing | Removed in 0.6 |
 | `Prompts` | Nothing | Removed in 0.6 |
 | `Buildup` | Tests | Removed in 0.7 |
@@ -60,8 +61,6 @@ An app describes its screens with blocks, and the page draws them ([ADR 0028](00
 | `Planning` | Nothing | Removed in 0.5 |
 | `Balance` | Nothing | Removed in 0.5 |
 
-"Goes next" is the last part of #34, in a pull request of its own.
-
 ## Rejected
 
 - **Letting an app bring its own part of the page.** An app's code would then run in the page, beside everything the page can read and approve. That needs a design of its own.
@@ -72,6 +71,7 @@ An app describes its screens with blocks, and the page draws them ([ADR 0028](00
 ## Consequences
 
 - An app on 0.4 gets no fixes from 0.5 by itself. Each one that it needs, security fixes included, has to be carried to a branch for 0.4 by hand. That lasts until the app does without the removed kinds, or until an app can bring its own.
-- Each later pull request that removes a kind changes the interface again, so it raises the version again.
-- No screen has two columns of blocks any more, but for `Steps` and an open row. The removed kinds were the only ones laid out beside another block.
+- Every kind that is left has a use in Redoubt Home. A new kind comes with one.
+- No screen has two columns of blocks any more. The removed kinds were the only ones laid out beside another block.
+- An app has no table to edit many rows in at once. A row opens on its own page, and one form changes one thing.
 - The page keeps nothing that was typed on a screen while a person looks at another one, and no longer warns before a reload. No other kind of block used that. A new one that takes long to fill in would need it back.

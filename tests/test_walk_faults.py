@@ -36,12 +36,6 @@ def looked_at_next(messages: str) -> str | None:
     return json.loads(run.stdout)
 
 
-def test_a_message_never_lies_over_a_bar_with_buttons() -> None:
-    """ "Undone" stood over Heading and Continue, and stayed there."""
-    for bar in (".act", ".gathered"):
-        assert "inset: 16px 16px auto" in sets(f"html:has({bar}) .saves"), bar
-
-
 @pytest.mark.parametrize(
     ("messages", "expected"),
     [
@@ -56,21 +50,13 @@ def test_a_message_with_nothing_to_do_goes_by_itself(messages: str, expected: st
     assert looked_at_next(messages) == expected
 
 
-def test_what_the_keyboard_is_on_is_never_behind_the_bar() -> None:
-    room = r"html:has\(\.act\) \{ scroll-padding-bottom: calc\(var\(--under\) \+ (\d+)px\)"
-    found = re.search(room, CSS)
-    assert found is not None and int(found[1]) >= 96
-
-
 def test_the_reason_beside_a_button_is_not_drawn_as_the_reasons_of_a_month() -> None:
     assert '<span id={why} className="reason">' in SOURCE["parts.tsx"]
     assert '<section className="why"' in SOURCE["Why.tsx"]
     assert "background" not in sets(".reason")
 
 
-def test_the_figures_of_an_answer_take_the_whole_width() -> None:
-    """With automatic margins they were as narrow as their words, and a month's bar 4 px wide."""
-    assert "width: 100%" in sets(".answered > .figures")
+def test_what_opens_is_high_enough_for_a_finger() -> None:
     assert "details:not(.info) > summary { min-height: 44px;" in CSS
 
 

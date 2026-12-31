@@ -12,13 +12,10 @@ from garden.screens import ANSWERS, BedScreen, GardenScreen, question
 
 from redoubt.ask import Caller
 from redoubt.reading import Reading, ReadingUnavailable
-from redoubt.screens import hear, open_rows, open_screen
+from redoubt.screens import open_rows, open_screen
 from redoubt.surface import (
     Answers,
-    Difference,
-    Differences,
     Figure,
-    Heard,
     Listing,
     Question,
     Row,
@@ -60,7 +57,7 @@ def test_each_question_is_read_run_and_traced_under_its_own_id(tmp_path: Path) -
 
 def test_a_question_that_fails_is_never_a_zero_and_the_others_still_show(tmp_path: Path) -> None:
     shown, events = opened(GardenScreen({"plants": ANSWERS["plants"]}), tmp_path)
-    figure, _, listing, _ = shown["view"]["blocks"]
+    figure, _, listing = shown["view"]["blocks"]
     assert figure["value"] == "can't tell"
     assert len(listing["rows"]) == 2
     assert [q["error"] for q in shown["questions"]] == ["the query took too long", None]
@@ -198,13 +195,12 @@ ONE = Decimal(1)
 @pytest.mark.parametrize(
     "block",
     [
-        Differences("More", [], ONE, "rain"),
-        Differences("More", [Difference("Beans", ONE, "1", "rain")], ONE, "water"),
+        Listing("Beds", [], "rain"),
         Listing("Beds", [Row("North", ONE, "1", question="rain")], "water"),
     ],
 )
 def test_a_part_whose_question_was_not_asked_stops_the_screen(
-    block: Differences | Listing, tmp_path: Path
+    block: Listing, tmp_path: Path
 ) -> None:
     class Unasked(GardenScreen):
         def draw(self, answers: Answers) -> ScreenView:
@@ -221,48 +217,3 @@ def test_a_question_behind_the_view_cannot_take_the_id_of_an_asked_one(tmp_path:
 
     shown, _ = opened(Same(), tmp_path)
     assert (shown["view"], shown["error"]) == (None, "internal error: ValueError")
-
-
-# --- typed words that are a question ---
-
-
-class Asked(GardenScreen):
-    """Hears one thing, whatever is typed."""
-
-    def __init__(self, heard: Heard) -> None:
-        super().__init__()
-        self.said = heard
-
-    def hear(self, text: str) -> Heard:
-        return self.said
-
-
-HEARD = Heard("north", "the north bed", "I took this year.", heard={"Which bed": "up north"})
-NEAREST = Heard("south", "the south bed", "It gives no advice.", declined=True, final=True)
-UNREAD = Heard(None, note="It names no bed.", declined=True)
-
-
-@pytest.mark.parametrize(
-    ("heard", "more", "kind", "opens"),
-    [
-        (HEARD, {}, "screen", None),  # only to fill in the lists
-        (HEARD, {"ask": True}, "question", "north"),
-        (NEAREST, {"ask": True}, "question", "south"),
-        (UNREAD, {"ask": True}, "screen", None),  # something else gets the question
-        (UNREAD, {"ask": True, "agent": "why"}, "question", "look:why"),
-    ],
-)
-def test_a_typed_question_is_kept_by_what_opens_its_answer(
-    tmp_path: Path, heard: Heard, more: dict[str, Any], kind: str, opens: str | None
-) -> None:
-    hear(Asked(heard), "garden_pack", "How is it?", tmp_path, caller=CALLER, **more)
-    (path,) = tmp_path.glob("*/*.jsonl")
-    events = read_trace(path)
-    start = events[0]
-    (reading,) = [event for event in events if isinstance(event, ReadingEvent)]
-    assert isinstance(start, RunStart) and (start.kind, start.user_input) == (kind, "How is it?")
-    assert reading.opens == opens
-    if opens == "north":
-        assert reading.fields["Which bed"] == "up north"
-        assert reading.fields["note"] == "I took this year."
-    assert reading.missing == ([] if heard is HEARD else [heard.note])

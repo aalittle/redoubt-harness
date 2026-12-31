@@ -142,13 +142,12 @@ def test_every_action_of_the_page_does_this() -> None:
 
 def test_what_is_decided_or_undone_has_somewhere_for_the_keyboard_to_go() -> None:
     """Approving takes the card away, and undoing takes the button away."""
-    review, figures = ((WEB / f"{name}.tsx").read_text() for name in ("Review", "Figures"))
+    review = (WEB / "Review.tsx").read_text()
     assert "proposal.id)} {...lands(proposal.id)}" in review
     assert review.count("<section {...lands()}") == review.count("<section ")
     for name in ("Signature", "Reminders"):  # their heading, since the button may be gone
         part = (WEB / f"{name}.tsx").read_text()
         assert "<h2 ref={heading} tabIndex={-1}>" in part and "heading.current?.focus()" in part
-    assert '<div ref={told} {...lands()} role="status" className="said">' in figures
 
 
 def test_what_comes_into_view_is_clear_of_the_places_and_the_message() -> None:
@@ -158,13 +157,3 @@ def test_what_comes_into_view_is_clear_of_the_places_and_the_message() -> None:
     assert '[role="status"].note.low { min-height: 52px;' in styles
     low = '[role="status"].note.low:not(.empty)'
     assert f"{low} {{ top: auto; bottom: calc(var(--under) + 16px); }}" in styles
-
-
-def test_a_saved_change_puts_the_keyboard_on_what_was_saved() -> None:
-    """The change being checked goes away, and what comes says "Saved" with the way to undo it."""
-    figures = (WEB / "Figures.tsx").read_text()
-    save = figures.split("const save = (rows")[1].split("const undo =")[0]
-    assert save.index("approve(") < save.index("telling.current = true;") < save.index("open(")
-    assert (
-        "if (shown?.view && telling.current) {" in figures and "told.current?.focus();" in figures
-    )

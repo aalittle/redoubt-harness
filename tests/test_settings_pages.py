@@ -9,8 +9,8 @@ from garden.surface import CropForm
 from redoubt.surface import PackSurface
 
 WEB = Path(__file__).resolve().parents[1] / "web" / "src"
-TAUGHT, MEMORY, FIGURES, SHEET, OPENED = (
-    (WEB / f"{name}.tsx").read_text() for name in ("Taught", "Memory", "Figures", "Sheet", "Opened")
+TAUGHT, MEMORY, FIGURES = (
+    (WEB / f"{name}.tsx").read_text() for name in ("Taught", "Memory", "Figures")
 )
 PEOPLE, PAGE, PROOF, LETTER = (
     (WEB / f"{name}.tsx").read_text() for name in ("People", "app/page", "Proof", "Letter")
@@ -32,15 +32,6 @@ def test_only_what_the_pack_names_adds_a_rule_and_only_for_an_owner() -> None:
 def test_a_long_list_of_rules_has_a_field_and_the_rest_waits() -> None:
     assert "const long = taught.length > FEW;" in TAUGHT and "found.slice(0, FEW)" in TAUGHT
     assert "Show the other {found.length - shown.length}" in TAUGHT
-
-
-def test_a_way_to_another_screen_is_a_press_and_never_an_address_from_data() -> None:
-    for source in (SHEET, OPENED):
-        assert "onGo(block.goes.to)" in source and "href" not in source
-
-
-def test_a_row_that_is_open_and_then_renamed_goes_back_to_the_list() -> None:
-    assert "const fresh = !seen.current || beside.current;" in FIGURES
 
 
 def test_a_pack_cannot_leave_a_screen_without_a_way_to_it() -> None:

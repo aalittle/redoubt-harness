@@ -1,6 +1,5 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Agent } from "./Agent";
-import type { Given } from "./Typed";
 import {
   get,
   postQuietly,
@@ -15,7 +14,7 @@ import {
   type Way,
 } from "./api";
 import { AtOnce, pressed, useAsk } from "./AtOnce";
-import { address, Changed, explains, Figures, NoFigures, OLD, OneQuestion, share, Small, Unfolding, type Left } from "./Figures";
+import { address, Changed, explains, Figures, NoFigures, OLD, share, Unfolding, type Left } from "./Figures";
 import { thisMonth } from "./dates";
 import { Unfolds, useUnfold } from "./SeeRows";
 import { Looking, Offer } from "./Inquiry";
@@ -33,13 +32,9 @@ type Around = {
   pack: Pack;
   name: string; // the letter's own screen
   owner: boolean;
-  mended: number;
-  onChanged: () => void;
-  onAnswered: () => void; // something the letter asked, so its words are now different
   onReview: () => void;
   onSteps: (open: Target) => void;
   asked: ReadonlySet<string>; // changes asked for here, that now wait in To do
-  onAsked: (key: string, proposal: string) => void;
   onLook: (pick: string) => Promise<void>;
   onGo: (to: Opens, question: string) => void; // to the screen that lists the same rows
 };
@@ -57,17 +52,12 @@ export function Letter({
   theirs,
   settlers,
   onWaiting,
-  asked,
   onAsk,
   onChanged,
   onReview,
   onSteps,
   onLook,
   askedOn,
-  given,
-  onTaken,
-  onElsewhere,
-  onAskThis,
   mended,
   files,
   newFiles,
@@ -75,7 +65,6 @@ export function Letter({
   to,
   proofs,
   pick,
-  parts,
   turns,
   onPick,
   leftAt,
@@ -92,17 +81,12 @@ export function Letter({
   theirs: Waits; // what waits, also for a person who can't settle it
   settlers: string[]; // who can
   onWaiting: () => void; // other changes wait for approval than before
-  asked: string | null; // the sentence that is answered under Ask
-  onAsk: (sentence: string | null, run: string | null) => void;
+  onAsk: (run: string) => void; // opens a question under Ask
   onChanged: () => void;
   onReview: () => void;
   onSteps: (open: Target) => void;
   onLook: (pick: string) => Promise<void>; // has the agent look into it, and opens that
   askedOn: string | null; // the view it was asked on
-  given: Given | null; // words typed on one screen that belong on another
-  onTaken: () => void;
-  onElsewhere: ((screen: string, text: string) => void) | null; // null: only an owner can change anything
-  onAskThis: (text: string) => void; // opens Ask, with the answer to this question
   mended: number; // times everything was read again after trouble
   newFiles: number; // in the person's folder, not added yet
   files: ReactNode; // the view that adds a file, or null where the pack takes none
@@ -110,7 +94,6 @@ export function Letter({
   to: (run: Run) => string; // the address of something that was asked before
   proofs: ReactNode; // the three promises, for the page that has them
   pick: string | null; // what the lists of the open view are set to at first
-  parts: string[]; // the steps of it that belong in this place. None: all of them
   turns: number; // times that the address was changed by a link or by Back. The open view starts again
   onPick: (pick: string | null) => void; // what they are set to now
   leftAt: Left | null; // where on the open view the person was when they left it
@@ -142,18 +125,7 @@ export function Letter({
     void load();
   }, [load, looks, changes]);
 
-  // The button that was pressed is gone by then, so the keyboard goes to the new words.
   const words = useRef<HTMLDivElement>(null);
-  const answered = useRef(false);
-  useEffect(() => {
-    if (!answered.current) return;
-    answered.current = false;
-    words.current?.focus();
-  }, [shown]);
-  const onAnswered = () => {
-    answered.current = true;
-    onChanged();
-  };
 
   // What this member had not seen yet. Reading the letter is what counts as looking.
   const [news, setNews] = useState<Since | "lost" | null>(null);
@@ -220,7 +192,7 @@ export function Letter({
   const side = rest.filter(isSide);
   const broken = shown?.questions.filter(({ error }) => error !== null) ?? [];
   const around: Around = {
-    pack, name: name ?? "", owner, mended, onChanged, onAnswered, onReview, onSteps, asked: asks, onAsked, onLook,
+    pack, name: name ?? "", owner, onReview, onSteps, asked: asks, onLook,
     onGo: (to, question) => onGo(to, { pick: null, question, scroll: window.scrollY }),
   };
   const part = ({ block, index }: { block: Block; index: number }) =>
@@ -296,7 +268,7 @@ export function Letter({
               onBack={() => onOpen(askedOn)}
               onSteps={onSteps}
               onFound={look}
-              onAskThis={onAskThis}
+              onAsk={onAsk}
             />
           ) : open === REVIEW ? (
             <Review
@@ -319,22 +291,12 @@ export function Letter({
           ) : open === STEPS ? (
             <Ask
               pack={pack}
-              owner={owner}
               changes={changes}
-              asked={asked}
               run={pick}
               wanted={wanted}
-              given={given?.screen === "" ? given : null}
-              waiting={asks}
               to={to}
               onOpen={onAsk}
-              onTaken={onTaken}
-              onWaiting={onAsked}
-              onChanged={onChanged}
-              onReview={onReview}
-              onSteps={onSteps}
               onLook={onLook}
-              onElsewhere={onElsewhere}
             />
           ) : open === FILES ? (
             files
@@ -352,15 +314,9 @@ export function Letter({
               looks={looks}
               changes={changes}
               asked={asks}
-              onAsked={onAsked}
-              onChanged={onChanged}
               onReview={onReview}
               onSteps={onSteps}
-              given={given?.screen === open ? given : null}
-              onTaken={onTaken}
-              onElsewhere={onElsewhere}
               start={pick}
-              parts={parts}
               onPick={onPick}
               left={leftAt}
               back={back}
@@ -424,40 +380,16 @@ function Paper({
   );
 }
 
-/** One block of the letter. Sentences, a question and the way to the queue have a place in it. */
+/** One block of the letter. */
 function Part({ block, shown, around }: { block: Block; shown: ScreenShown; around: Around }) {
   const [open, setOpen] = useState<number | null>(null); // which of its facts is pressed
   const pressed = useRef<HTMLElement | null>(null); // where the keyboard goes when it closes
   const unfold = useContext(Unfolds);
-  if (block.type === "queue_link") {
-    if (!around.owner) return null; // only an owner can decide there
-    return (
-      <p>
-        <Button className="link" onClick={around.onReview}>
-          {block.label}
-        </Button>
-      </p>
-    );
-  }
-  if (block.type === "asking") {
-    return (
-      <div className="opened">
-        <OneQuestion block={block} owner={around.owner} onAnswered={around.onAnswered} />
-      </div>
-    );
-  }
   if (block.type === "inquiry") {
     return (
       <Offer block={block} model={around.pack.no_model === null} onLook={around.onLook}>
         <Part block={{ type: "paragraph", ...block.about }} shown={shown} around={around} />
       </Offer>
-    );
-  }
-  if (block.type === "lines") {
-    return (
-      <div className="chart">
-        <Small block={block} />
-      </div>
     );
   }
   if (block.type === "listing") {
@@ -594,8 +526,6 @@ function Behind({ pick, around, onClose }: { pick: string; around: Around; onClo
                 busy={busy}
                 onPick={(next) => void look(next)}
               />
-            ) : block.type === "lines" ? (
-              <Small key={index} block={block} />
             ) : null,
           )}
         </Unfolding>

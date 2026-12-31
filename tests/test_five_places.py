@@ -142,7 +142,7 @@ def test_the_page_says_where_a_person_is_and_what_waits() -> None:
 def test_nothing_that_sticks_to_the_window_is_under_the_places() -> None:
     """The row along the bottom of a phone covers what is at the bottom of the window."""
     bottoms = re.findall(r"position: sticky;[^}]*?bottom: ([^;]+);", STYLES)
-    assert len(bottoms) == 2 and set(bottoms) == {"var(--under)"}
+    assert set(bottoms) <= {"var(--under)"}
     assert "bottom: calc(var(--under) + 16px)" in STYLES  # the message with Undo
     assert ".page { min-width: 0; padding-bottom: calc(var(--under) + 64px); }" in STYLES
     whole = re.findall(r"100vw[^;]*", STYLES.split(":root { --beside: 216px; }")[1])
