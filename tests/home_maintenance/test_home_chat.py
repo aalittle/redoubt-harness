@@ -478,3 +478,16 @@ def test_the_list_says_when_it_is_not_all_of_them(web: World) -> None:
     part = tab.http.get("/api/chats", params={"most": 1}).json()
     assert [one["asked"] for one in part["chats"]] == ["Second"] and part["total"] == 2
     assert len(tab.http.get("/api/chats").json()["chats"]) == 2
+
+
+def test_a_question_goes_only_into_the_chat_that_the_page_shows(web: World) -> None:
+    tab, model = browser(web, answer("One."), answer("Two."))
+    say(tab, "First")
+    shown = tab.http.get("/api/chat").json()["id"]
+    tab.post("/api/chat/new")  # in another tab
+    reply = tab.post("/api/chat", {"text": "And then?", "chat": shown})
+    assert reply.status_code == 409 and len(model.requests) == 1
+    now = tab.http.get("/api/chat").json()
+    assert now["turns"] == []
+    assert tab.post("/api/chat", {"text": "Second", "chat": now["id"]}).status_code == 200
+    until(tab, lambda shown: not shown["busy"])

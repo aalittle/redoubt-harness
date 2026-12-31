@@ -128,7 +128,12 @@ export function Chat({
   const say = (typed: string) =>
     act(async () => {
       atEnd.current = true;
-      await post(PATH, { text: typed }, false);
+      try {
+        await post(PATH, { text: typed, chat: shown?.id ?? null }, false);
+      } catch (error) {
+        await load().catch(() => undefined); // another tab can have opened another chat
+        throw error;
+      }
       // Only once it was taken, so that a refusal loses nothing. An example isn't what stands there.
       setText((now) => (now === typed ? "" : now));
       await load();

@@ -116,6 +116,10 @@ def say(here: Here, body: ChatBody, request: Request) -> dict[str, Any]:
         raise HTTPException(409, "this app has nothing to chat about")
     if provider is None:
         raise HTTPException(409, "there is no model on this computer to answer")
+    if body.chat not in (None, talk.id):
+        raise HTTPException(
+            409, "another chat was opened since, so this was not sent. It is here now"
+        )
     turns = talk.turns
     if len(turns) >= MAX_TURNS:
         raise HTTPException(409, "this chat is long enough; start a new one")

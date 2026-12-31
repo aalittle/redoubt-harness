@@ -48,6 +48,7 @@ class ModelBody(Body):
 
 class ChatBody(Body):
     text: Text = Field(min_length=1, max_length=LONGEST, pattern=r"\S")
+    chat: UUID | None = None  # the one that the page shows. Another tab can have opened another
 
 
 class OneChatBody(Body):
