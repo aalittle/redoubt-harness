@@ -18,7 +18,14 @@ from redoubt.app import Advise, Caller, Judge, Limit, LookUp, Purpose, identify
 from redoubt.db.bootstrap import APP_ROLE
 from redoubt.members import list_members
 from redoubt.sorting import SORTER, Sorted, limited, sort_question
-from redoubt.trace import RunStart, ToolCallEvent, ToolResultEvent, read_trace
+from redoubt.trace import (
+    RunStart,
+    ToolCallEvent,
+    ToolResultEvent,
+    TraceError,
+    TraceWriter,
+    read_trace,
+)
 
 LOOKS_UP = LookUp("gardener", ["How much did the beans give?"])
 WEIGHS = Judge("sorter", ["Which bed did best?"], gets="a reader of the garden's records")
@@ -191,6 +198,22 @@ def test_with_no_choice_the_records_get_it(sort: Sorting, script: Sequence[Any])
     done, _ = sort(OPEN, *script)
     assert done.kind is WEIGHS and done.limit is None
     assert done.run is not None and done.run.stop_reason == "error"
+
+
+def test_a_refusal_that_the_trace_does_not_hold_is_not_used(
+    sort: Sorting, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    emit = TraceWriter.emit
+
+    def full(self: TraceWriter, event_type: Any, **fields: Any) -> Any:
+        if event_type is ToolResultEvent:
+            raise TraceError("no space left on device")
+        return emit(self, event_type, **fields)
+
+    monkeypatch.setattr(TraceWriter, "emit", full)
+    done, _ = sort("What would a shop pay for them", to("nobody_1"))
+    assert done.run is not None and done.run.stop_reason == "error"
+    assert done.limit is None and done.kind is WEIGHS
 
 
 def test_a_person_can_stop_it(sort: Sorting) -> None:

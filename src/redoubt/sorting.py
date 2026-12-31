@@ -199,7 +199,8 @@ def sort_question(
         eval_mode=eval_mode,
         stopped=stopped,
     )
-    one = chosen[-1] if chosen else first
+    # A run that did not end as it should has no record to rest a refusal on.
+    one = chosen[-1] if chosen and run.stop_reason == "answered" else first
     return Sorted(first, one, run) if isinstance(one, Limit) else Sorted(one, None, run)
 
 
