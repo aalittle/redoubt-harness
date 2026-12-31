@@ -836,7 +836,7 @@ button.part .what { text-decoration: underline; text-decoration-color: var(--qui
 .blocks > .told:first-child { margin-top: -24px; }
 .higher > .told > p { font: inherit; }
 .figures > .told { margin-top: -16px; }
-.figures > .told ~ .find-field { margin-top: -16px; }
+.figures > .told ~ .finding { margin-top: -16px; }
 .figures > .start { justify-self: start; }
 /* The same thing over time: a column for each step, and a press on one opens it. What is kept beside
    a step stands open on top of it. */
@@ -1068,10 +1068,10 @@ button.grid-name:hover:not([aria-disabled]) { background: none; text-decoration:
 .find-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .find-field input { flex: 1 1 180px; min-width: 0; }
 .aside { color: var(--quiet); font: 400 13px/1.38 var(--plain); margin-left: 4px; }
-.find-field { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
-.find-field > * { min-width: 0; }
-.find-field > .filters { flex: 1 1 100%; margin: 0; }
-.find-field > .filters.named { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: end; gap: 8px; }
+.finding { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.finding > * { min-width: 0; }
+.finding > .filters { flex: 1 1 100%; margin: 0; }
+.finding > .filters.named { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: end; gap: 8px; }
 .filters.named .list { max-width: 260px; }
 .filters.named button { min-height: 40px; }
 @media (max-width: 700px) {
