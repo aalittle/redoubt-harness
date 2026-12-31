@@ -175,15 +175,20 @@ def test_what_is_typed_in_a_row_s_form_outlives_the_row_being_drawn_anew() -> No
     rows, adder, opened = (
         GRIDS[GRIDS.index(f"function {n}(") :].split("\n}\n")[0] for n in ("Rows", *FORMS)
     )
-    assert "const [offers, setOffers] = useState" in rows
+    # Pressing another tab takes the rows down, so what is typed is kept outside of them.
+    grids = GRIDS[GRIDS.index("function Grids(") :].split("\n}\n")[0]
+    assert "const [offers, setOffers] = useState" in grids and "offers, setOffers, onLost" in rows
     assert "useState" not in opened and "offer?.values ?? own" in adder
     # Its buttons wait while it is saved, and a refusal is said also where the form is gone.
-    assert "busy={offers.now?.sending}" in opened and "&& !drawn) setNote(" in rows
+    assert "busy={offers.now?.sending}" in opened and "&& !formOf(row.id)) (box.current" in rows
+    # The keyboard is taken only from the form that was saved, and not from another row's.
+    assert "formOf(row.id)?.contains(document.activeElement)" in rows
 
 
 def test_a_row_with_only_forms_or_ways_can_be_opened() -> None:
     assert "row.ways.length > 0 || (owner && row.forms.length > 0)" in GRIDS
     assert "opens(row, owner) ? (" in GRIDS
+    assert "open: open === row.id && opens(row, owner)," in GRIDS
 
 
 def test_a_grid_with_few_columns_and_no_order_stays_a_table_longer() -> None:
