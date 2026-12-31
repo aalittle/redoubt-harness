@@ -10,7 +10,7 @@ A repair had no field for how much it matters, because nobody had written that d
 
 1. **Work has a priority that a person sets: Immediate, Soon or Minor.** It is empty until then, and the page says so. No tool, agent or rule can set it. It goes for repairs and for work that comes back.
 2. **What each priority means stands beside it.** "It is unsafe, or it gets worse while it waits" can be answered. A number from 1 to 5 can't.
-3. **Work has a place in the list, which is a number between two others.** Moving a row writes that row only, so its Undo is about one row and the write log has one line. The database works out the middle, because Python rounds after 28 digits.
+3. **Work has a place in the list, which is a number between two others.** Moving a row writes that row only, so its Undo is about one row and the write log has one line. The database works out the middle, because Python rounds after 28 digits. When there is no room, all are numbered again, in one change: after about 200 moves into the same spot, or when Undo gave two rows the same place.
 4. **A repair also has a day to have it done by, and who does it.** The day is the end of a month, a season or a year, because few people plan a repair to the day. Work that comes back has no such field: when it is due is worked out.
 5. **Every change in the list is saved at once, with Undo.** It is a proposal that the page approves on the press, as in ADR 0113. The page has a form for each, and a model can't use a form. What a model proposes still waits in To do.
 6. **Undo puts back what the write log says was there.** It refuses if the row is no longer as the change left it. A thing that was added along with a repair goes too, unless something else is about it by now.
@@ -28,5 +28,5 @@ A repair had no field for how much it matters, because nobody had written that d
 ## Consequences
 
 - "Add to the log" has a form for a repair too, and that one still waits in To do. Two ways to add the same thing work differently, until that page is changed.
-- After thousands of moves to the same spot, a place has thousands of digits. Postgres holds 16,383 after the point.
+- An arrow move that is less than a second old is lost if the window is closed right then.
 - Migration 0004 adds columns that are empty or have a default. What is in a log stays as it is.

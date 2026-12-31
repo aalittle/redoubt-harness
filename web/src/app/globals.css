@@ -843,6 +843,8 @@ button.grid-name:hover:not([aria-disabled]) { background: none; text-decoration:
 .grid-choices, .grid-order { display: flex; flex-wrap: wrap; gap: 8px; }
 .grid-rows > table .grid-choices { flex-wrap: nowrap; gap: 4px; }
 .grid-order { margin-top: 8px; }
+.wrong:not(:empty) { margin-top: 4px; }
+.narrow button.grid-name { text-decoration: underline; text-decoration-color: var(--act); text-underline-offset: 0.17em; }
 .wrong { color: var(--error); font-size: 13px; font-weight: 600; line-height: 1.38; text-align: left; }
 .grid-rows [aria-invalid] { border-color: var(--error); }
 .grid-rows > table > tbody > tr > .grid-opened { padding: 20px 24px; background: var(--tick); }

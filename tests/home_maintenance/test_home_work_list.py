@@ -1,5 +1,6 @@
 """The work list: what a person decides is saved at once, and Undo puts back what was there."""
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -132,11 +133,51 @@ def test_a_place_that_is_not_there_is_refused(web: World, owner: Browser, home: 
     refused(owner, "work_placed", "there already", row=SHED, group="Soon", before=SHED)
     for row in ("R99", "W1", "R1; drop table repair", "", "R0"):
         refused(owner, "work_placed", "any more", row=row, group="Soon")
-    # Before a row that is in another group: only approving can know, because it can move meanwhile.
-    id = ask(owner, "work_placed", row=SHED, group="Soon", before=RAILING).json()["proposal"]
+    refused(owner, "work_placed", "changed since", row=SHED, group="Soon", before=RAILING)
+    assert home.log() == before
+    # The other row can also leave its group before this is approved.
+    id = ask(owner, "work_placed", row=SHED, group="Soon", before=FAN).json()["proposal"]
+    save(owner, "work_placed", row=FAN, group="Minor")
+    before = home.log()
     gone = owner.post(f"/api/proposals/{id}/approve")
     assert gone.status_code != 200 and "changed since" in gone.text
     assert home.log() == before
+
+
+def test_a_place_that_has_no_room_left_numbers_the_list_again(web: World, owner: Browser) -> None:
+    """A place with 1,000 digits could not be read any more, and that hid the whole log."""
+    for row in (RAILING, FAN, FENCE):
+        save(owner, "work_placed", row=row, group="Soon")
+    web.conn.execute("update repair set rank = 1 where id = 1")
+    web.conn.execute("update repair set rank = 1 + 10::numeric ^ -300 where id = 2")
+    web.conn.execute("update repair set rank = 5 where id = 3")
+    move = save(owner, "work_placed", row=FENCE, group="Soon", before=FAN)
+    assert order(owner)["Soon"] == [RAILING, FENCE, FAN]
+    assert web.value("select max(length(rank::text)) from repair") < 5
+    undo(owner, move)
+    assert order(owner)["Soon"] == [RAILING, FAN, FENCE]
+
+
+def test_two_rows_with_one_place_can_still_be_told_apart(web: World, owner: Browser) -> None:
+    for row in (RAILING, FAN, FENCE):
+        save(owner, "work_placed", row=row, group="Soon")
+    away = save(owner, "work_placed", row=FAN, group="Soon")
+    save(owner, "work_placed", row=SHED, group="Soon", before=FENCE)
+    undo(owner, away)  # its old place is the one that the shed got
+    assert web.value("select count(distinct rank) from repair where id in (2, 5)") == 1
+    save(owner, "work_placed", row=LIGHT, group="Soon", before=SHED)
+    assert order(owner)["Soon"] == [RAILING, FAN, LIGHT, SHED, FENCE]
+
+
+def test_a_repair_that_is_not_done_after_all_gets_its_place_back(
+    web: World, owner: Browser
+) -> None:
+    for row in (RAILING, FAN, FENCE):
+        save(owner, "work_placed", row=row, group="Soon")
+    save(owner, "work_list_done", row=FENCE)
+    save(owner, "work_placed", row=RAILING, group="Soon")
+    save(owner, "work_reopened", row=FENCE)
+    assert order(owner)["Soon"] == [FAN, FENCE, RAILING]
 
 
 # --- what is in a row ---
@@ -369,6 +410,60 @@ def test_two_undos_that_were_both_waiting_do_not_both_happen(
     assert home.log() == after
 
 
+def test_an_undo_never_puts_the_same_work_in_the_log_twice(
+    web: World, owner: Browser, home: Home
+) -> None:
+    save(owner, "work_list_done", row="J2")
+    gone = save(owner, "work_reopened", row=f"W{web.value('select max(id) from work')}")
+    save(owner, "work_list_done", row="J2")
+    before = home.log()
+    id = ask(owner, deciding.TAKEN_BACK, change=gone).json()["proposal"]
+    twice = owner.post(f"/api/proposals/{id}/approve")
+    assert twice.status_code != 200 and "that day already" in twice.text
+    assert home.log() == before
+
+
+def test_what_it_says_already_is_not_a_change(web: World, owner: Browser) -> None:
+    save(owner, "work_edited", row=SHED, field="estimate_cents", value="400")
+    for row, field, typed in (
+        (SHED, "estimate_cents", "$400.00"),
+        (SHED, "name", " The lock  sticks"),
+        (SHED, "do_by", "No date"),
+        ("J1", "every_days", "180"),
+    ):
+        refused(owner, "work_edited", "already", row=row, field=field, value=typed)
+
+
+@pytest.mark.parametrize("second", ["edit", "undo"])
+def test_two_changes_at_the_same_moment_go_one_after_the_other(
+    web: World, owner: Browser, home: Home, second: str
+) -> None:
+    """Without the hold on the row, both read what was there before either was saved."""
+    first = save(owner, "work_edited", row=SHED, field="estimate_cents", value="40")
+    if second == "edit":
+        form, values = "work_edited", {"row": SHED, "field": "estimate_cents", "value": "50"}
+    else:
+        form, values = deciding.TAKEN_BACK, {"change": first}
+    id = ask(owner, form, **values).json()["proposal"]
+    with (
+        home.settings.connect(APP_ROLE) as other,
+        ThreadPoolExecutor(1) as pool,
+    ):
+        other.execute("update repair set estimate_cents = 9900 where id = 5")
+        waits = pool.submit(owner.post, f"/api/proposals/{id}/approve")
+        with pytest.raises(TimeoutError):
+            waits.result(timeout=0.5)
+        other.commit()
+        done = waits.result(timeout=10)
+    if second == "undo":
+        assert done.status_code != 200 and "changed since" in done.text
+        assert cells(owner, SHED)["estimate_cents"] == "$99"
+    else:
+        assert done.status_code == 200
+        undo(owner, id)
+        assert cells(owner, SHED)["estimate_cents"] == "$99"
+
+
 # --- who may, and what is shown ---
 
 
@@ -393,9 +488,14 @@ def test_a_viewer_sees_the_list_and_changes_nothing(web: World, home: Home) -> N
     assert home.log() == before
 
 
-def test_no_agent_has_a_tool_for_any_of_it(packs: list[PackDb], home: Home) -> None:
+def test_no_agent_can_propose_any_of_it(packs: list[PackDb], home: Home) -> None:
+    """A tool may propose only what it returns, so read what the one that can propose returns."""
     pack = build_pack(home.settings, today)
-    assert not {tool.name for tool in pack.tools} & {*deciding.KINDS, "work_list_add"}
+    [only] = [tool for tool in pack.tools if tool.effect != "read"]
+    assert only.name == "propose_reminder"
+    home.load([*HOUSE, *REPAIRS])
+    given = str([tool.description for tool in pack.tools])
+    assert not any(kind in given for kind in deciding.KINDS)
 
 
 def test_a_long_list_is_shown_whole(web: World, owner: Browser, home: Home) -> None:
@@ -408,6 +508,7 @@ def test_a_long_list_is_shown_whole(web: World, owner: Browser, home: Home) -> N
 
 def test_the_page_says_what_nobody_knows(web: World, owner: Browser) -> None:
     view = owner.http.get("/api/screens/work").json()["view"]
+    assert "1 is immediate. 3 are late." in str(view)
     assert view["headline"] == "10 things to do in the house"
     assert cells(owner, SHED)["estimate_cents"] == ""  # and not $0
     assert cells(owner, SHED)["do_by"] == "No date"

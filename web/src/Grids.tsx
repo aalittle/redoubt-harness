@@ -282,7 +282,7 @@ function Rows({ grid, owner, known }: { grid: Grid; owner: boolean; known: RefOb
       move(row.id, { group, before: "" }, !waits ? `${row.id} group` : next ? `${next} group` : `${row.id} title`);
     },
     onStep: (by, spot) => move(row.id, stepped(shown, grid.groups, row.id, by), `${row.id} ${spot}`, true),
-    canStep: (by) => stepped(shown, grid.groups, row.id, by) !== null,
+    isLast: shown.filter(({ group }) => group === row.group).at(-1)?.id === row.id,
     onTop: () => move(row.id, { group: row.group, before: shown.find(({ group }) => group === row.group)?.id ?? "" }, `${row.id} top`),
     isTop: shown.find(({ group }) => group === row.group)?.id === row.id,
     drag,
@@ -421,7 +421,7 @@ type About = {
   onEnd: () => void;
   onGroup: (group: string) => void;
   onStep: (by: 1 | -1, spot: string) => void;
-  canStep: (by: 1 | -1) => boolean;
+  isLast: boolean;
   onTop: () => void;
   isTop: boolean;
   drag: Drag;
@@ -526,7 +526,7 @@ function Name({ row, open, onOpen }: About) {
 function End({ row, grid, owner, onEnd }: About) {
   if (!owner || !grid.ends) return null;
   return (
-    <Button className="small" aria-label={`${grid.ends_label}: ${row.name}`} onClick={onEnd}>
+    <Button className="small" aria-label={`${grid.ends_label}: ${row.name}`} onClick={(event) => once(event) && onEnd()}>
       {grid.ends_label}
     </Button>
   );
@@ -568,7 +568,7 @@ function Value({ name, label, ...about }: About & { name: string; label: string 
       {waits ? (
         <div role="group" aria-label={label} className="grid-choices">
           {grid.groups.filter((group) => !group.waits).map((group) => (
-            <Button key={group.label} className="small" onClick={() => onGroup(group.label)}>
+            <Button key={group.label} className="small" onClick={(event) => once(event) && onGroup(group.label)}>
               {group.label}
             </Button>
           ))}
@@ -622,7 +622,7 @@ function Cell({
     }
   };
   const leave = () => {
-    if (text === null) return;
+    if (text === null || text === sent.current) return; // it is on its way, and may be refused
     if (text.trim() !== cell.value) return void send(text);
     setText(null);
     setWrong("");
@@ -662,7 +662,7 @@ function Cell({
       )}
       {under}
       <p id={id} role="alert" className="wrong">
-        {wrong}
+        {wrong && `Not saved. ${wrong}`}
       </p>
     </Spot>
   );
@@ -671,7 +671,7 @@ function Cell({
 /** All there is about a row. The first fields, up to the one with room for more than a line, stand
  * beside the others. */
 function Opened({ narrow = false, ...about }: About & { narrow?: boolean }) {
-  const { row, grid, owner, onEdit, onOpen, onStep, canStep, onTop, isTop } = about;
+  const { row, grid, owner, onEdit, onOpen, onStep, onTop, isTop, isLast } = about;
   const fields = (cells: GridCell[]) =>
     cells.map((cell) => (
       <Labeled key={cell.name} label={cell.label}>
@@ -709,10 +709,10 @@ function Opened({ narrow = false, ...about }: About & { narrow?: boolean }) {
                   <Button className="small" off={isTop && ""} onClick={onTop}>Move to top</Button>
                 </Spot>
                 <Spot at={`${row.id} up`}>
-                  <Button className="small" off={!canStep(-1) && ""} onClick={() => onStep(-1, "up")}>Move up</Button>
+                  <Button className="small" off={isTop && ""} onClick={() => onStep(-1, "up")}>Move up</Button>
                 </Spot>
                 <Spot at={`${row.id} down`}>
-                  <Button className="small" off={!canStep(1) && ""} onClick={() => onStep(1, "down")}>Move down</Button>
+                  <Button className="small" off={isLast && ""} onClick={() => onStep(1, "down")}>Move down</Button>
                 </Spot>
               </div>
             </div>
@@ -726,6 +726,10 @@ function Opened({ narrow = false, ...about }: About & { narrow?: boolean }) {
     </div>
   );
 }
+
+/** The row that was pressed leaves, and the next one slides under the pointer. So the second press of
+ * a double click would be about a row that nobody chose. */
+const once = (event: { detail: number }) => event.detail < 2;
 
 type Drag = {
   held: string | null;

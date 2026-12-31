@@ -136,7 +136,9 @@ class WorkScreen:
         house = House.read(lambda sql: by_sql[sql] or ToolResult({}), self._today())
         work = sorted((*house.open(), *house.jobs), key=lambda one: (one.rank, id_of(one)))
         now = [one for one in work if not _later(one, house.today)]
-        return ScreenView(_headline(now), _under(now), [_to_do(work, house), _done(house)])
+        return ScreenView(
+            _headline(now), _under(now, house.today), [_to_do(work, house), _done(house)]
+        )
 
 
 def _later(one: Job | Repair, today: date) -> bool:
@@ -162,7 +164,7 @@ def _headline(work: Sequence[Job | Repair]) -> str:
     return f"{len(work)} {'thing' if len(work) == 1 else 'things'} to do in the house"
 
 
-def _under(work: Sequence[Job | Repair]) -> str:
+def _under(work: Sequence[Job | Repair], today: date) -> str:
     if not work:
         return "You can add a repair. Work that comes back shows 30 days before it is due."
     now = sum(one.priority == "now" for one in work)
@@ -172,6 +174,9 @@ def _under(work: Sequence[Job | Repair]) -> str:
     else:
         unset = all(not one.priority for one in work)
         said = "None has a priority yet." if unset else "None is immediate."
+    late = sum(isinstance(one, Job) and (one.late(today) or 0) > 0 for one in work)
+    if late:
+        said += f" {late} {'is' if late == 1 else 'are'} late."
     total, none = _sum(work)
     if none == len(work):
         return f"{said} None has a cost yet."

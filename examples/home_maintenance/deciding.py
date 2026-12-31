@@ -58,8 +58,9 @@ SEASONS = {5: "Spring", 8: "Summer", 11: "Fall"}  # by the month each ends in
 TABLES = {"R": "repair", "J": "job", "W": "work"}
 LONGEST_GAP = 3650  # days between two times
 ROW = r"^[RJW][1-9][0-9]{0,8}$"
-GONE = "This isn't in the log any more. Load the page again."
-SINCE = "This was changed since, so nothing was undone. Change it in the list instead."
+DIGITS = 200  # of a place in the list. A model's SQL can read 1,000
+GONE = "This isn't in the log any more. Load the page again"
+SINCE = "This was changed since, so nothing was undone. Change it in the list instead"
 
 
 class Placed(BaseModel):
@@ -190,7 +191,7 @@ def _title(conn: Connection, row: str) -> str | None:
 
 def _write(conn: Connection, table: str, id: int, values: Mapping[str, Any]) -> list[Change]:
     """Set these columns of one row. What was in them is in the change, so it can be taken back."""
-    now = row_of(conn, table, id)
+    now = row_of(conn, table, id, hold=True)
     if now is None:
         raise ApplyError(GONE)
     put = sql.SQL("update {} set {} where id = %s").format(
@@ -219,33 +220,47 @@ def _say_placed(conn: Connection, payload: Placed) -> Sequence[tuple[str, str]]:
     return said
 
 
-def _place(conn: Connection, context: ApplyContext, payload: Placed) -> Sequence[Change]:
-    """A place is a number between two others, so only the row that moves is written."""
-    others = [
-        (str(row), priority, rank)
-        for row, priority, rank in conn.execute(PLACES.encode()).fetchall()
-        if row != payload.row
-    ]
-    ranks = [rank for _, _, rank in others]
+def _new_ranks(conn: Connection, payload: Placed) -> dict[str, str]:
+    """The place of each row that has to be written. A place is a number between two others, so
+    that is one row, unless there is no room: two rows can have the same place once a change was
+    taken back, and each move into the same spot adds a digit. Then all are numbered again."""
+    places = {
+        str(row): (bool(fixed), group, rank)
+        for row, fixed, group, rank in conn.execute(PLACES.encode()).fetchall()
+    }
+    if payload.row not in places:
+        raise ApplyError(GONE)
+    if places.pop(payload.row)[0]:
+        raise ApplyError("This is done, so it has no place in the list")
+    order = sorted(places, key=lambda row: (places[row][2], row))  # as the work list sorts them
     if payload.before is None:
-        rank = max(ranks, default=Decimal(0)) + 1
-    else:
-        found = [
-            r for row, group, r in others if (row, group) == (payload.before, payload.priority)
-        ]
-        if not found:
-            raise ApplyError("The list was changed since. Load the page again.")
-        [high] = found
-        low = max((one for one in ranks if one < high), default=None)
-        rank = high - 1
-        if low is not None:  # the database keeps every digit, where Python would round
-            middle = conn.execute("select (%s::numeric + %s) * 0.5", (low, high)).fetchone()
-            assert middle is not None
-            [rank] = middle
-    table, id = _split(payload.row)
-    if table == "repair" and (now := row_of(conn, table, id)) and now["fixed"]:
-        raise ApplyError("This is done, so it has no place in the list.")
-    return _write(conn, table, id, {"priority": payload.priority, "rank": f"{rank:f}"})
+        last = places[order[-1]][2] if order else Decimal(0)
+        return {payload.row: f"{last.to_integral_value() + 1:f}"}
+    if places.get(payload.before, (True, None))[:2] != (False, payload.priority):
+        raise ApplyError("The list was changed since. Load the page again")
+    at = order.index(payload.before)
+    high = places[payload.before][2]
+    if at == 0:
+        return {payload.row: f"{high.to_integral_value() - 1:f}"}
+    low = places[order[at - 1]][2]
+    # The database keeps every digit, where Python would round.
+    found = conn.execute("select ((%s::numeric + %s) * 0.5)::text", (low, high)).fetchone()
+    assert found is not None
+    if low < high and len(found[0]) <= DIGITS:
+        return {payload.row: found[0]}
+    order.insert(at, payload.row)
+    ranks = {row: str(number) for number, row in enumerate(order, 1)}
+    return {
+        row: rank for row, rank in ranks.items() if row not in places or places[row][2] != int(rank)
+    }
+
+
+def _place(conn: Connection, context: ApplyContext, payload: Placed) -> Sequence[Change]:
+    changes: list[Change] = []
+    for row, rank in _new_ranks(conn, payload).items():
+        chosen = {"priority": payload.priority} if row == payload.row else {}
+        changes += _write(conn, *_split(row), {**chosen, "rank": rank})
+    return changes
 
 
 # --- what is in a row ---
@@ -288,14 +303,14 @@ def _say_edited(conn: Connection, payload: Edited) -> Sequence[tuple[str, str]]:
 
 def _edit(conn: Connection, context: ApplyContext, payload: Edited) -> Sequence[Change]:
     table, id = _split(payload.row)
-    now = row_of(conn, table, id)
+    now = row_of(conn, table, id, hold=True)
     if now is None:
         raise ApplyError(GONE)
     if payload.field == "item":
         item, made = item_id(conn, payload.value or "")
         return [*made, *_write(conn, table, id, {"item_id": item})]
     if table == "repair" and payload.field in ("done_on", "cost_cents") and not now["fixed"]:
-        raise ApplyError("This isn't done, so it has no day and no cost yet.")
+        raise ApplyError("This isn't done, so it has no day and no cost yet")
     if table == "work" and payload.field == "done_on":
         _only_time(conn, int(now["job_id"]), payload.value or "", but=id)
     return _write(conn, table, id, _columns(payload.row[0], payload.field, payload.value))
@@ -304,7 +319,7 @@ def _edit(conn: Connection, context: ApplyContext, payload: Edited) -> Sequence[
 def _only_time(conn: Connection, job: int, on: str, but: int = 0) -> None:
     twice = "select from work where job_id = %s and done_on = %s and id <> %s"
     if conn.execute(twice, (job, on, but)).fetchone() is not None:
-        raise ApplyError("This work is in the log for that day already.")
+        raise ApplyError("This work is in the log for that day already")
 
 
 # --- not done after all, and Undo ---
@@ -318,7 +333,7 @@ def _reopen(conn: Connection, context: ApplyContext, payload: Reopened) -> Seque
     table, id = _split(payload.row)
     if table == "repair":
         return _write(conn, table, id, {"fixed": False, "fixed_on": None, "cost_cents": None})
-    now = row_of(conn, table, id)
+    now = row_of(conn, table, id, hold=True)
     if now is None:
         raise ApplyError(GONE)
     conn.execute("delete from work where id = %s", (id,))
@@ -333,12 +348,12 @@ def _say_taken_back(conn: Connection, payload: TakenBack) -> Sequence[tuple[str,
 def _can_take_back(conn: Connection, change: UUID, hold: bool = False) -> list[Change]:
     """What has to be put back. Raises ApplyError if any of it is not as the change left it."""
     if not still_applied(conn, change, CAN_UNDO, UNDOES, hold=hold):
-        raise ApplyError("This was undone already, or it can't be undone.")
+        raise ApplyError("This was undone already, or it can't be undone")
     changes = changes_of(conn, change)
     for one in changes:
         if one.table not in ("item", *TABLES.values()):
-            raise ApplyError("This can't be undone.")
-        now = row_of(conn, one.table, int(one.row_id))
+            raise ApplyError("This can't be undone")
+        now = row_of(conn, one.table, int(one.row_id), hold)
         if one.after is None:
             if now is not None:
                 raise ApplyError(SINCE)
@@ -355,6 +370,8 @@ def _take_back(conn: Connection, context: ApplyContext, payload: TakenBack) -> S
         id = int(one.row_id)
         if one.after is None:
             assert one.before is not None
+            if one.table == "work":
+                _only_time(conn, one.before["job_id"], one.before["done_on"])
             conn.execute(
                 sql.SQL(
                     "insert into {0} select * from jsonb_populate_record(null::{0}, %s)"
@@ -363,6 +380,9 @@ def _take_back(conn: Connection, context: ApplyContext, payload: TakenBack) -> S
             )
             done.append(Change(one.table, one.row_id, None, one.before))
         elif one.before is not None:
+            if one.table == "work" and "done_on" in one.before:
+                job = (row_of(conn, "work", id) or {})["job_id"]
+                _only_time(conn, job, one.before["done_on"], but=id)
             done += _write(conn, one.table, id, one.before)
         else:
             try:
@@ -373,7 +393,7 @@ def _take_back(conn: Connection, context: ApplyContext, payload: TakenBack) -> S
                 if one.table == "item":
                     continue  # something else is about this thing by now, so it stays
                 raise ApplyError(
-                    "There is a reminder for this, or something else in the log that needs it."
+                    "There is a reminder for this, or something else in the log that needs it"
                 ) from None
             done.append(Change(one.table, one.row_id, one.after, None))
     return done
@@ -446,7 +466,11 @@ class PlaceForm(_Unlisted):
         else:
             said = f"{title} is under {PRIORITIES[priority]}."
         payload = {"row": row, "priority": priority, "before": before}
-        return Draft(PLACED, payload, 1, undo=TAKEN_BACK, said=said)
+        try:
+            writes = len(_new_ranks(conn, Placed.model_validate(payload)))
+        except ApplyError as error:
+            raise SurfaceError(str(error)) from None
+        return Draft(PLACED, payload, writes, undo=TAKEN_BACK, said=said)
 
 
 class EditForm(_Unlisted):
@@ -474,6 +498,10 @@ class EditForm(_Unlisted):
             )
         if field == "done_on" and row[0] == "W" and value is not None:
             self._no_other(conn, int(row[1:]), value)
+        table, id = _split(row)
+        now = row_of(conn, table, id) or {}
+        if all(now.get(name) == one for name, one in _columns(row[0], field, value).items()):
+            raise SurfaceError("That is what it says already")
         payload = {"row": row, "field": field, "value": value}
         return Draft(EDITED, payload, 1, undo=TAKEN_BACK, said=said)
 
@@ -591,7 +619,7 @@ class TakeBackForm(_Unlisted):
             change = UUID(values.get("change", ""))
             _can_take_back(conn, change)
         except (ValueError, ApplyError) as error:
-            why = str(error) if isinstance(error, ApplyError) else "There is no such change."
+            why = str(error) if isinstance(error, ApplyError) else "There is no such change"
             raise SurfaceError(why) from None
         return Draft(TAKEN_BACK, {"change": str(change)})
 

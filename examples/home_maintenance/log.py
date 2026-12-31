@@ -26,11 +26,11 @@ DONE = "work_done"
 REPAIR = "repair"
 FIXED = "repair_fixed"
 
-# Open work with its place, as the views have it: work that nobody has put in one comes last.
+# All work with its place, as the views have it: work that nobody has put in one comes last. What is
+# fixed keeps its place, because it can turn out not to be.
 PLACES = (
-    "select 'R' || id as row, priority, coalesce(rank, 1000000 + id) as rank"
-    " from repair where not fixed union all"
-    " select 'J' || id, priority, coalesce(rank, 2000000 + id) from job"
+    "select 'R' || id as row, fixed, priority, coalesce(rank, 1000000 + id) as rank from repair"
+    " union all select 'J' || id, false, priority, coalesce(rank, 2000000 + id) from job"
 )
 
 
@@ -115,13 +115,12 @@ def _add_work(conn: Connection, context: ApplyContext, payload: WorkDone) -> Seq
     return [Change("work", str(row[0]), None, row_of(conn, "work", row[0]))]
 
 
-def row_of(conn: Connection, table: str, id: int) -> dict[str, Any] | None:
-    """All of one row, as the write log keeps it. `rank` is text, so that no digit is lost."""
+def row_of(conn: Connection, table: str, id: int, hold: bool = False) -> dict[str, Any] | None:
+    """All of one row, as the write log keeps it. `rank` is text, so that no digit is lost. With
+    `hold`, nobody else can change the row until this transaction ends."""
+    query = "select to_jsonb(t), to_jsonb(t) ->> 'rank' from {} t where id = %s"
     found = conn.execute(
-        sql.SQL("select to_jsonb(t), to_jsonb(t) ->> 'rank' from {} t where id = %s").format(
-            sql.Identifier(table)
-        ),
-        (id,),
+        sql.SQL(f"{query} for update" if hold else query).format(sql.Identifier(table)), (id,)
     ).fetchone()
     if found is None:
         return None
