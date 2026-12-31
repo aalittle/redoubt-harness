@@ -23,7 +23,7 @@ _NAMED = (
 )
 _SEASON = rf"(?:(?:early|mid|late)[- ])?{_NAMED}"
 _AND = r"(?:, (?:and )?| and )(?:again )?(?:in )?(?:every |each |the )?"
-_START = r"(?<![\w-])"  # not "bi-weekly", which is two things
+_START = r"(?<![\w-])(?<!\bbi )"  # not "bi-weekly" or "bi weekly", which is two things
 # Two seasons, however the words go on between them. A small "may" is seldom the month.
 _TWO_SEASONS = re.compile(
     rf"\b{_NAMED}\b,? (?:and|&|plus) (?:[\w-]+ ){{0,4}}{_NAMED.replace('|may|', '|(?-i:May)|')}\b",
@@ -81,7 +81,7 @@ OFTEN: Sequence[tuple[str, Callable[[re.Match[str]], int]]] = (
     (rf"twice {_PER} {_UNIT}\b", lambda found: _times(2, found[1])),
     (rf"(?:{_N}{_OR})?{_N} times {_PER} {_UNIT}\b", _many),
     (rf"(?:twice|semi|half)[- ]?{_LY}\b", lambda found: _times(2, _unit(found[1]))),
-    (r"semi-?annual\b", lambda _: 180),
+    (r"semi[- ]?annual\b", lambda _: 180),
     (rf"(?:{_N}{_OR})?{_N} times (?={_LY}\b)\w+", _ly_times),
     (rf"(?:every|each) {_SEASON}(?:{_AND}{_SEASON})*\b", _seasons),
     (rf"(?:every|each) {_UNIT}\b", lambda found: _each(1, found[1])),
