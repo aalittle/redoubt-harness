@@ -24,6 +24,7 @@ class DemoRepair:
     details: str = ""
     noticed: int | None = None  # days ago. None: nobody knows
     estimate: int | None = None  # dollars
+    priority: str | None = None  # now, soon or minor. None: nobody chose one
 
 
 @dataclass(frozen=True)
@@ -78,6 +79,48 @@ HOUSE: Sequence[DemoItem] = (
     ),
 )
 
+# Work that is done once. `house load` adds these, so that the work list has something to order. The
+# scores in docs/evals.md are for houses without them.
+REPAIRS: Sequence[DemoItem] = (
+    DemoItem(
+        "Deck",
+        "Outside",
+        [],
+        repairs=[
+            DemoRepair(
+                "The railing moves when you lean on it",
+                "Second post from the stairs.",
+                88,
+                priority="now",
+            )
+        ],
+    ),
+    DemoItem(
+        "Bathroom fan",
+        "Upstairs",
+        [],
+        repairs=[
+            DemoRepair(
+                "It is loud and barely pulls air",
+                "The mirror stays wet for an hour after a shower.",
+                None,
+                180,
+                "soon",
+            )
+        ],
+    ),
+    DemoItem(
+        "Fence", "Outside", [], repairs=[DemoRepair("One panel leans", "", 243, 250, "minor")]
+    ),
+    DemoItem(
+        "Hall light",
+        "Hallways",
+        [],
+        repairs=[DemoRepair("It flickers", "A new bulb did not help.", 11)],
+    ),
+    DemoItem("Shed", "Outside", [], repairs=[DemoRepair("The lock sticks", "", 4)]),
+)
+
 
 def load_house(conn: Connection, today: date, house: Sequence[DemoItem] = HOUSE) -> int:
     """A household whose data is marked as made up, and its house log. Returns the number of jobs.
@@ -117,14 +160,16 @@ def load_house(conn: Connection, today: date, house: Sequence[DemoItem] = HOUSE)
                 )
             for one in item.repairs:
                 conn.execute(
-                    "insert into repair (item_id, name, details, noticed_on, estimate_cents)"
-                    " values (%s, %s, %s, %s, %s)",
+                    "insert into repair"
+                    " (item_id, name, details, noticed_on, estimate_cents, priority)"
+                    " values (%s, %s, %s, %s, %s, %s)",
                     (
                         made[0],
                         one.name,
                         one.details,
                         None if one.noticed is None else ago(one.noticed),
                         None if one.estimate is None else one.estimate * 100,
+                        one.priority,
                     ),
                 )
     return count

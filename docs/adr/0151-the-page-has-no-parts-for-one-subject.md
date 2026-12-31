@@ -73,5 +73,5 @@ An app describes its screens with blocks, and the page draws them ([ADR 0028](00
 - An app on 0.4 gets no fixes from 0.5 by itself. Each one that it needs, security fixes included, has to be carried to a branch for 0.4 by hand. That lasts until the app does without the removed kinds, or until an app can bring its own.
 - Every kind that is left has a use in Redoubt Home. A new kind comes with one.
 - No screen has two columns of blocks any more. The removed kinds were the only ones laid out beside another block.
-- An app has no table to edit many rows in at once. A row opens on its own page, and one form changes one thing.
+- An app has no table to edit many rows in at once. A row opens on its own page, and one form changes one thing. [ADR 0160](0160-a-person-orders-the-work.md) brings one back, for Redoubt Home's work list.
 - The page keeps nothing that was typed on a screen while a person looks at another one, and no longer warns before a reload. No other kind of block used that. A new one that takes long to fill in would need it back.

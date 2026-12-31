@@ -181,8 +181,49 @@ export type Block =
   | { type: "paragraph"; said: (string | Fact)[]; start: string; title: boolean; ways: Way[] }
   | { type: "filters"; words: Word[] }
   | { type: "adding"; label: string; form: string; fields: Field[]; does: string; note: string }
+  | ({ type: "grid" } & Grid)
   | { type: "suggestions"; label: string; items: Suggested[]; state: Said; none: string }
   | { type: "inquiry"; label: string; about: Said; pick: string; action: string; here: boolean };
+export type GridCell = {
+  name: string;
+  value: string;
+  label: string;
+  note: string;
+  edits: boolean;
+  options: string[]; // empty: free text
+  long: boolean;
+  example: string;
+};
+export type GridRow = {
+  id: string;
+  name: string;
+  note: string;
+  group: string; // the label of one of `groups`
+  cells: GridCell[];
+  more: GridCell[]; // what opening it shows
+  said: [string, string][];
+  line: string;
+  kind: string;
+  later: boolean;
+};
+export type GridGroup = { label: string; about: string; note: string; note_later: string; counted: [string, string]; waits: boolean };
+/** Rows that a person puts in groups and in order, and edits in place. */
+export type Grid = {
+  label: string;
+  columns: { name: string; label: string; about: string; means: string; amount: boolean }[];
+  rows: GridRow[];
+  groups: GridGroup[];
+  none: string;
+  find: string;
+  kinds: [string, string][];
+  every_kind: string;
+  later: [string, string];
+  edits: string; // the forms that take each change
+  places: string;
+  ends: string;
+  ends_label: string;
+  adding: { label: string; form: string; fields: Field[]; does: string; note: string } | null;
+};
 export type ScreenQuestion = {
   id: string;
   label: string;

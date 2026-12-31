@@ -44,6 +44,17 @@ What a rule or your earlier choices know is ready to sign for. What the model on
 
 `PackSurface.queue`. A suggestion from a rule, from an earlier choice and from a model are marked apart.
 
+## A list to put in order
+
+A `Grid` holds rows that a person puts in groups and in order, and edits where they stand. The Work list of [Redoubt Home](../examples/home_maintenance/README.md) is one ([ADR 0160](adr/0160-a-person-orders-the-work.md)). The app gives the rows, the groups, what each column means, and a form for each kind of change. Two grids on one screen are two tabs.
+
+- **A change is saved when you leave the field, or on the press.** It shows at once, and the message at the bottom has Undo. Each is approved as any other change is, so it is in the write log and in the trace ([ADR 0113](adr/0113-what-has-an-undo-saves-at-once.md)). Undo says so and does nothing if the row was changed since.
+- **What can't be saved stays where you typed it**, with the reason under it. Escape gives back what was there.
+- **Rows that wait for a choice come first.** One press puts a row in a group, and the keyboard goes to the next one.
+- **To move a row,** drag its grip, or press the up and down arrow keys on it. Arrow presses that follow each other are saved as one change. An opened row has buttons for the same.
+- **On a narrow screen each row is a card**, with the rest behind its name.
+- **Someone who may only look** sees the same rows as text. The server refuses their changes too.
+
 ## Adding a file
 
 Reads one file. Rows already imported are skipped, so importing the same file twice is safe. The file stays on this computer.

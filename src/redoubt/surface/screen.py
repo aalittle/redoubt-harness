@@ -16,6 +16,7 @@ from redoubt.surface.figures import (
     Past,
     Question,
 )
+from redoubt.surface.grid import Grid
 from redoubt.surface.plans import (
     Inquiry,
     Suggestions,
@@ -26,7 +27,9 @@ from redoubt.tools import ToolResult
 if TYPE_CHECKING:  # agents.py imports this package
     pass
 
-Block = Figure | Past | Listing | Notices | Paragraph | Filters | Adding | Inquiry | Suggestions
+Block = (
+    Figure | Past | Listing | Notices | Paragraph | Filters | Adding | Inquiry | Suggestions | Grid
+)
 
 
 BLOCK_NAMES: dict[type[Any], str] = {
@@ -39,6 +42,7 @@ BLOCK_NAMES: dict[type[Any], str] = {
     Adding: "adding",
     Inquiry: "inquiry",
     Suggestions: "suggestions",
+    Grid: "grid",
 }
 
 
@@ -125,6 +129,9 @@ def screen_json(view: ScreenView, asked: Sequence[Question]) -> dict[str, Any]:
         elif isinstance(block, Suggestions):
             _named(Paragraph([block.none, *(item.action for item in block.items)]))
             named = _named(block.state).union(*(_named(item.about) for item in block.items))
+        elif isinstance(block, Grid):
+            _fits(block)
+            named = set(block.questions)
         elif isinstance(block, Filters | Adding):
             named = set[str]()  # no figure in them
         else:
@@ -144,6 +151,17 @@ def screen_json(view: ScreenView, asked: Sequence[Question]) -> dict[str, Any]:
         "limits": list(view.limits),
         "starts": view.starts,
     }
+
+
+def _fits(grid: Grid) -> None:
+    """Refuses a grid that the page would draw with a row missing, or a choice that goes nowhere."""
+    ids, groups = [row.id for row in grid.rows], {group.label for group in grid.groups}
+    if len(ids) != len(set(ids)):
+        raise SurfaceError(f"two rows have the same id: {grid.label}")
+    if lost := [row.id for row in grid.rows if groups and row.group not in groups]:
+        raise SurfaceError(f"these rows are in no group: {', '.join(lost)}")
+    if not grid.questions:
+        raise SurfaceError(f"the rows name no question: {grid.label}")
 
 
 def _named(paragraph: Paragraph) -> set[str]:

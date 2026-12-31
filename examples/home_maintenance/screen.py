@@ -19,6 +19,7 @@ from home_maintenance.agent import (
 )
 from home_maintenance.asking import HouseReader
 from home_maintenance.cost_screen import CostScreen
+from home_maintenance.deciding import forms as deciding
 from home_maintenance.house import (
     JOBS,
     NOTICED,
@@ -48,6 +49,7 @@ from home_maintenance.log import (
 )
 from home_maintenance.reminders import Connection
 from home_maintenance.todo_screen import HouseNeeds, TodoScreen
+from home_maintenance.work_screen import WorkScreen
 from redoubt.app import (
     Caller,
     ModelProvider,
@@ -586,8 +588,11 @@ def build_surface(run: Run, today: Callable[[], date], reader: HouseReader) -> P
         letter=HouseScreen(run, today),
         to_do=TodoScreen(run, today, ADD),
         needs=HouseNeeds(run, today),
-        screens=[AddScreen(run, today), CostScreen(run, today)],
-        forms=[NoteForm(today), WorkForm(today), RepairForm(today), FixedForm(today)],
+        screens=[WorkScreen(run, today), AddScreen(run, today), CostScreen(run, today)],
+        forms=[
+            *(NoteForm(today), WorkForm(today), RepairForm(today), FixedForm(today)),
+            *deciding(today),
+        ],
         inquirer=HouseInquirer(run, today, reader),
         follow_ups=False,
         columns=COLUMNS,

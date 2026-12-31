@@ -1,0 +1,821 @@
+// Rows that a person puts in groups and in order, and edits in place. A change shows at once, and is
+// sent after the one before it. What the rows are about, and every word of theirs, comes from the pack.
+
+import {
+  useCallback, useEffect, useLayoutEffect, useRef, useState,
+  type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject,
+} from "react";
+import type { Grid, GridCell, GridGroup, GridRow } from "./api";
+import { useAsk } from "./AtOnce";
+import { Empty, Message, type Note } from "./messages";
+import { changed, has, nextOf, stays, stepped, type Change, type Place } from "./ordering";
+import { Button, Field, List } from "./parts";
+import { Fields, filled, useAction } from "./shared";
+
+const PAUSE = 700; // ms after the last arrow key, so that five of them are one change
+const NARROW = 860; // px. Under this, each row is a card
+const EDGE = 80; // px from the top or the bottom of the window, where a row that is dragged scrolls it
+
+/** What is wrong, in words for a person. */
+const why = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+/** The grids of one screen, each a tab, and the way to add a row to the first. */
+export function Grids({ grids, owner }: { grids: Grid[]; owner: boolean }) {
+  const [tab, setTab] = useState(0);
+  const [adding, setAdding] = useState(false);
+  const known = useRef<Set<string> | null>(null); // the rows there were before one was added
+  const opener = useRef<HTMLDivElement>(null);
+  const first = grids[0]?.adding;
+  const grid = grids[tab] ?? grids[0];
+  if (!grid) return null;
+  const close = () => {
+    setAdding(false);
+    window.setTimeout(() => opener.current?.querySelector("button")?.focus());
+  };
+  return (
+    <div className="grids">
+      <div className="grid-top">
+        {grids.length > 1 && (
+          <div className="grid-tabs" role="group" aria-label="Lists">
+            {grids.map(({ label, rows }, at) => (
+              <Button key={label} className="grid-tab" aria-pressed={at === tab} onClick={() => setTab(at)}>
+                {label} {rows.filter(({ later }) => !later).length}
+              </Button>
+            ))}
+          </div>
+        )}
+        {owner && first && !adding && (
+          <div ref={opener}>
+            <Button
+              className="main"
+              onClick={() => {
+                setTab(0);
+                setAdding(true);
+              }}
+            >
+              {first.label}
+            </Button>
+          </div>
+        )}
+      </div>
+      {owner && first && adding && (
+        <Adder
+          adding={first}
+          onClose={close}
+          onSend={(sent) => (known.current = sent ? new Set(grids[0]?.rows.map(({ id }) => id)) : null)}
+          onAdded={() => setAdding(false)}
+        />
+      )}
+      <Rows key={grid.label} grid={grid} owner={owner} known={known} />
+    </div>
+  );
+}
+
+function Adder({
+  adding,
+  onClose,
+  onSend,
+  onAdded,
+}: {
+  adding: NonNullable<Grid["adding"]>;
+  onClose: () => void;
+  onSend: (sent: boolean) => void; // false: it was refused
+  onAdded: () => void;
+}) {
+  const ask = useAsk();
+  const { busy, note, act } = useAction();
+  const [values, setValues] = useState<Record<string, string>>({});
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    form.current?.querySelector("input")?.focus();
+  }, []);
+  return (
+    <form
+      ref={form}
+      className="grid-add"
+      aria-label={adding.label}
+      onKeyDown={(event) => event.key === "Escape" && !busy && onClose()}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (busy) return;
+        onSend(true);
+        void act(async () => {
+          try {
+            await ask(adding.form, filled(adding.fields, values), true);
+          } catch (error) {
+            onSend(false);
+            throw error;
+          }
+          onAdded();
+        });
+      }}
+    >
+      <div className="grid-fields">
+        <Fields fields={adding.fields} values={values} onChange={setValues} />
+      </div>
+      <div className="row">
+        <Button className="main" busy={busy}>
+          {adding.does}
+        </Button>
+        <Button type="button" busy={busy} onClick={onClose}>
+          Cancel
+        </Button>
+        {adding.note && <span className="quiet">{adding.note}</span>}
+      </div>
+      <Message note={note} />
+    </form>
+  );
+}
+
+type Pending = { change: Change; saved: boolean };
+type Save = (change: Change, form: string, values: Record<string, string>, stay?: boolean) => Promise<void>;
+
+/** The rows as they will be once what was changed is saved. Each change is sent after the one before
+ * it, because where a row goes depends on where the others are. One that is refused is taken away. */
+function useSaving(rows: GridRow[]) {
+  const ask = useAsk();
+  const asks = useRef(ask);
+  asks.current = ask;
+  const [pending, setPending] = useState<Pending[]>([]);
+  const line = useRef<Promise<unknown>>(Promise.resolve());
+  useLayoutEffect(() => {
+    setPending((all) => (all.some(({ saved }) => saved) ? all.filter(({ saved }) => !saved) : all)); // the rows have them now
+  }, [rows]);
+  const show = useCallback((change: Change) => {
+    const one: Pending = { change, saved: false };
+    setPending((all) => [...all, one]);
+    return one;
+  }, []);
+  const drop = useCallback((one: Pending) => setPending((all) => all.filter((other) => other !== one)), []);
+  const send = useCallback(
+    (one: Pending, form: string, values: Record<string, string>, stay = true) => {
+      const sent = line.current.then(async () => {
+        try {
+          await asks.current(form, values, stay);
+          one.saved = true; // the rows are being read again now, and will have it
+        } catch (error) {
+          drop(one);
+          throw error;
+        }
+      });
+      line.current = sent.catch(() => undefined);
+      return sent;
+    },
+    [drop],
+  );
+  const save: Save = useCallback((change, form, values, stay) => send(show(change), form, values, stay), [send, show]);
+  const without = (one?: Pending) => changed(rows, pending.filter((other) => other !== one).map(({ change }) => change));
+  return { without, show, drop, send, save };
+}
+
+function Rows({ grid, owner, known }: { grid: Grid; owner: boolean; known: RefObject<Set<string> | null> }) {
+  const { without, show, drop, send, save } = useSaving(grid.rows);
+  const all = without();
+  const [find, setFind] = useState("");
+  const [kind, setKind] = useState("");
+  const [later, setLater] = useState(false);
+  const [means, setMeans] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const [note, setNote] = useState<Note>(null);
+  const [heard, setHeard] = useState("");
+  const [narrow, setNarrow] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const want = useRef(""); // the spot that gets the keyboard once it is drawn
+
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (!element) return;
+    const measure = () => setNarrow(element.clientWidth < NARROW);
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(element);
+    return () => watch.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    if (known.current) {
+      const added = grid.rows.find(({ id }) => !known.current?.has(id));
+      if (!added) return;
+      known.current = null;
+      setFind("");
+      setKind("");
+      want.current = `${added.id} title`;
+    }
+  }, [grid.rows, known]);
+  useLayoutEffect(() => {
+    if (!want.current) return;
+    const spot = [...(box.current?.querySelectorAll<HTMLElement>("[data-spot]") ?? [])].find((one) => one.dataset.spot === want.current);
+    if (!spot) return;
+    want.current = "";
+    spot.querySelector<HTMLElement>("button, input, textarea")?.focus();
+  });
+
+  const finding = find.trim() !== "" || kind !== "";
+  const seen = (row: GridRow) => (later || !row.later) && (kind === "" || row.kind === kind) && has(row, find.trim());
+  const shown = all.filter(seen);
+  const left = all.filter((row) => row.later).length;
+
+  // Moving with the arrow keys: the place shows at once, and is sent once they rest.
+  const resting = useRef<{ one: Pending & { change: { group: string } }; timer: number } | null>(null);
+  const failed = (error: unknown) => setNote({ text: why(error), bad: true });
+  const place = (row: string, to: Place) => ({ row, group: to.group, before: to.before });
+  const flush = () => {
+    const now = resting.current;
+    if (!now) return;
+    resting.current = null;
+    window.clearTimeout(now.timer);
+    const change = now.one.change as { row: string } & Place;
+    if (stays(without(now.one).filter(seen), change.row, change)) return drop(now.one); // it went, and came back
+    void send(now.one, grid.places, { ...change }).catch(failed);
+  };
+  const flushing = useRef(flush);
+  flushing.current = flush;
+  useEffect(() => {
+    return () => flushing.current();
+  }, []);
+  const move = (row: string, to: Place | null, spot: string, rests = false) => {
+    if (!to || stays(shown, row, to)) return;
+    setNote(null);
+    want.current = spot;
+    const next = changed(shown, [place(row, to)]).filter(({ group }) => group === to.group);
+    const name = next.find(({ id }) => id === row)?.name;
+    setHeard(`${name}: ${next.findIndex(({ id }) => id === row) + 1} of ${next.length}, ${to.group}`);
+    if (rests && resting.current?.one.change.row === row) {
+      const { one, timer } = resting.current;
+      window.clearTimeout(timer);
+      drop(one);
+      resting.current = null;
+    } else flush();
+    const one = show(place(row, to)) as Pending & { change: { group: string } };
+    if (rests) resting.current = { one, timer: window.setTimeout(() => flushing.current(), PAUSE) };
+    else void send(one, grid.places, place(row, to)).catch(failed);
+  };
+  const edit = (row: string, field: string, value: string) => {
+    flush();
+    return save({ row, field, value }, grid.edits, { row, field, value });
+  };
+  const end = (row: string) => {
+    flush();
+    setNote(null);
+    setOpen(null);
+    void save({ row, gone: true }, grid.ends, { row }, false).catch(failed);
+  };
+  const drag = useDrag(shown, (row, to) => move(row, to, `${row} grip`));
+
+  const groups = grid.groups.length > 0 ? grid.groups : [null];
+  const parts = groups
+    .map((group) => ({ group, rows: shown.filter((row) => group === null || row.group === group.label) }))
+    .filter(({ group, rows }) => rows.length > 0 || (group !== null && !group.waits && !finding && all.length > 0));
+  const about = (row: GridRow): About => ({
+    row,
+    grid,
+    owner,
+    open: open === row.id,
+    onOpen: () => {
+      want.current = `${row.id} title`;
+      setOpen(open === row.id ? null : row.id);
+    },
+    onEdit: (field, value) => edit(row.id, field, value),
+    onEnd: () => end(row.id),
+    onGroup: (group) => {
+      const waits = grid.groups.find(({ label }) => label === row.group)?.waits;
+      const next = waits ? nextOf(shown, row.id) : null;
+      move(row.id, { group, before: "" }, !waits ? `${row.id} group` : next ? `${next} group` : `${row.id} title`);
+    },
+    onStep: (by, spot) => move(row.id, stepped(shown, grid.groups, row.id, by), `${row.id} ${spot}`, true),
+    canStep: (by) => stepped(shown, grid.groups, row.id, by) !== null,
+    onTop: () => move(row.id, { group: row.group, before: shown.find(({ group }) => group === row.group)?.id ?? "" }, `${row.id} top`),
+    isTop: shown.find(({ group }) => group === row.group)?.id === row.id,
+    drag,
+  });
+  return (
+    <div ref={box} className={narrow ? "grid-rows narrow" : "grid-rows"}>
+      <Message note={note} />
+      <p role="status" className="heard">{heard}</p>
+      {(grid.find || grid.columns.some((column) => column.means)) && (
+        <div className="grid-tools">
+          {grid.find && all.length > 0 && (
+            <Field name={grid.find}>
+              <input value={find} autoComplete="off" onChange={(event) => setFind(event.target.value)} />
+            </Field>
+          )}
+          {grid.kinds.length > 0 && all.length > 0 && (
+            <Field name="Show">
+              <List
+                name="Show"
+                value={kind}
+                options={[{ value: "", label: grid.every_kind }, ...grid.kinds.map(([value, label]) => ({ value, label }))]}
+                onChoose={setKind}
+              />
+            </Field>
+          )}
+          {grid.columns.some((column) => column.means) && (
+            <Button className="link" aria-expanded={means} onClick={() => setMeans(!means)}>
+              What the columns mean
+            </Button>
+          )}
+        </div>
+      )}
+      {means && (
+        <dl className="grid-means">
+          {grid.columns.filter((column) => column.means).map((column) => (
+            <div key={column.name}>
+              <dt>{column.label}</dt>
+              <dd>{column.means}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {all.length === 0 && <Empty title={grid.none} />}
+      {finding && shown.length === 0 && all.length > 0 && (
+        <Empty title="Nothing here has that in it.">
+          <Button
+            onClick={() => {
+              setFind("");
+              setKind("");
+              box.current?.querySelector("input")?.focus();
+            }}
+          >
+            Show everything again
+          </Button>
+        </Empty>
+      )}
+      {parts.length > 0 &&
+        (narrow ? (
+          parts.map(({ group, rows }) => (
+            <section key={group?.label ?? ""}>
+              {group && <div className={group.waits ? "grid-group waits" : "grid-group"}><Group group={group} rows={rows} finding={finding} later={later} /></div>}
+              <ul className="grid-cards">{rows.map((row) => <Card key={row.id} {...about(row)} />)}</ul>
+            </section>
+          ))
+        ) : (
+          <table>
+            <Heads grid={grid} owner={owner} />
+            {parts.map(({ group, rows }) => (
+              <tbody key={group?.label ?? ""}>
+                {group && (
+                  <tr data-group={group.label} className={drag.over?.group === group.label && rows.length === 0 ? "over" : ""}>
+                    <th colSpan={grid.columns.length + 2} scope="rowgroup" className={group.waits ? "grid-group waits" : "grid-group"}>
+                      <Group group={group} rows={rows} finding={finding} later={later} />
+                    </th>
+                  </tr>
+                )}
+                {rows.map((row, at) => (
+                  <Line key={row.id} {...about(row)} last={at === rows.length - 1} />
+                ))}
+              </tbody>
+            ))}
+          </table>
+        ))}
+      {left > 0 && !finding && (
+        <p className="grid-later">
+          {left} {left === 1 ? grid.later[0] : grid.later[1]}{" "}
+          <Button className="link" aria-expanded={later} onClick={() => setLater(!later)}>
+            {later ? "Hide" : "Show"}
+          </Button>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Heads({ grid, owner }: { grid: Grid; owner: boolean }) {
+  return (
+    <thead>
+      <tr>
+        <th scope="col" className="grid-grip">
+          <span className="heard">Order</span>
+        </th>
+        {grid.columns.map((column, at) => (
+          <th key={column.name} scope="col" className={at === 0 ? "" : column.name === "group" ? "grid-choose" : column.amount ? "grid-amount" : "grid-cell"}>
+            {column.label}
+            {column.about && <small>{column.about}</small>}
+          </th>
+        ))}
+        <th scope="col" className="grid-end">{owner && <span className="heard">{grid.ends_label}</span>}</th>
+      </tr>
+    </thead>
+  );
+}
+
+/** The heading of a group: how many, what belongs in it, and what it comes to. A sum is of all its
+ * rows, so it isn't there while only some of them are shown. */
+function Group({ group, rows, finding, later }: { group: GridGroup; rows: GridRow[]; finding: boolean; later: boolean }) {
+  const [one, many] = group.counted;
+  const sum = later ? group.note_later : group.note;
+  return (
+    <div className="grid-heading">
+      <h3>{many ? `${rows.length} ${rows.length === 1 ? one : many}` : `${group.label} ${rows.length}`}</h3>
+      <span className="quiet">{group.about}</span>
+      {!finding && sum && <span className="grid-sum">{sum}</span>}
+    </div>
+  );
+}
+
+type About = {
+  row: GridRow;
+  grid: Grid;
+  owner: boolean;
+  open: boolean;
+  onOpen: () => void;
+  onEdit: (field: string, value: string) => Promise<void>;
+  onEnd: () => void;
+  onGroup: (group: string) => void;
+  onStep: (by: 1 | -1, spot: string) => void;
+  canStep: (by: 1 | -1) => boolean;
+  onTop: () => void;
+  isTop: boolean;
+  drag: Drag;
+};
+
+/** One row of the table, and under it what opening it shows. */
+function Line({ last, ...about }: About & { last: boolean }) {
+  const { row, grid, owner, open, drag } = about;
+  const { over } = drag;
+  const marks = [
+    drag.held === row.id && "held",
+    over && over.before === row.id && "over",
+    over && last && over.before === "" && over.group === row.group && "under",
+  ].filter(Boolean);
+  return (
+    <>
+      <tr data-row={row.id} className={marks.join(" ")}>
+        <td className="grid-grip">
+          {owner && grid.places && <Grip {...about} />}
+        </td>
+        {grid.columns.map((column, at) =>
+          at === 0 ? (
+            <th key={column.name} scope="row">
+              <Name {...about} />
+            </th>
+          ) : (
+            <td key={column.name} className={column.amount ? "grid-amount" : ""}>
+              <Value {...about} name={column.name} label={`${column.label}, ${row.name}`} />
+            </td>
+          ),
+        )}
+        <td className="grid-end">
+          <End {...about} />
+        </td>
+      </tr>
+      {open && (
+        <tr data-row={row.id} data-panel>
+          <td colSpan={grid.columns.length + 2} className="grid-opened">
+            <Opened {...about} />
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+/** The same on a narrow screen. */
+function Card(about: About) {
+  const { row, grid, open } = about;
+  const group = grid.columns.find(({ name }) => name === "group");
+  return (
+    <li>
+      <Name {...about} />
+      {row.line && <p className="quiet">{row.line}</p>}
+      <div className="grid-press">
+        {group && <Value {...about} name="group" label={`${group.label}, ${row.name}`} />}
+        {row.more.length === 0 &&
+          grid.columns.slice(1).map((column) => (
+            <Labeled key={column.name} label={column.label}>
+              <Value {...about} name={column.name} label={`${column.label}, ${row.name}`} />
+            </Labeled>
+          ))}
+        <End {...about} />
+      </div>
+      {open && (
+        <div className="grid-opened">
+          <Opened {...about} narrow />
+        </div>
+      )}
+    </li>
+  );
+}
+
+const Spot = ({ at, children }: { at: string; children: ReactNode }) => (
+  <div data-spot={at} className="grid-spot">
+    {children}
+  </div>
+);
+
+const Labeled = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="grid-labeled">
+    <span aria-hidden="true">{label}</span>
+    {children}
+  </div>
+);
+
+function Name({ row, open, onOpen }: About) {
+  return (
+    <Spot at={`${row.id} title`}>
+      {row.more.length > 0 ? (
+        <Button className="grid-name" aria-expanded={open} onClick={onOpen}>
+          {row.name}
+        </Button>
+      ) : (
+        <span className="grid-name">{row.name}</span>
+      )}
+      {row.note && <small>{row.note}</small>}
+    </Spot>
+  );
+}
+
+function End({ row, grid, owner, onEnd }: About) {
+  if (!owner || !grid.ends) return null;
+  return (
+    <Button className="small" aria-label={`${grid.ends_label}: ${row.name}`} onClick={onEnd}>
+      {grid.ends_label}
+    </Button>
+  );
+}
+
+function Grip({ row, drag, onStep }: About) {
+  return (
+    <Spot at={`${row.id} grip`}>
+      <Button
+        className="grip"
+        aria-label={`Move ${row.name}`}
+        title="Drag it, or press the up and down arrow keys"
+        onPointerDown={(event) => drag.grab(row.id, event)}
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+          event.preventDefault();
+          onStep(event.key === "ArrowUp" ? -1 : 1, "grip");
+        }}
+      >
+        <svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true">
+          {[2, 8, 14].flatMap((y) => [2, 8].map((x) => <circle key={`${x} ${y}`} cx={x} cy={y} r="1.6" />))}
+        </svg>
+      </Button>
+    </Spot>
+  );
+}
+
+/** What stands in one column of a row. */
+function Value({ name, label, ...about }: About & { name: string; label: string }) {
+  const { row, grid, owner, onGroup, onEdit } = about;
+  if (name !== "group") {
+    const cell = row.cells.find((one) => one.name === name);
+    return cell ? <Cell row={row.id} cell={cell} label={label} owner={owner} onEdit={onEdit} /> : null;
+  }
+  if (!owner) return <span className="grid-fixed">{row.group}</span>;
+  const waits = grid.groups.find((group) => group.label === row.group)?.waits;
+  return (
+    <Spot at={`${row.id} group`}>
+      {waits ? (
+        <div role="group" aria-label={label} className="grid-choices">
+          {grid.groups.filter((group) => !group.waits).map((group) => (
+            <Button key={group.label} className="small" onClick={() => onGroup(group.label)}>
+              {group.label}
+            </Button>
+          ))}
+        </div>
+      ) : (
+        <List name={label} value={row.group} options={grid.groups.map((group) => ({ value: group.label, label: group.label }))} onChoose={onGroup} />
+      )}
+    </Spot>
+  );
+}
+
+/** One value. What was typed stays until it is saved, also when it is refused, and Escape gives back
+ * what was there. */
+function Cell({
+  row,
+  cell,
+  label,
+  owner,
+  onEdit,
+}: {
+  row: string;
+  cell: GridCell;
+  label: string;
+  owner: boolean;
+  onEdit: (field: string, value: string) => Promise<void>;
+}) {
+  const [text, setText] = useState<string | null>(null);
+  const [wrong, setWrong] = useState("");
+  const sent = useRef<string | null>(null);
+  const id = `wrong-${row}-${cell.name}`;
+  const under = cell.note && <small>{cell.note}</small>;
+  if (!owner || !cell.edits) {
+    return (
+      <div className="grid-fixed">
+        {cell.value || cell.example || "–"}
+        {under}
+      </div>
+    );
+  }
+  const send = async (value: string) => {
+    if (sent.current === value) return; // Enter sends it, and then leaving the field would again
+    sent.current = value;
+    setWrong("");
+    try {
+      await onEdit(cell.name, value);
+      setText((now) => (now === value ? null : now));
+    } catch (error) {
+      setWrong(why(error));
+    } finally {
+      sent.current = null;
+    }
+  };
+  const leave = () => {
+    if (text === null) return;
+    if (text.trim() !== cell.value) return void send(text);
+    setText(null);
+    setWrong("");
+  };
+  const typing = {
+    value: text ?? cell.value,
+    "aria-label": label,
+    "aria-invalid": wrong !== "" || undefined,
+    "aria-describedby": wrong ? id : undefined,
+    placeholder: cell.example || undefined,
+    autoComplete: "off",
+    onBlur: leave,
+    onKeyDown: (event: KeyboardEvent) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        leave();
+      }
+      if (event.key === "Escape" && text !== null) {
+        setText(null);
+        setWrong("");
+      }
+    },
+  };
+  return (
+    <Spot at={`${row} ${cell.name}`}>
+      {cell.options.length > 0 ? (
+        <List
+          name={label}
+          value={cell.value}
+          options={cell.options.map((value) => ({ value, label: value }))}
+          onChoose={(value) => void send(value)}
+        />
+      ) : cell.long ? (
+        <textarea {...typing} rows={4} onChange={(event) => setText(event.target.value)} />
+      ) : (
+        <input {...typing} onChange={(event) => setText(event.target.value)} />
+      )}
+      {under}
+      <p id={id} role="alert" className="wrong">
+        {wrong}
+      </p>
+    </Spot>
+  );
+}
+
+/** All there is about a row. The first fields, up to the one with room for more than a line, stand
+ * beside the others. */
+function Opened({ narrow = false, ...about }: About & { narrow?: boolean }) {
+  const { row, grid, owner, onEdit, onOpen, onStep, canStep, onTop, isTop } = about;
+  const fields = (cells: GridCell[]) =>
+    cells.map((cell) => (
+      <Labeled key={cell.name} label={cell.label}>
+        <Cell row={row.id} cell={cell} label={cell.label} owner={owner} onEdit={onEdit} />
+      </Labeled>
+    ));
+  const cut = row.more.findIndex(({ long }) => long) + 1;
+  const heads = [...new Set(row.said.map(([head]) => head))];
+  return (
+    <div role="group" aria-label={row.name}>
+      <div className="grid-all">
+        {narrow && (
+          <div className="grid-side">
+            {fields(
+              grid.columns.flatMap(({ name, label }) =>
+                row.cells.filter((cell) => cell.name === name).map((cell) => ({ ...cell, label })),
+              ),
+            )}
+          </div>
+        )}
+        <div className="grid-side">{fields(row.more.slice(0, cut))}</div>
+        <div className="grid-side">
+          {fields(row.more.slice(cut))}
+          {heads.map((head) => (
+            <div key={head} className="grid-said">
+              <strong>{head}</strong>
+              <ul>{row.said.filter(([one]) => one === head).map(([, line], at) => <li key={at}>{line}</li>)}</ul>
+            </div>
+          ))}
+          {owner && grid.places && (
+            <div>
+              <strong>Order in {grid.groups.find(({ label }) => label === row.group)?.waits ? "this group" : row.group}</strong>
+              <div className="grid-order">
+                <Spot at={`${row.id} top`}>
+                  <Button className="small" off={isTop && ""} onClick={onTop}>Move to top</Button>
+                </Spot>
+                <Spot at={`${row.id} up`}>
+                  <Button className="small" off={!canStep(-1) && ""} onClick={() => onStep(-1, "up")}>Move up</Button>
+                </Spot>
+                <Spot at={`${row.id} down`}>
+                  <Button className="small" off={!canStep(1) && ""} onClick={() => onStep(1, "down")}>Move down</Button>
+                </Spot>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="row">
+        <Button className="small" onClick={onOpen}>Close</Button>
+        {owner && <span className="quiet">Each change is saved when you leave the field.</span>}
+      </div>
+    </div>
+  );
+}
+
+type Drag = {
+  held: string | null;
+  over: Place | null; // where it would go
+  grab: (row: string, event: PointerEvent<HTMLElement>) => void;
+};
+
+/** Dragging a row by its grip. Escape, or letting go outside the rows, leaves it where it was. */
+function useDrag(shown: GridRow[], onDrop: (row: string, to: Place) => void): Drag {
+  const [held, setHeld] = useState<string | null>(null);
+  const [over, setOver] = useState<Place | null>(null);
+  const now = useRef({ shown, onDrop });
+  now.current = { shown, onDrop };
+  const stop = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    return () => stop.current();
+  }, []);
+
+  const under = (x: number, y: number): Place | null => {
+    const element = document.elementFromPoint(x, y);
+    const line = element?.closest<HTMLElement>("[data-row]");
+    const rows = now.current.shown;
+    if (line) {
+      const row = rows.find(({ id }) => id === line.dataset.row);
+      if (!row) return null;
+      const { top, height } = line.getBoundingClientRect();
+      if (line.dataset.panel === undefined && y < top + height / 2) return { group: row.group, before: row.id };
+      const mates = rows.filter(({ group }) => group === row.group);
+      return { group: row.group, before: mates[mates.indexOf(row) + 1]?.id ?? "" };
+    }
+    const group = element?.closest<HTMLElement>("[data-group]")?.dataset.group;
+    if (group === undefined) return null;
+    return { group, before: rows.find((row) => row.group === group)?.id ?? "" };
+  };
+
+  const grab = (row: string, event: PointerEvent<HTMLElement>) => {
+    if (event.button !== 0) return;
+    event.preventDefault(); // no text is selected on the way
+    event.currentTarget.focus();
+    stop.current();
+    let at = { x: event.clientX, y: event.clientY };
+    const from = at;
+    let to: Place | null = null;
+    let moving = false;
+    let frame = 0;
+    const look = () => {
+      to = under(at.x, at.y);
+      setOver((was) => (was?.group === to?.group && was?.before === to?.before ? was : to));
+    };
+    const scroll = () => {
+      const by = at.y < EDGE ? at.y - EDGE : Math.max(0, at.y - (window.innerHeight - EDGE));
+      if (moving && by !== 0) {
+        window.scrollBy(0, by / 4);
+        look();
+      }
+      frame = requestAnimationFrame(scroll);
+    };
+    const go = (next: globalThis.PointerEvent) => {
+      at = { x: next.clientX, y: next.clientY };
+      if (!moving && Math.hypot(at.x - from.x, at.y - from.y) < 4) return; // a press is no drag
+      moving = true;
+      setHeld(row);
+      look();
+    };
+    const end = () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pointermove", go);
+      window.removeEventListener("pointerup", drop);
+      window.removeEventListener("pointercancel", end);
+      window.removeEventListener("keydown", key, true);
+      stop.current = () => undefined;
+      setHeld(null);
+      setOver(null);
+    };
+    const drop = () => {
+      const place = moving ? to : null;
+      end();
+      if (place && place.before !== row) now.current.onDrop(row, place);
+    };
+    const key = (pressed: globalThis.KeyboardEvent) => {
+      if (pressed.key !== "Escape") return;
+      pressed.stopPropagation();
+      end();
+    };
+    stop.current = end;
+    window.addEventListener("pointermove", go);
+    window.addEventListener("pointerup", drop);
+    window.addEventListener("pointercancel", end);
+    window.addEventListener("keydown", key, true);
+    frame = requestAnimationFrame(scroll);
+  };
+  return { held, over, grab };
+}

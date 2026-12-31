@@ -1,6 +1,6 @@
 # ADR 0154: A one-time repair is a record of its own, and no rule ranks it
 
-Status: accepted, Dec 31, 2026 (#50). Adds to [ADR 0140](0140-a-sample-app-of-its-own.md) and [ADR 0152](0152-a-model-weighs-what-code-looked-up.md).
+Status: accepted, Dec 31, 2026 (#50). Point 2 is replaced by [ADR 0160](0160-a-person-orders-the-work.md). Adds to [ADR 0140](0140-a-sample-app-of-its-own.md) and [ADR 0152](0152-a-model-weighs-what-code-looked-up.md).
 
 ## Context
 

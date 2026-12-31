@@ -780,6 +780,94 @@ button.part .what { text-decoration: underline; text-decoration-color: var(--qui
 .numbers td { text-align: right; white-space: nowrap; }
 .settles { display: flex; flex-wrap: wrap; gap: 8px; }
 .ways { display: flex; flex-wrap: wrap; gap: 0 20px; }
+/* Rows to put in groups and in order. What can be changed has a border, which is quiet until the
+   pointer or the keyboard is there. */
+.letter:has(> .paper:not([hidden]) .grids), .figures:has(.grids) { max-width: 1224px; }
+.grids { display: grid; gap: 24px; }
+.grids > * { min-width: 0; }
+.grid-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px 24px; }
+.grid-tabs { display: flex; gap: 24px; }
+button.grid-tab { min-height: 44px; padding: 0; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--quiet); font-weight: 400; }
+button.grid-tab[aria-pressed="true"] { border-color: var(--act); color: var(--ink); font-weight: 600; }
+.grid-add { padding: 20px 24px; border-radius: 8px; background: var(--tick); }
+.grid-add .row { margin: 0; }
+.grid-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 0 16px; }
+.grid-fields :is(input, .list) { width: 100%; }
+.grid-rows { display: grid; gap: 16px; }
+.grid-rows > * { min-width: 0; }
+.grid-rows > .note.empty { display: none; }
+.grid-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 24px; }
+.grid-tools .field { flex: 0 1 260px; margin: 0; min-width: 0; }
+.grid-tools input { width: 100%; }
+.grid-means { padding: 16px 20px; border-radius: 8px; background: var(--tick); }
+.grid-means > div { border-top: 0; }
+.grid-means dt { color: var(--ink); font-weight: 600; }
+.grid-means dd { font-weight: 400; }
+.grid-rows > table { table-layout: fixed; }
+.grid-rows > table > * > tr > :is(th, td) { padding: 8px 16px 8px 0; vertical-align: top; }
+.grid-rows > table > thead > tr > th { border-bottom: 2px solid var(--ink); color: var(--ink); font-size: 15px; font-weight: 600; }
+.grid-rows > table > tbody > tr > th[scope="row"] { color: var(--ink); font-size: 15px; }
+.grid-rows small { display: block; color: var(--quiet); font-weight: 400; line-height: 1.38; }
+.grid-rows > table .grid-grip { width: 36px; padding-right: 8px; }
+.grid-choose { width: 236px; }
+.grid-cell { width: 164px; }
+th.grid-amount { width: 124px; }
+.grid-rows > table .grid-amount, .grid-amount input { text-align: right; }
+.grid-rows > table .grid-end { width: 92px; padding-right: 0; text-align: right; }
+.grid-rows > table > tbody > tr:not([data-panel], [data-group]):hover > * { background: var(--tick); }
+.grid-rows > table > tbody > tr > .grid-group { padding: 24px 0 8px; }
+.grid-rows > table > tbody > tr > .grid-group.waits, .grid-group.waits { padding: 12px 16px; border-bottom: 0; background: var(--need); box-shadow: inset 3px 0 0 var(--need-bar); }
+.grid-group:not(.waits) { padding: 24px 0 8px; border-bottom: 1px solid var(--line); }
+.grid-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; color: var(--ink); font-size: 15px; }
+.grid-heading h3 { font-size: 22px; }
+.grid-sum { margin-left: auto; }
+.held > * { opacity: 0.4; }
+.grid-rows .over > * { box-shadow: inset 0 3px 0 var(--act); }
+.grid-rows .under > * { box-shadow: inset 0 -3px 0 var(--act); }
+button.grip { display: grid; place-items: center; width: 28px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--quiet); cursor: grab; touch-action: none; }
+button.grip:hover { color: var(--ink); }
+.grid-name { display: block; width: 100%; font-weight: 600; overflow-wrap: anywhere; }
+button.grid-name { min-height: 32px; padding: 0; border: 0; border-radius: 0; background: none; text-align: left; }
+button.grid-name:hover:not([aria-disabled]) { background: none; text-decoration: underline; text-decoration-color: var(--act); text-underline-offset: 0.17em; }
+.grid-spot { min-width: 0; }
+.grid-spot > .list { display: block; }
+.grid-spot > :is(input, textarea) { width: 100%; }
+.grid-rows textarea { display: block; min-height: 88px; padding: 8px 12px; border: 1px solid var(--quiet); border-radius: 4px; background: var(--field); color: var(--ink); font: 400 15px/1.47 var(--plain); resize: vertical; }
+.grid-rows > table td:not(.grid-opened) > .grid-spot > input, .grid-rows > table td:not(.grid-opened) > .grid-spot > .list > button { min-height: 32px; border-color: var(--line); background: transparent; }
+.grid-rows > table td:not(.grid-opened) > .grid-spot > input { padding: 0 8px; }
+.grid-rows > table td:not(.grid-opened) > .grid-spot > .list > button { padding: 0 24px 0 8px; }
+.grid-rows > table td:not(.grid-opened) > .grid-spot > .list::after { right: 12px; }
+.grid-rows > table tr:hover > td > .grid-spot > input, .grid-rows > table tr:hover > td > .grid-spot > .list > button, .grid-rows > table td > .grid-spot > input:focus, .grid-rows > table td > .grid-spot > .list:focus-within > button { border-color: var(--quiet); background: var(--field); }
+.grid-rows > table .small { min-height: 32px; padding: 0 8px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.grid-rows > table td > .grid-fixed { padding: 4px 8px; }
+.grid-choices, .grid-order { display: flex; flex-wrap: wrap; gap: 8px; }
+.grid-rows > table .grid-choices { flex-wrap: nowrap; gap: 4px; }
+.grid-order { margin-top: 8px; }
+.wrong { color: var(--error); font-size: 13px; font-weight: 600; line-height: 1.38; text-align: left; }
+.grid-rows [aria-invalid] { border-color: var(--error); }
+.grid-rows > table > tbody > tr > .grid-opened { padding: 20px 24px; background: var(--tick); }
+.grid-all { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; }
+.grid-side { display: grid; gap: 16px; align-content: start; min-width: 0; }
+.grid-labeled > span { display: block; margin-bottom: 4px; font-weight: 600; }
+.grid-said ul { margin: 0; padding: 0; list-style: none; }
+.grid-said li { padding: 4px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.grid-opened .row { margin: 20px 0 0; }
+.grid-later .link { min-height: 32px; font-weight: 600; }
+/* On a narrow screen each row is a card, with room for a finger. */
+.figures .grid-rows section > ul.grid-cards { margin: 0; padding: 0; list-style: none; }
+.grid-cards > li { display: grid; gap: 4px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.grid-cards > li > * { min-width: 0; }
+.grid-press { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.grid-press > .grid-spot { flex: 1 1 200px; }
+.grid-press > .grid-labeled { flex: 1 1 120px; min-width: 0; }
+.grid-press > .grid-labeled:first-child { flex-basis: 100%; } /* a whole day, such as September 20, 2026 */
+.narrow button.small { min-height: 44px; }
+.narrow .grid-tools .field { flex: 1 1 200px; }
+.narrow .grid-opened { margin-top: 12px; padding: 16px; border-radius: 8px; background: var(--tick); }
+.narrow .grid-all { grid-template-columns: minmax(0, 1fr); }
+.narrow .grid-sum { margin-left: 0; }
+.narrow .grid-means > div { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 8px 0; }
+
 .paper:focus { outline: none; }
 /* What was once a screen of its own, now on a sheet that is narrower than the window. */
 .paper .band { padding: 24px clamp(16px, 4vw, 48px); background: none; color: inherit; }
