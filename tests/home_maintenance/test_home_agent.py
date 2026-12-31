@@ -393,5 +393,5 @@ def test_the_fixed_order_scores_what_the_docs_say(home: Home, packs: list[PackDb
 def test_the_reader_has_no_tools_and_only_the_first_agent_can_propose() -> None:
     pack = build_pack()
     proposes = {tool.name for tool in pack.tools if tool.effect == "propose_write"}
-    assert [bool(one.tools) for one in pack.agents] == [False, True, True]
+    assert [bool(one.tools) for one in pack.agents] == [False, True, True, True, True]
     assert [one.name for one in pack.agents if one.tools & proposes] == [AGENT]

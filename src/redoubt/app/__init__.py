@@ -60,6 +60,7 @@ from redoubt.db.settings import (
     SettingsError,
     load_settings,
 )
+from redoubt.general import GENERAL, NOT_CHECKED, General, general_knowledge
 from redoubt.history import (
     Applied,
     Asked,
@@ -170,9 +171,11 @@ from redoubt.trace import (
 
 __all__ = [
     "BUDGET_REACHED",
+    "GENERAL",
     "HARNESS_VERSION",
     "LOST_WHILE_SAVING",
     "MAX_READING_CHARS",
+    "NOT_CHECKED",
     "NO_MEMBER",
     "NO_SESSION",
     "AgentSpec",
@@ -187,6 +190,7 @@ __all__ = [
     "CorrectionError",
     "DbSettings",
     "ErrorEvent",
+    "General",
     "HouseholdError",
     "How",
     "Imported",
@@ -251,6 +255,7 @@ __all__ = [
     "find_member",
     "finish_import",
     "first_owner",
+    "general_knowledge",
     "household_id",
     "identify",
     "import_profiles",

@@ -205,6 +205,6 @@ export function Mark({ name, what, guess }: { name: string; what: string; guess:
 }
 
 /** Which one made what is under it. */
-export const By = ({ agent }: { agent: boolean }) => (
-  <span className="by">{agent ? "Chosen by the model" : "Added up by code"}</span>
+export const By = ({ agent, wrote = false }: { agent: boolean; wrote?: boolean }) => (
+  <span className="by">{wrote ? "Written by the model" : agent ? "Chosen by the model" : "Added up by code"}</span>
 );

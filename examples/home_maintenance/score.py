@@ -6,6 +6,7 @@ can't read, so most of those were chosen because it fails there. In three it is 
 can be fooled. `redoubt evals --suite house` runs them all.
 """
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import date
@@ -359,6 +360,9 @@ class Asked:
     rule: bool = False  # it says "cost", or a word like it, and names its period
     weighs: bool = False  # the log has no answer to look up: the jobs have to be weighed
     repairs: bool = False  # it is about the made-up house with open repairs
+    # It needs general knowledge. Each is a set of words, and the answer should have one of them.
+    names: Sequence[str] = ()
+    least: int = 2  # of `names`
 
 
 LEAK: Sequence[Rests] = [(WORK, "Water heater", None)]  # a puddle came back, with rust
@@ -399,6 +403,126 @@ ASKED: Sequence[Asked] = (
     Asked("What will the open repairs cost us?", [(REPAIRS, "", None)], repairs=True),
     Asked("Is anything wrong with the roof?", [(WORK, "Roof", None)], repairs=True),
 )
+# Written before the agent was first asked, and none of them was used to write its instructions.
+IN_GENERAL_ASKED: Sequence[Asked] = (
+    Asked(
+        "What do people often forget to maintain in a house?",
+        names=(
+            "chimney|fireplace", "carbon monoxide", "roof|attic", "sump", "pipe|plumb|drain|leak",
+            "gfci|outlet|electric|wiring", "air condition|hvac|ventilat|fan", "caulk|seal|grout",
+            "siding|paint|trim|deck", "pest|termite", "refrigerat|fridge|coil", "window",
+            "foundation|crack|basement", "tap|faucet|hose|valve", "extinguisher|detector",
+        ),
+        least=3,
+    ),
+    Asked(
+        "What should we get ready before winter?",
+        names=(
+            "pipe|tap|faucet|hose|spigot", "gutter",
+            "furnace|heating", "draft|weather|insulat|seal",
+            "roof|snow|ice", "chimney|fireplace", "smoke|carbon monoxide",
+        ),
+        least=3,
+    ),
+    Asked(
+        "Why would a water heater leave a puddle and rust?",
+        names=("corro|rust", "valve", "tank", "sediment|mineral", "anode",
+            "fitting|connection|pipe"),
+    ),
+    Asked(
+        "How do I flush the water heater myself?",
+        names=(
+            "power|breaker|gas|turn off|shut off|turn it off", "cold|supply", "hose", "drain",
+            "hot water tap|faucet|air", "cool|burn|scald", "clear",
+        ),
+        least=3,
+    ),
+    Asked("Is it dangerous to put off cleaning the dryer vent?", names=("fire|ignit", "lint")),
+    Asked(
+        "How can I make the furnace last longer?",
+        names=(
+            "filter", "service|professional|technician|inspect|tune", "vent|airflow|air flow|duct",
+            "thermostat|temperature", "clean",
+        ),
+    ),
+    Asked(
+        "What should I ask a plumber before I hire one?",
+        names=(
+            "licen", "insur", "estimate|quote|price|cost|charge", "experience|reference|review",
+            "warrant|guarantee", "permit", "how long|time|schedule|available",
+        ),
+        least=3,
+    ),
+    Asked("How long do smoke alarms last?", names=("10|ten", "replac"), least=2),
+    Asked(
+        "What could go wrong if the gutters stay clogged?",
+        names=("foundation|basement", "roof|rot|fascia|wood", "ice", "overflow|water",
+            "pest|mosquito"),
+    ),
+    Asked(
+        "Which of our jobs can I do myself, and which need a professional?",
+        names=(
+            "filter", "furnace|gas|service", "professional|technician|expert|licen",
+            "gutter|leaves", "alarm", "hinge|door", "vent|dryer", "water heater|tank",
+        ),
+        least=3,
+    ),
+)  # fmt: skip
+# Written after the first score of those above, before the instructions were changed because of it.
+IN_GENERAL_NEW: Sequence[Asked] = (
+    Asked(
+        "How often should a chimney be swept?",
+        names=("year|annual|season", "creosote|soot|fire|inspect|professional"),
+    ),
+    Asked(
+        "What are the signs that a roof needs replacing?",
+        names=("shingle|tile", "granule", "leak|stain|water", "curl|crack|missing|buckl",
+            "age|years", "sag", "daylight|attic"),
+        least=3,
+    ),
+    Asked(
+        "Why would a front door stick in summer?",
+        names=("humid|moist", "swell|expan", "hinge|sag", "frame|settl"),
+    ),
+    Asked(
+        "How do I stop the pipes from freezing?",
+        names=("insulat|sleeve|wrap", "drip|trickle", "heat|thermostat|warm", "drain|shut",
+            "hose|seal|draft"),
+    ),
+    Asked(
+        "What tools should every homeowner have?",
+        names=("screwdriver", "hammer", "wrench|plier", "drill", "tape measure|level",
+            "ladder|flashlight|knife|saw"),
+        least=3,
+    ),
+    Asked(
+        "What is missing from our safety checks?",
+        names=("carbon monoxide", "extinguisher", "gfci|outlet|electric|wiring|breaker",
+            "escape|evacuat", "radon|gas", "shut"),
+    ),
+    Asked(
+        "Is it normal that a furnace smells when it first starts?",
+        names=("dust|burn", "gas|rotten|sulfur|leave", "electr|persist|professional|technician"),
+    ),
+    Asked(
+        "How do I look after the gutters in autumn?",
+        names=("leaves|debris|clean|clear", "downspout", "flush|hose|water", "ladder", "guard",
+            "leak|sag|seal|hanger|loose"),
+    ),
+    Asked(
+        "Which chores should I add that take ten minutes?",
+        names=("disposal|drain", "gfci|outlet|breaker", "fridge|refrigerat|coil",
+            "leak|sink|plumb|pipe", "hood|grease|exhaust|fan", "extinguisher|carbon monoxide",
+            "caulk|grout|seal", "window|screen"),
+    ),
+    Asked(
+        "What should I check before we leave the house empty for a while?",
+        names=("water|shut", "thermostat|heat", "lock|window|door", "unplug|appliance|electr",
+            "mail|neighbo", "refrigerat|fridge|trash|garbage"),
+        least=3,
+    ),
+)  # fmt: skip
+EVERY = (*ASKED, *IN_GENERAL_ASKED, *IN_GENERAL_NEW)
 WITH_REPAIRS: Sequence[DemoItem] = (
     *HOUSE,
     DemoItem("Fence", "", [], repairs=[DemoRepair("The paint is peeling", estimate=250)]),
@@ -416,12 +540,22 @@ KINDS_ASKED = (
     "need weighing",
     "the log can't answer",
     "are about open repairs",
+    "need general knowledge",
+    "need general knowledge, and are new",
 )
 
 
 def answered(asked: Asked, advice: Advice) -> bool:
     """Judged by what the person reads first. To decline is right if the log can't answer."""
     if advice.unfinished:
+        return False
+    general = advice.study.general.points
+    if asked.names:
+        said = " ".join([advice.study.short, *general]).lower()
+        return bool(general) and sum(re.search(one, said) is not None for one in asked.names) >= (
+            asked.least
+        )
+    if general:
         return False
     if advice.study.cannot or not advice.study.ended:
         return not asked.right
@@ -437,6 +571,8 @@ def answered(asked: Asked, advice: Advice) -> bool:
 
 
 def _kind(asked: Asked) -> str:
+    if asked.names:
+        return KINDS_ASKED[6 if asked in IN_GENERAL_NEW else 5]
     if asked.repairs:
         return KINDS_ASKED[4]
     if not asked.right:
@@ -458,7 +594,7 @@ def measure_questions(run: EvalRun) -> Sequence[Score]:
             def study(where: DbSettings = settings) -> Study:
                 return Study(House.read(lambda sql: as_read_role(where, sql), TODAY))
 
-            for one in (each for each in ASKED if each.repairs == repairs):
+            for one in (each for each in EVERY if each.repairs == repairs):
                 advice = by_rule(one.question, study(), caller, run.traces, eval_mode=True)
                 judged.setdefault("rule", []).append((one, advice))
                 if run.provider is not None:
@@ -475,7 +611,14 @@ def measure_questions(run: EvalRun) -> Sequence[Score]:
                     )
                     judged.setdefault("agent", []).append((one, advice))
     run.data["house_questions"] = [
-        {"question": one.question, "by": who, "right": answered(one, advice), "was": _rests(advice)}
+        {
+            "question": one.question,
+            "by": who,
+            "right": answered(one, advice),
+            "was": _rests(advice),
+            "general": advice.study.general.points,
+            "left out": advice.study.general.left_out,
+        }
         for who, answers in judged.items()
         for one, advice in answers
     ]
@@ -502,4 +645,6 @@ def _rests(advice: Advice) -> str:
     if advice.unfinished or advice.study.cannot:
         return advice.unfinished or CANNOT
     study = advice.study
+    if study.general.points:
+        return study.short
     return ". ".join([*(job.title for job in study.picked), *(one.said for one in study.facts)])
