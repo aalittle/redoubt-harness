@@ -1,8 +1,10 @@
 """What Redoubt Home adds to the open chat: its views in words, its skills, and what to propose."""
 
 from collections.abc import Callable
+from datetime import date
 from pathlib import Path
 
+from home_maintenance.checks import checks
 from home_maintenance.deciding import CAN_UNDO, TAKEN_BACK, UNDOES
 from home_maintenance.log import DONE, FIXED, JOB, NOTE, REPAIR
 from home_maintenance.reminders import REMIND
@@ -41,11 +43,12 @@ EXAMPLES = (
 )
 
 
-def chat(run: Callable[[str], ToolResult]) -> ChatPart:
+def chat(run: Callable[[str], ToolResult], today: Callable[[], date] = date.today) -> ChatPart:
     return ChatPart(
         run=run,
         tables=TABLES,
         changes=CHANGES,
+        checks=checks(run, today),
         skills=Path(__file__).parent / "skills",
         examples=EXAMPLES,
         undo=Undo(TAKEN_BACK, CAN_UNDO, UNDOES),

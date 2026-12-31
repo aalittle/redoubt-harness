@@ -54,7 +54,7 @@ def build_pack(
         proposal_kinds=(REMIND, *ADDED.values(), *DECIDED.values()),
         surface=build_surface(run, today, reader),
         purpose=purpose(run),
-        chat=chat(run),
+        chat=chat(run, today),
     )
 
 

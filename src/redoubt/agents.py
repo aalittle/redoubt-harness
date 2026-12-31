@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, get_args
 
+from pydantic import BaseModel
+
 from redoubt.approvals import ProposalKind
 from redoubt.history import TakenBackBy
 from redoubt.people import KINDS
@@ -77,6 +79,18 @@ class Undo:
 
 
 @dataclass(frozen=True)
+class Check[ArgsT: BaseModel]:
+    """Something about the records that the app works out in code, for the chat. It only reads. The
+    `summary` of what it returns is the line that the person sees, and its `table` stands under
+    it."""
+
+    name: str
+    about: str  # what it works out, and for which questions, in words for the model
+    args_model: type[ArgsT]
+    run: Callable[[ArgsT], ToolResult]
+
+
+@dataclass(frozen=True)
 class ChatPart:
     """What a pack adds to the open chat. See docs/adr/0161-the-model-leads-the-chat.md."""
 
@@ -84,6 +98,7 @@ class ChatPart:
     tables: Mapping[str, str]  # each view a query can read, and what the model must know about it
     # The proposal kinds that the chat may propose, and when to. Not one that is left out.
     changes: Mapping[str, str] = field(default_factory=dict[str, str])
+    checks: Sequence[Check[Any]] = ()  # beside the queries, for what code works out better
     skills: Path | None = None  # a folder with one folder for each skill, with a SKILL.md in it
     examples: Sequence[str] = ()
     undo: Undo | None = None  # how a change that was saved from the chat is taken back

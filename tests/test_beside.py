@@ -55,7 +55,7 @@ def test_another_app_is_looked_in_only_when_it_is_ticked() -> None:
     assert "others: also }" in CHAT and "<legend>Also look in</legend>" in CHAT
     # Another conversation starts without the choice, also the empty one after this was deleted.
     assert "ticks.chat === shown?.id ? ticks.apps : null" in CHAT
-    assert "Looked up{step.app && ` in ${step.app}`}" in CHAT
+    assert "`Looked up${step.app && ` in ${step.app}`}`" in CHAT
 
 
 def test_an_example_leaves_what_was_typed() -> None:

@@ -14,7 +14,7 @@ const MOST = 1000; // letters in what a person types
 const NEAR = 80; // px from the end that still counts as reading the end
 
 type Step = {
-  kind: "query" | "skill" | "change" | "again";
+  kind: "query" | "check" | "skill" | "change" | "again";
   label: string;
   sql: string;
   table: { columns: string[]; rows: unknown[][] } | null;
@@ -473,10 +473,10 @@ function Did({ step }: { step: Step }) {
   return (
     <details className="did">
       <summary>
-        Looked up{step.app && ` in ${step.app}`}: {step.label}
-        <span className="quiet"> {step.error ? "The database refused it" : rows.length === 0 ? "Nothing found" : plural(rows.length, "row")}</span>
+        {step.kind === "check" ? "Worked out" : `Looked up${step.app && ` in ${step.app}`}`}: {step.label}
+        <span className="quiet"> {step.error ? (step.sql ? "The database refused it" : "It did not work") : rows.length === 0 ? "Nothing found" : plural(rows.length, "row")}</span>
       </summary>
-      <pre>{step.sql}</pre>
+      {step.sql && <pre>{step.sql}</pre>}
       {step.error && <p className="note bad">{step.error}</p>}
       {step.table && rows.length > 0 && (
         <div className="scroll" tabIndex={0} role="group" aria-label={`Rows: ${step.label}`}>

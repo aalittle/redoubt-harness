@@ -90,6 +90,7 @@ A house that you loaded before this was added has no costs in it. They come in a
 | `screen.py` | What the web page shows. The app draws nothing itself. |
 | `cost_screen.py` | The Costs page: what was paid each month, and what it went to. |
 | `todo_screen.py` | Late work and coming work, as To do shows them. |
+| `checks.py` | What code works out for the chat: what is late, all about one thing, and what the work costs. |
 | `costs.py` | What the work cost, and what the work ahead will come to. |
 | `adviser.py` | The two agents for open questions, and the rule that answers without a model. |
 | `asking.py` | Questions such as "What is late?", read by rules. |
