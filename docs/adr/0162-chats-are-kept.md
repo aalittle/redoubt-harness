@@ -13,7 +13,7 @@ People come back to what they asked yesterday. A chat is private text: it has qu
 3. **It stays until the member deletes it.** They can delete one or all. The rows are deleted, not emptied, because nothing else refers to them.
 4. **Nobody rewrites one.** The app's login can add and delete, and not update.
 5. **A backup leaves chats out,** as it leaves out notes. The file isn't encrypted, and any owner can make one.
-6. **Removing an app deletes the chats about it,** because they quote its records.
+6. **Removing an app deletes the chats about it,** because they quote its records. The question before it says how many, and that the backup doesn't have them.
 7. **After a start, the page opens the last chat,** so that a restart is not something a person has to think about.
 
 ## Rejected

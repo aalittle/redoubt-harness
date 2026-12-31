@@ -32,6 +32,7 @@ class Holds:
     rows: int = 0
     waiting: int = 0  # changes that nobody has decided on
     notes: int = 0  # of all members. These stay
+    chats: int = 0  # of all members, about this app. No backup has them
 
 
 def recorded_apps(conn: psycopg.Connection[TupleRow]) -> list[PackDb]:
@@ -61,7 +62,11 @@ def what_it_holds(settings: DbSettings, pack: PackDb, harness_kinds: Sequence[st
             (list(harness_kinds),),
         ).fetchone()
         assert row is not None
-        return Holds(len(tables), rows, *row)
+        said = None
+        if _has(conn, "public.chat"):
+            about = "select count(*) from public.chat where app = %s"
+            said = conn.execute(about, (pack.name,)).fetchone()
+        return Holds(len(tables), rows, *row, 0 if said is None else said[0])
 
 
 def unsettled(settings: DbSettings, pack: PackDb) -> str | None:
