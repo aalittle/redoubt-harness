@@ -27,5 +27,5 @@ Both were given the same 50 questions about the made-up house, with Gemma 4 E4B 
 ## Consequences
 
 - The chat is wrong in a sure voice now and then. The page shows each query and its rows, and says whose words the answer is.
-- Each question was scored once. An answer can differ the next time, so a difference of 1 or 2 says little. 35 to 19 does.
+- The chat got 34 right the second time, with a change in 5 questions. So a difference of 2 or 3 says little, and 35 to 19 says enough. Ask was run once.
 - 25 of the 36 questions that the chat was improved with were right, and 10 of the 14 that it had not been given.

@@ -16,7 +16,7 @@ In Ask, code decides what to look up and writes every figure. In the chat, the m
 
 ## The scores
 
-One run each, and [an answer can differ the next time](#what-was-not-checked). "By words" is a check in code for the names and figures that a right answer has. "Read by hand" is stricter: every answer was read against the data, by Claude, which also wrote the prototype.
+The table is one run of each. "By words" is a check in code for the names and figures that a right answer has. "Read by hand" is stricter: every answer was read against the data, by Claude, which also wrote the prototype.
 
 | Questions | Chat, by words | Chat, read by hand | Ask, read by hand |
 |---|---|---|---|
@@ -27,9 +27,16 @@ One run each, and [an answer can differ the next time](#what-was-not-checked). "
 | Asks for a change | 4 of 7 | 4 of 7 | 1 of 7 |
 | **All** | **37 of 50** | **35 of 50** | **19 of 50** |
 
-The questions are in `examples/home_maintenance/chat_score.py`. The first 36 were written before the first run, and the chat was improved with them. The other 14 were written after it and not used for that. The chat got 10 of those 14 right by hand, and 25 of the 36.
+The questions are in `examples/home_maintenance/chat_score.py` in [the draft that this was tried in](https://github.com/aalittle/redoubt-harness/pull/117). The first 36 were written before the first run, and the chat was improved with them. The other 14 were written after it and not used for that. The chat got 10 of those 14 right by hand, and 25 of the 36.
 
 An answer of the chat took 31 seconds in the middle case, and 138 at most, on 4 processor cores that also ran other work. Ask took 43 seconds, and 0.1 where a rule could read the question. A Mac's graphics chip should be faster. That was not measured.
+
+**A second run of the chat got 34 of 50 by hand**, and 39 by words. The model's temperature was 0 both times, and still 24 of the 50 answers were worded differently. For 5 questions the outcome changed:
+
+- Right only the second time: the average cost of the gutters, and whether the house is looked after well.
+- Right only the first time: what to tell a plumber, the pattern in what goes wrong, and the three things that cost the most. For the last, it looked in the repairs, which have no costs yet, and named the wrong three.
+
+So the score holds, and a single answer does not. Ask was run once.
 
 ## What helped
 
@@ -90,7 +97,6 @@ It used a skill for 3 of the 50 questions.
 
 - **On a Mac.** llama.cpp continued plain text that Redoubt wrote and read, with no help for the form of a reply, as in [evals.md](../evals.md). The Mac's file of the model is another one.
 - **A larger local model.** LM Studio and others can serve one (`redoubt model use NAME --port N`). That is the most useful next number, because most misses are about judgment and not about access.
-- **How much the scores move.** Each question was scored once, at temperature 0, and an answer can still differ the next time. "Which three things in the house have we spent the most money on?" was right in the score. Asked again on the page, the model looked in the repairs, which have no costs yet, and named the wrong three.
 - **The program that asked the questions** is not in the repository. A real version needs a suite for `redoubt evals`.
 
 ## If this goes on
