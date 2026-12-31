@@ -9,8 +9,8 @@ Gemma's own form of a tool call is not JSON. Keys are bare and strings stand bet
 
 import json
 import re
-from collections.abc import Iterator, Sequence
-from typing import Any
+from collections.abc import Sequence
+from typing import Any, cast
 
 from redoubt.messages import (
     MAX_DEPTH,
@@ -38,9 +38,11 @@ _ENDS = ("<turn|>", "<|tool_response>", "<eos>")
 # tokenizer.
 CONTROL_TOKEN = re.compile(r"(<\|[a-z_]+\|?>|<[a-z_]+\|>|<\|\"\|>|<(?:pad|eos|bos|unk|mask)>)")
 # Gemma's template leaves an argument with one of these names out of a tool's description, without a
-# word. So Gemma is shown the name with a mark after it, and the mark is taken off its calls.
+# word. So Gemma is shown the name with a mark after it, and one mark is taken off its calls. A name
+# that has the mark already gets one more, so no two names become the same.
 _LEFT_OUT = frozenset({"description", "type", "properties", "required", "nullable"})
 _MARK = "_"
+_VALUES = frozenset({"default", "const", "enum", "examples"})  # in a schema, but not a part of it
 _CALL_NAME = re.compile(r"call:([\w.-]+)(?=\{)")
 _KEY = re.compile(r"[\w-]+")
 _SPACE = re.compile(r"\s*")
@@ -68,37 +70,47 @@ def gemma_input(messages: Sequence[Message], tools: Sequence[ToolSpec] = ()) -> 
 
 def _tool(tool: ToolSpec) -> dict[str, Any]:
     dumped = tool.model_dump()
-    schema = dumped["function"]["parameters"]
-    properties: dict[str, Any] = schema.get("properties", {})
-    if any(_shown(name) != name and _shown(name) in properties for name in properties):
-        raise TranslationError("two arguments of a tool would have the same name for Gemma")
-    # Only a tool's own arguments are renamed. One inside another would be left out of the prompt.
-    if any(_LEFT_OUT & set(inner) for inner in _inner_properties(properties)):
-        raise TranslationError("an argument inside another has a name that Gemma is not shown")
-    if properties:
-        schema["properties"] = {_shown(name): value for name, value in properties.items()}
-    if "required" in schema:
-        schema["required"] = [_shown(name) for name in schema["required"]]
+    dumped["function"]["parameters"] = _schema(dumped["function"]["parameters"])
     return dumped
 
 
-def _inner_properties(properties: dict[str, Any]) -> Iterator[dict[str, Any]]:
-    """The arguments inside the arguments, at any depth."""
-    for value in properties.values():
-        both: list[dict[str, Any]] = [value, value.get("items") or {}]
-        for schema in both:
-            inner: dict[str, Any] | None = schema.get("properties")
-            if inner is not None:
-                yield inner
-                yield from _inner_properties(inner)
+def _schema(schema: Any) -> Any:
+    """The same schema with the names of the arguments as Gemma is shown them, at any depth."""
+    if isinstance(schema, list):
+        return [_schema(one) for one in cast(list[Any], schema)]
+    if not isinstance(schema, dict):
+        return schema
+    written: dict[str, Any] = {}
+    for key, value in cast(dict[str, Any], schema).items():
+        if key == "properties":
+            written[key] = {_shown(name): _schema(inner) for name, inner in value.items()}
+        elif key == "required":
+            written[key] = [_shown(name) for name in value]
+        else:
+            written[key] = value if key in _VALUES else _schema(value)
+    return written
 
 
 def _shown(name: str) -> str:
-    return name + _MARK if name in _LEFT_OUT else name
+    return name + _MARK if name.rstrip(_MARK) in _LEFT_OUT else name
 
 
 def _real(name: str) -> str:
-    return next((real for real in _LEFT_OUT if name == real + _MARK), name)
+    marked = name.endswith(_MARK) and name.rstrip(_MARK) in _LEFT_OUT
+    return name.removesuffix(_MARK) if marked else name
+
+
+def _really(value: Any) -> Any:
+    """What Gemma wrote, with the real names."""
+    if isinstance(value, list):
+        return [_really(one) for one in cast(list[Any], value)]
+    if not isinstance(value, dict):
+        return value
+    found = cast(dict[str, Any], value)
+    named = {_real(name): _really(inner) for name, inner in found.items()}
+    if len(named) != len(found):
+        raise ValueError("an argument is given twice")
+    return named
 
 
 class _Null:
@@ -108,11 +120,12 @@ class _Null:
         return "null"
 
 
-def _with_null(value: Any) -> Any:
+def _written(value: Any) -> Any:
+    """An argument of a past call, as Gemma would have written it."""
     if isinstance(value, dict):
-        return {key: _with_null(inner) for key, inner in value.items()}  # pyright: ignore[reportUnknownVariableType]
+        return {_shown(k): _written(v) for k, v in cast(dict[str, Any], value).items()}
     if isinstance(value, list):
-        return [_with_null(inner) for inner in value]  # pyright: ignore[reportUnknownVariableType]
+        return [_written(inner) for inner in cast(list[Any], value)]
     return _Null() if value is None else value
 
 
@@ -140,7 +153,7 @@ def _message(message: Message) -> dict[str, Any]:
 
 
 def _arguments(call: ToolCall) -> dict[str, Any]:
-    return {_shown(name): _with_null(value) for name, value in arguments_of(call).items()}
+    return _written(arguments_of(call))
 
 
 def parse_gemma_output(raw: str, call_id_prefix: str) -> AssistantMessage:
@@ -205,9 +218,7 @@ def _call(body: str, call_id: str, raw: str) -> ToolCall:
         arguments, end = _object(body, named.end(), 1)
         if end != len(body):
             raise ValueError(f"something after the arguments, at {end}")
-        named_well = {_real(name): value for name, value in arguments.items()}
-        if len(named_well) != len(arguments):
-            raise ValueError("an argument is given twice")
+        named_well = _really(arguments)
     except ValueError as exc:  # json's own error is one too
         raise ModelOutputError("bad_action_json", str(exc), raw) from exc
     written = json.dumps(named_well, ensure_ascii=False)
