@@ -6,6 +6,7 @@ import { Failure, Loading, Message } from "./messages";
 import { Button } from "./parts";
 import { ModelProgress } from "./Progress";
 import { asText, plural, useAction } from "./shared";
+import type { Subject } from "./subject";
 
 const PATH = "/api/chat";
 const EVERY = 700; // milliseconds between looks while the model works
@@ -22,6 +23,7 @@ type Step = {
 };
 type Turn = {
   asked: string;
+  about: string; // the row or the page that it is about
   at: string;
   steps: Step[];
   answer: string;
@@ -59,6 +61,9 @@ export function Chat({
   owner,
   fix,
   fresh,
+  page,
+  about,
+  onAbout,
   onHide,
   onSteps,
   onChanged,
@@ -68,6 +73,9 @@ export function Chat({
   owner: boolean;
   fix: string; // what to do when there is no model
   fresh: string; // changes when something elsewhere may have decided on a change
+  page: Subject | null; // the page that is open, if it can be asked about
+  about: Subject | null; // what the next question is about
+  onAbout: (about: Subject | null) => void;
   onHide: () => void;
   onSteps: (run: string) => void;
   onChanged: () => void;
@@ -125,15 +133,24 @@ export function Chat({
     if (answer && answer.offsetTop < box.scrollTop) box.scrollTop = answer.offsetTop - 12;
   }, [turns.length, working, steps, open, listing]);
 
-  const say = (typed: string) =>
+  // A row was put here from the page, and a question about it comes next.
+  useEffect(() => {
+    if (!about) return;
+    setListing(false);
+    const timer = window.setTimeout(() => field.current?.focus()); // the list stood in its place
+    return () => window.clearTimeout(timer);
+  }, [about]);
+
+  const say = (typed: string, on: Subject | null) =>
     act(async () => {
       atEnd.current = true;
       try {
-        await post(PATH, { text: typed, chat: shown?.id ?? null }, false);
+        await post(PATH, { text: typed, chat: shown?.id ?? null, about: on && { screen: on.screen, pick: on.pick, row: on.row } }, false);
       } catch (error) {
         await load().catch(() => undefined); // another tab can have opened another chat
         throw error;
       }
+      if (on) onAbout(null); // the questions after it have it from the conversation
       // Only once it was taken, so that a refusal loses nothing. An example isn't what stands there.
       setText((now) => (now === typed ? "" : now));
       await load();
@@ -158,10 +175,15 @@ export function Chat({
     });
   const undo = ({ form, change }: { form: string; change: string }) =>
     decide(async () => (await post<Asked>(`/api/forms/${form}`, { values: { change } })).proposal, "approve");
+  /** The button that was pressed goes away, and typing is what comes next. */
+  const choose = (what: Subject | null) => {
+    onAbout(what);
+    field.current?.focus();
+  };
   const none = shown?.no_model ?? null;
   const send = () => {
     if (text.trim() === "" || busy || working) return;
-    void say(text);
+    void say(text, about);
   };
 
   return (
@@ -219,7 +241,7 @@ export function Chat({
               <ul>
                 {shown.examples.map((example) => (
                   <li key={example}>
-                    <Button className="link" busy={busy} onClick={() => void say(example)}>
+                    <Button className="link" busy={busy} onClick={() => void say(example, null)}>
                       {example}
                     </Button>
                   </li>
@@ -245,6 +267,7 @@ export function Chat({
               <p className="said">
                 <span className="heard">You: </span>
                 {turn.asked}
+                {turn.about && <span className="quiet">About {turn.about}</span>}
               </p>
               {turn.steps.map((step, index) => (
                 <Did key={index} step={step} />
@@ -293,7 +316,7 @@ export function Chat({
               ))}
               {!turn.working && turn.run_id && (
                 <p className="quiet">
-                  {turn.answer && (turn.steps.some(({ table }) => table) ? "The model’s own words. Check them against the rows above. " : "The model’s own words. It looked nothing up. ")}
+                  {turn.answer && (turn.steps.some(({ table }) => table) ? "The model’s own words. Check them against the rows above. " : turn.about ? "The model’s own words, from what stands there. It looked nothing else up. " : "The model’s own words. It looked nothing up. ")}
                   <Button className="link" onClick={() => onSteps(turn.run_id as string)}>
                     See every step
                   </Button>
@@ -320,6 +343,22 @@ export function Chat({
               send();
             }}
           >
+            {(about ?? page) && (
+              <p className="talk-about">
+                {about ? (
+                  <>
+                    <span>About {about.label}</span>
+                    <Button type="button" className="link" busy={busy} onClick={() => choose(null)}>
+                      Take it off<span className="heard">: {about.label}</span>
+                    </Button>
+                  </>
+                ) : (
+                  <Button type="button" className="link" busy={busy} onClick={() => choose(page)}>
+                    Ask about this page
+                  </Button>
+                )}
+              </p>
+            )}
             <label>
               <span>{turns.length === 0 ? "Your question" : "What next?"}</span>
               <textarea

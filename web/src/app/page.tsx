@@ -21,6 +21,7 @@ import { usePlace } from "../usePlace";
 import { Banner, useTrouble } from "../Banner";
 import { useBeside } from "../beside";
 import { Chat } from "../Chat";
+import { AsksAbout, type Subject } from "../subject";
 import { FILES, LIMITS, lookAt, looksAt, REVIEW, spots, STEPS, TAUGHT, titleOf, viewOf, within, type View } from "../views";
 
 const LETTER = "Letter";
@@ -53,6 +54,7 @@ export default function Page() {
   const last = useRef<Session["member"]>(null); // who was here when this page last looked
   const [lowered, setLowered] = useState(false); // they were an owner then, and are not any more
   const chat = useBeside();
+  const [about, setAbout] = useState<{ of: string; is: Subject } | null>(null); // for the next question
   const [mended, setMended] = useState(0); // times everything had to be read again after trouble
 
   /** What the last person set is not for this one, here or further back. */
@@ -217,6 +219,21 @@ export default function Page() {
     // The button that was pressed goes away, once this is drawn.
     window.setTimeout(() => (open ? (document.querySelector<HTMLElement>("#chat textarea") ?? document.querySelector<HTMLElement>("#chat button")) : document.getElementById("show-chat"))?.focus());
   };
+  const by = `${switches} ${member?.id} ${member?.role}`; // what was put in the chat is not for the next member
+  const askAbout = (is: Subject | null) => setAbout(is && { of: by, is });
+  // The page that is open, when the server can read it again.
+  const screen = part ?? pack?.letter?.name ?? "";
+  const page: Subject | null =
+    pack && view && (part === null || pack.screens.some(({ name }) => name === part))
+      ? { screen, pick: at, row: null, label: `the page ${view.title}` }
+      : null;
+  const askRow =
+    chats && page && pack.no_model === null
+      ? ({ id, name }: { id: string; name: string }) => {
+          askAbout({ ...page, row: id, label: name });
+          showChat(true);
+        }
+      : null;
   const files = pack && (
     <>
       {pack.importer && (
@@ -329,6 +346,7 @@ export default function Page() {
         )}
         {pack && member && letter && (
           <Named.Provider value={pack.columns}>
+          <AsksAbout.Provider value={askRow}>
           <Letter
             pack={pack}
             owner={owner}
@@ -368,6 +386,7 @@ export default function Page() {
               />
             }
           />
+          </AsksAbout.Provider>
           </Named.Provider>
         )}
         {!letter && files}
@@ -378,6 +397,9 @@ export default function Page() {
       {chats && member && (
         <Chat
           key={`${switches} ${member.id} ${member.role}`}
+          page={page}
+          about={about?.of === by ? about.is : null}
+          onAbout={askAbout}
           open={chat.open}
           over={chat.over}
           owner={owner}

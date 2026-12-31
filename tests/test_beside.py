@@ -37,7 +37,7 @@ def test_the_styles_and_the_script_agree_on_where_it_has_room() -> None:
 
 
 def test_an_answer_is_said_to_be_the_models_and_is_heard() -> None:
-    assert CHAT.count("The model\u2019s own words.") == 2
+    assert CHAT.count("The model\u2019s own words") == 3
     assert '<p role="status" className="heard">\n        {told}' in CHAT
 
 
