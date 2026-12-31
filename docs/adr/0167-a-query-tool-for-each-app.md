@@ -24,4 +24,4 @@ Several apps can be in one Redoubt ([ADR 0171](0171-several-apps-in-one-window.m
 
 - What was found in another app stays in the conversation. The next questions are told of it, also after the tick is taken off. A new chat starts without it.
 - A chat that looked in an app holds some of its records. So it is deleted with that app, like the app's own chats, and `redoubt app remove` counts it before it asks.
-- The gate: with a second app ticked, the 50 questions of [the open chat](../spikes/open-chat.md) may lose no more than 2 against one app. If they lose more, this is not merged. The score is being taken, and stands here before the merge.
+- **It costs a little.** The limit was a loss of 2 of the 50 questions of [the open chat](../spikes/open-chat.md), all of them about the open app. With a second app ticked, Gemma 4 E4B got 33 right, and 35 with one app. That is just within it. So the tick stays off until a person wants it, and what is ticked is for one conversation.
