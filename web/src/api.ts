@@ -443,6 +443,8 @@ export const ended = () => tell("after");
 
 /** What is wrong with the whole page, for the banner. Every reply can start or end it. */
 let trouble: Trouble | null = null;
+/** What is wrong now, for a banner that is new: a watcher hears only of a change. */
+export const troubleNow = () => trouble;
 export const watchers = new Set<(trouble: Trouble | null) => void>();
 const found = (now: Trouble | null) => {
   if (now === trouble) return;
@@ -477,6 +479,7 @@ export function enter(address: string) {
   if (addressOf("/api/", address) === addressOf("/api/", page)) return;
   page = address;
   visit++;
+  open = 0; // what is still on its way is not waited for again
 }
 
 const LONGEST = 2000; // milliseconds. A file can take minutes, and nothing is asked after it
@@ -500,7 +503,7 @@ async function send<T>(path: string, options: RequestInit, saves = false): Promi
     if (late()) return never<T>();
     throw error;
   } finally {
-    open -= counts;
+    if (!late()) open -= counts;
   }
 }
 const never = <T>() => new Promise<T>(() => undefined);

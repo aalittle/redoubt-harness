@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Failed, readAt, settled, watchers } from "./api";
+import { Failed, readAt, settled, troubleNow, watchers } from "./api";
 import { clock } from "./dates";
 import { Button } from "./parts";
 import { Info } from "./shared";
@@ -7,7 +7,7 @@ import { BACK, WORDS, type Trouble } from "./trouble";
 
 /** What is wrong with the whole page, or null. */
 export function useTrouble() {
-  const [trouble, setTrouble] = useState<Trouble | null>(null);
+  const [trouble, setTrouble] = useState(troubleNow);
   useEffect(() => {
     watchers.add(setTrouble);
     return () => {

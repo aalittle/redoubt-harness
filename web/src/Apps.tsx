@@ -37,9 +37,9 @@ export function useApps() {
     const gone = new AbortController();
     getQuietly("/api/apps", gone.signal)
       .then((reply) => {
-        const { apps: all, here } = reply as { apps: App[]; here: string | null };
+        const { apps: all } = reply as { apps: App[] };
         setApps(all);
-        setFirst(here ?? "");
+        setFirst(all[0]?.name ?? ""); // what "/" opens, also when the page was loaded at another
       })
       .catch(() => undefined);
     return () => {

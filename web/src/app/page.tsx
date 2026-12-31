@@ -11,7 +11,7 @@ import { Message } from "../messages";
 import { Nav, Tabs } from "../Nav";
 import { counted, useNeeds } from "../Needs";
 import { Button, List } from "../parts";
-import { address, belongs, keep, remark } from "../places";
+import { address, belongs, keep } from "../places";
 import { Promised, Proofs, Unkept, useKept } from "../Proof";
 import { useAction } from "../shared";
 import { Named } from "../SeeRows";
@@ -222,7 +222,7 @@ function InApp({
     const from = { screen: LETTER, part, pick: left.pick };
     const next = { screen: LETTER, part: to.screen, pick: to.pick };
     setTrip({ from: address(from), title: view.title, left, to: address(next), now: address(next) });
-    remark(from);
+    stay(from);
     go(next);
   };
   // The letter has a header of its own, so the button that was pressed is gone.

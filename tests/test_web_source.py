@@ -350,7 +350,19 @@ answers.shift()();
 await pause();
 void get("/api/screens");
 await pause();
-console.log(JSON.stringify({ sent, seen, heard }));
+void get("/api/slow"); // a request that takes minutes
+enter("/apps/garden/");
+const start = Date.now();
+await quiet();
+const waited = Date.now() - start > 500; // for what is not this app's any more
+answers.at(-1)();
+await pause();
+left = false;
+void post("/api/forms/water");
+void quiet().then(() => (left = true));
+await pause();
+seen.push(left); // the slow one's end is not taken for this one's
+console.log(JSON.stringify({ sent, seen, heard, waited }));
 process.exit(0);
 """
 
@@ -368,10 +380,24 @@ def test_what_an_app_still_saves_goes_to_that_app_and_nothing_of_it_to_the_next(
             "/api/apps/garden/proposals/1/approve",
             "/api/apps/garden/late",
             "/api/apps/house/screens",
+            "/api/apps/house/slow",
+            "/api/apps/garden/forms/water",
         ],
-        "seen": [False, False],
+        "seen": [False, False, False],
         "heard": False,
+        "waited": False,
     }
+
+
+def test_a_page_that_is_gone_moves_nothing_and_a_new_one_knows_what_is_wrong() -> None:
+    place = (WEB / "src" / "usePlace.ts").read_text()
+    for way in ("const go = (next: Place) => {", "const stay = (next: Place) => {"):
+        assert place.split(way)[1].lstrip().startswith("if (gone.current) return;")
+    page = (WEB / "src" / "app" / "page.tsx").read_text()
+    assert "remark(" not in page  # which would write the address with no such check
+    assert "useState(troubleNow)" in (WEB / "src" / "Banner.tsx").read_text()
+    # "/" is the first app, also for a page that was loaded at another one's address.
+    assert 'setFirst(all[0]?.name ?? "")' in (WEB / "src" / "Apps.tsx").read_text()
 
 
 def test_the_bar_with_the_apps_is_links_and_only_where_there_are_several() -> None:
