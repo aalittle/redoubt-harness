@@ -15,6 +15,7 @@ from fakes import FakeProvider, answer, calls
 from home_maintenance.chat import CHANGES, TABLES, chat
 from home_maintenance.chat_score import QUESTIONS
 from home_maintenance.pack import build_pack
+from home_maintenance.screen import HouseScreen
 from home_world import Home
 from web_world import Browser, World
 
@@ -28,6 +29,7 @@ from redoubt.loop import NOT_RUN
 from redoubt.messages import AssistantMessage, UserMessage
 from redoubt.providers.base import ChatRequest, ChatResponse
 from redoubt.providers.conversation import check_conversation
+from redoubt.surface import Answers, Figure, ScreenView
 
 
 def look(sql: str) -> AssistantMessage:
@@ -535,6 +537,21 @@ def test_what_someone_typed_in_a_row_is_scanned(web: World) -> None:
     turn = _ask_about(tab, "Is this one urgent?", row=row["id"])
     assert order not in str(model.requests[0].messages)
     assert turn["notices"]
+
+
+def test_a_first_page_that_is_refused_is_not_asked_about(
+    web: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tab, model = browser(web, answer("It says 3."))
+
+    def draw(self: HouseScreen, _: Answers) -> ScreenView:
+        # A figure of a question that it did ask, so any other screen may show it.
+        return ScreenView("The house", "", [Figure("Jobs", "3", self.questions()[0].id)])
+
+    monkeypatch.setattr(HouseScreen, "draw", draw)
+    about = {"screen": tab.http.get("/api/pack").json()["letter"]["name"]}
+    reply = tab.post("/api/chat", {"text": "What is this?", "about": about})
+    assert reply.status_code == 409 and not model.requests
 
 
 @pytest.mark.parametrize("about", [{"row": "J999999"}, {"screen": "nope"}, {"pick": "nope"}])
