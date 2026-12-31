@@ -49,6 +49,8 @@ ITEMS = ["Water heater", "Gutters", "Smoke alarms"]
         ("Clean the gutters every fall, and it may last", 365),
         ("a semi annual service", 180),
         ("a bi annual service", None),
+        ("Change it once every 3 months", 90),
+        ("Change it once every other month", 60),
     ],
 )
 def test_words_say_how_often(text: str, days: int | None) -> None:

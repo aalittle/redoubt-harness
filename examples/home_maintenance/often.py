@@ -73,9 +73,9 @@ def _seasons(found: re.Match[str]) -> int:
 
 # How words say how often. Where two of these fit the same words, the first counts.
 OFTEN: Sequence[tuple[str, Callable[[re.Match[str]], int]]] = (
-    (rf"(?:every|each) (?:other|second) {_UNIT}\b", lambda found: _each(2, found[1])),
-    (rf"every {_N}(?: {_UNIT}s?)?{_OR}{_N} {_UNIT}s?\b", _every),
-    (rf"every {_N} {_UNIT}s?\b", lambda found: _each(_count(found[1]), found[2])),
+    (rf"(?:once )?(?:every|each) (?:other|second) {_UNIT}\b", lambda found: _each(2, found[1])),
+    (rf"(?:once )?every {_N}(?: {_UNIT}s?)?{_OR}{_N} {_UNIT}s?\b", _every),
+    (rf"(?:once )?every {_N} {_UNIT}s?\b", lambda found: _each(_count(found[1]), found[2])),
     (rf"once {_PER} {_UNIT}\b", lambda found: _each(1, found[1])),
     (rf"once or twice {_PER} {_UNIT}\b", lambda found: _times(2, found[1])),
     (rf"twice {_PER} {_UNIT}\b", lambda found: _times(2, found[1])),
@@ -83,7 +83,7 @@ OFTEN: Sequence[tuple[str, Callable[[re.Match[str]], int]]] = (
     (rf"(?:twice|semi|half)[- ]?{_LY}\b", lambda found: _times(2, _unit(found[1]))),
     (r"semi[- ]?annual\b", lambda _: 180),
     (rf"(?:{_N}{_OR})?{_N} times (?={_LY}\b)\w+", _ly_times),
-    (rf"(?:every|each) {_SEASON}(?:{_AND}{_SEASON})*\b", _seasons),
+    (rf"(?:once )?(?:every|each) {_SEASON}(?:{_AND}{_SEASON})*\b", _seasons),
     (rf"(?:every|each) {_UNIT}\b", lambda found: _each(1, found[1])),
     (r"annual\b", lambda _: 365),
     (rf"{_LY}\b", lambda found: _each(1, _unit(found[1]))),
