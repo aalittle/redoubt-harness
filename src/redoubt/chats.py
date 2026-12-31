@@ -72,7 +72,7 @@ def keep(conn: Connection, member: UUID, app: str, talk: UUID, turn: Turn) -> No
 
 
 def kept(conn: Connection, member: UUID, app: str, most: int = LISTED) -> Sequence[Kept]:
-    """The member's conversations about this app, the latest first. `how_many` says if that is all."""
+    """The member's conversations about this app, the latest first. `how_many` has the total."""
     with conn.transaction():
         as_member(conn, member, THE_MEMBER)
         rows = conn.execute(

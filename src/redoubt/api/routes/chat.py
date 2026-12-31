@@ -24,7 +24,7 @@ from redoubt.injection import strip_controls_value
 from redoubt.loop import Became
 
 MAX_TURNS = 50
-NOT_KEPT = "This part of the chat could not be saved. It is gone once you leave this chat or Redoubt stops."
+NOT_KEPT = "This could not be saved. It is gone once you leave this chat, or Redoubt stops."
 
 routes = APIRouter()
 
@@ -118,7 +118,7 @@ def say(here: Here, body: ChatBody, request: Request) -> dict[str, Any]:
         raise HTTPException(409, "there is no model on this computer to answer")
     if body.chat not in (None, talk.id):
         raise HTTPException(
-            409, "another chat was opened since, so this was not sent. It is here now"
+            409, "another chat was opened since, and is here now. This was not sent"
         )
     turns = talk.turns
     if len(turns) >= MAX_TURNS:

@@ -110,7 +110,7 @@ class Turn:
     problem: str = ""  # why there is no answer
     notices: Sequence[str] = ()
     run_id: UUID | None = None
-    ended: bool = False
+    ended: bool = False  # and saved, so that the page has all of it. The caller sets it
     messages: Sequence[Message] = ()  # what the next turn is told of it
 
 
@@ -390,7 +390,6 @@ def answer(
     else:
         turn.problem = why_not(result)
     turn.messages = said if result.turn else ()
-    turn.ended = True
 
 
 def step_json(step: Step) -> dict[str, Any]:

@@ -18,6 +18,7 @@ from home_maintenance.pack import build_pack
 from home_world import Home
 from web_world import Browser, World
 
+from redoubt import chats as kept_chats
 from redoubt.api.app import create_app
 from redoubt.api.routes.chat import NOT_KEPT
 from redoubt.chat import GO_ON, LOOK_WIDER, NOT_CHANGED, TRY_AGAIN, read_skills
@@ -491,3 +492,23 @@ def test_a_question_goes_only_into_the_chat_that_the_page_shows(web: World) -> N
     assert now["turns"] == []
     assert tab.post("/api/chat", {"text": "Second", "chat": now["id"]}).status_code == 200
     until(tab, lambda shown: not shown["busy"])
+
+
+def test_a_turn_has_ended_only_once_it_is_saved(
+    web: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    saving, go_on = Event(), Event()
+    keep = kept_chats.keep
+
+    def slow(*args: Any) -> None:
+        saving.set()
+        assert go_on.wait(10)
+        keep(*args)
+
+    monkeypatch.setattr(kept_chats, "keep", slow)
+    tab, _ = browser(web, answer("One."))
+    tab.post("/api/chat", {"text": "First"})
+    assert saving.wait(10)
+    assert tab.http.get("/api/chat").json()["turns"][0]["working"]
+    go_on.set()
+    assert not until(tab, lambda shown: not shown["busy"])["turns"][0]["working"]
