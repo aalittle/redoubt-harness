@@ -280,7 +280,15 @@ def unkept(pack: "PackSpec") -> list[str]:
             return "a look"
         reader = pack.agents[0].reader if pack.agents else None
         found = None if reader is None else reader.read(question, {}).sql
-        return "nobody" if found is None else "rules"
+        if reader is None or found is None:
+            return "nobody"
+        try:
+            reader.run(found)
+        except ToolError as error:
+            if error.outage:  # the database can't be reached, and the app did nothing wrong
+                raise
+            return "a query that fails"
+        return "rules"
 
     wrong: list[str] = []
     filled = {id(kind): examples for kind, examples in purpose.filled()}
@@ -292,6 +300,6 @@ def unkept(pack: "PackSpec") -> list[str]:
             if (went := goes_to(one)) != due:
                 wrong.append(f"{type(kind).__name__}: {one!r} goes to {went}, not {due}")
     for limit in purpose.limits:
-        if goes_to(limit.instead) == "nobody":
-            wrong.append(f"Limit: nobody answers {limit.instead!r}")
+        if (went := goes_to(limit.instead)) in ("nobody", "a query that fails"):
+            wrong.append(f"Limit: {limit.instead!r} goes to {went}")
     return wrong
