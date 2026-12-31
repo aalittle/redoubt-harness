@@ -1,6 +1,6 @@
 # ADR 0002: One local model, Command R7B 4-bit via MLX
 
-Status: proposed, Nov 1, 2026. **Failed three measurements on Nov 1: free-form SQL 7/20 as first designed, then 6/10 on held-out questions after improving the query interface, then a structured tool at 2/12 and free-form SQL at 4/12 on an independent set (bar 75%). Tool-call format passed every time. Not yet accepted or replaced.** See the spike results.
+Status: replaced by [ADR 0108](0108-any-local-model-can-answer.md) and [ADR 0153](0153-a-person-picks-the-model.md): a person picks the model, and Command R7B is one of two that Redoubt runs itself. What still holds is that only one model is in memory. Proposed Nov 1, 2026, and never accepted: it failed three measurements that day. Free-form SQL got 7/20 as first designed, then 6/10 on held-out questions after improving the query interface. On an independent set a structured tool got 2/12 and free-form SQL 4/12 (bar 75%). Tool-call format passed every time. See the spike results.
 
 ## Decision
 

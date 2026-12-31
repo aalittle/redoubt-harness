@@ -1,6 +1,6 @@
 # ADR 0101: Follow-up questions on an analysis
 
-Status: proposed (#351). Builds on ADR 0085 and [ADR 0089](0089-the-agent-on-the-page.md), which rejected a chat window.
+Status: accepted, Dec 31, 2026 (#351). Builds on ADR 0085 and [ADR 0089](0089-the-agent-on-the-page.md), which rejected a chat window. The page and the server have the place to ask. The rules and the agent that answered, with `look_up`, were the finance app's, and the sample app has none.
 
 ## Context
 

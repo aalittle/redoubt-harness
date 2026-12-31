@@ -156,7 +156,7 @@ def test_an_agent_is_told_once_that_its_choice_has_no_reason(home: Home) -> None
     assert calm.look.ended and calm.look.chosen is None and calm.proposal is None
     assert "J1 (Smoke alarms) is not due" in str(provider.requests[1].messages[-1])
     stubborn, _ = ran(home, picks("J1"), picks("J1"))
-    assert "mistake twice" in stubborn.unfinished and stubborn.proposal is None
+    assert "used a tool in a wrong way" in stubborn.unfinished and stubborn.proposal is None
     assert home.rows("proposal") == []
 
 
@@ -190,7 +190,7 @@ def test_nothing_to_fix_is_an_answer_and_silence_is_not(home: Home) -> None:
     calm, _ = ran(home, calls(("nothing_to_fix", "{}")))
     assert calm.unfinished == "" and calm.look.chosen is None and calm.proposal is None
     silent, _ = ran(home, answer("The gutters, I think."), answer("Yes, the gutters."))
-    assert "mistake twice" in silent.unfinished and silent.proposal is None
+    assert "in the form it was asked for" in silent.unfinished and silent.proposal is None
 
 
 def test_an_agent_cannot_say_that_nothing_needs_fixing_while_a_job_is_late(home: Home) -> None:

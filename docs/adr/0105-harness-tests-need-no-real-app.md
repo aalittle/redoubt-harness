@@ -1,6 +1,6 @@
 # ADR 0105: The harness's tests need no real app
 
-Status: proposed (#333). Adds to [ADR 0005](0005-agents-over-domain-packs.md) and [ADR 0096](0096-check-the-same-code-once.md).
+Status: accepted, Dec 31, 2026 (#333). Adds to [ADR 0005](0005-agents-over-domain-packs.md) and [ADR 0096](0096-check-the-same-code-once.md). `tests/home_maintenance/` has the place of `tests/finance/` here.
 
 ## Context
 

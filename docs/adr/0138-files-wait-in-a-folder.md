@@ -1,6 +1,6 @@
 # ADR 0138: Files wait in a folder, and a person adds each one
 
-Status: proposed (#454). ADR 0139 does the same for a file that is chosen by hand. It adds to ADR 0131 and ADR 0133.
+Status: accepted, Dec 31, 2026 (#454). ADR 0139 does the same for a file that is chosen by hand. It adds to ADR 0131 and ADR 0133.
 
 ## Context
 

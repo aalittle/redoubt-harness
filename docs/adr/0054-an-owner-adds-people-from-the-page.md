@@ -1,6 +1,6 @@
 # ADR 0054: An owner adds people from the page
 
-Status: proposed (#203)
+Status: accepted, Dec 31, 2026 (#203).
 
 ## Context
 

@@ -1,6 +1,6 @@
 # ADR 0153: A person picks the model, when installing and in Settings
 
-Status: proposed (#493). It amends [ADR 0002](0002-single-local-model.md), which allowed one local model, and adds to [ADR 0108](0108-any-local-model-can-answer.md).
+Status: accepted, Dec 31, 2026 (#493). It amends [ADR 0002](0002-single-local-model.md), which allowed one local model, and adds to [ADR 0108](0108-any-local-model-can-answer.md).
 
 ## Context
 

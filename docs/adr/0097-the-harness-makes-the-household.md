@@ -1,6 +1,6 @@
 # ADR 0097: The harness makes the household
 
-Status: proposed (#330). Changes one rejected option of [ADR 0054](0054-an-owner-adds-people-from-the-page.md), and adds to point 2 of ADR 0013.
+Status: accepted, Dec 31, 2026 (#330). Changes one rejected option of [ADR 0054](0054-an-owner-adds-people-from-the-page.md), and adds to point 2 of ADR 0013.
 
 ## Context
 

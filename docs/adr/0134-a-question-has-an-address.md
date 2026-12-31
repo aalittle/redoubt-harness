@@ -1,6 +1,6 @@
 # ADR 0134: A question has an address
 
-Status: proposed (#427). It changes how a question is asked in ADR 0055 and where the reading of [ADR 0012](0012-show-the-reading.md) and the trace stand.
+Status: accepted, Dec 31, 2026 (#427). It changes how a question is asked in ADR 0055 and where the reading of [ADR 0012](0012-show-the-reading.md) and the trace stand. [ADR 0151](0151-the-page-has-no-parts-for-one-subject.md) took out the sentence with words to change, which points 1, 3 and 5 name. [ADR 0157](0157-an-app-says-what-it-answers.md) replaces point 6.
 
 ## Context
 

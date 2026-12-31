@@ -1,6 +1,6 @@
 # ADR 0152: A question that needs judgment goes to a model, which weighs what code looked up
 
-Status: proposed (#31). Changes points 1, 2 and 6 of [ADR 0148](0148-an-agent-for-open-questions.md). Added to by [ADR 0156](0156-general-knowledge-beside-the-records.md), which also changes what point 4 says of an agent that did not finish.
+Status: accepted, Dec 31, 2026 (#31). Changes points 1, 2 and 6 of [ADR 0148](0148-an-agent-for-open-questions.md). Added to by [ADR 0156](0156-general-knowledge-beside-the-records.md), which also changes what point 4 says of an agent that did not finish.
 
 ## Context
 

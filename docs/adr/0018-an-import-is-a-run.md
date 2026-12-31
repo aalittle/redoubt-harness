@@ -1,6 +1,6 @@
 # ADR 0018: An import is a run, and a change shows the step that proposed it
 
-Status: proposed (#98)
+Status: accepted, Dec 31, 2026 (#98).
 
 ## Context
 

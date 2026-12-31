@@ -23,6 +23,7 @@ from uuid import uuid4
 
 from redoubt.messages import AssistantMessage, Message, ToolSpec
 from redoubt.providers.base import (
+    NOT_DOWNLOADED,
     ChatRequest,
     ChatResponse,
     ModelOutputError,
@@ -207,7 +208,7 @@ class MlxProvider:
         if self._backend is not None:
             return None
         if not (self._model_dir / "config.json").is_file():
-            return "it has not been downloaded"
+            return NOT_DOWNLOADED
         return self._failed
 
     def loaded(self) -> bool:

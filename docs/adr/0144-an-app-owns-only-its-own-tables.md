@@ -1,6 +1,6 @@
 # ADR 0144: An app owns its own tables and nothing else
 
-Status: proposed (#338). Replaces "a pack's grants run in the pack migration" in the technical design. Adds to [ADR 0103](0103-no-app-sql.md).
+Status: accepted, Dec 31, 2026 (#338). Replaces "a pack's grants run in the pack migration" in the technical design. Adds to [ADR 0103](0103-no-app-sql.md).
 
 ## Context
 

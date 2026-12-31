@@ -833,7 +833,7 @@ Memory types are declared by each pack. For example:
 
 ## 9. Trace schema
 
-ADR 0010 (proposed) changes this schema so it maps onto OpenTelemetry spans. This section describes the current schema and is updated when that change is implemented.
+ADR 0010 is proposed and not built. It would change this schema so that it maps onto OpenTelemetry spans. This section describes the current schema and is updated when that change is implemented.
 
 One JSONL file per run: `~/.redoubt/traces/YYYY-MM-DD/<run_id>.jsonl` (`REDOUBT_TRACE_DIR` overrides it). Outside the repo on purpose: a trace of a real question holds real data. One event per line. Written with a flush after every event, so a crash still leaves a useful trace. The CLI inspector and the React inspector both read this format and nothing else.
 
@@ -846,7 +846,7 @@ Common fields on every event:
 | type | Type-specific fields |
 |---|---|
 | `run_start` | `session_id`, `membership_id`, `role`, `surface`, `agent`, `pack`, `user_input`, `harness_version`, `eval_mode`, `kind` (question/job/screen), `corrects` (the run this one corrects, or null) |
-| `route` | `route` (rules/classifier/local/api), `provider`, `reason` |
+| `route` | `route` (rules/classifier/local/api), `provider`, `reason`. The steps page shows the reason when code answered, so it is written for a person. The two `degraded:local_...` codes get their words in `web/src/route.ts` |
 | `model_call` | `step`, `provider`, `tokens_in`, `tokens_out`, `latency_ms`, `temperature`, `seed`, `tool_plan`, `raw_output` (local only, truncated) |
 | `capability_check` | `tool`, `effect`, `jti`, `allowed`, `reason` |
 | `capability_token` | `action` (issued/withheld/renewed/revoked), `tool`, `effect`, `jti` (null when withheld). Never the token itself. |

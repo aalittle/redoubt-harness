@@ -1,6 +1,6 @@
 # ADR 0146: One command adds an app, and one removes it
 
-Status: proposed (#340). Adds to [ADR 0007](0007-packs-found-through-entry-points.md), [ADR 0144](0144-an-app-owns-only-its-own-tables.md) and [ADR 0145](0145-the-harness-and-each-app-are-packages.md).
+Status: accepted, Dec 31, 2026 (#340). Adds to [ADR 0007](0007-packs-found-through-entry-points.md), [ADR 0144](0144-an-app-owns-only-its-own-tables.md) and [ADR 0145](0145-the-harness-and-each-app-are-packages.md).
 
 ## Context
 

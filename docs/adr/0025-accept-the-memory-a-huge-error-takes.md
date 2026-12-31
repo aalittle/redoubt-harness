@@ -1,6 +1,6 @@
 # ADR 0025: Accept the memory a huge database error can take
 
-Status: proposed, Dec 22, 2026. Owner to confirm.
+Status: accepted, Dec 31, 2026.
 
 ## Context
 

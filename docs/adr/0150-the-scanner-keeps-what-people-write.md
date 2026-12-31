@@ -1,6 +1,6 @@
 # ADR 0150: The scanner keeps what people write to each other
 
-Status: proposed (#26). Changes what [section 7 of the design](../technical-design.md#7-injection-defense) says about the scanner.
+Status: accepted, Dec 31, 2026 (#26). Changes what [section 7 of the design](../technical-design.md#7-injection-defense) says about the scanner.
 
 ## Context
 

@@ -1,6 +1,6 @@
 # ADR 0115: To do holds everything that waits for a person, and Overview holds none of it
 
-Status: proposed (#407). It changes where these records put things: ADR 0047 and [ADR 0057](0057-one-signature.md) (the signature was on Overview, and held confirmed guesses too), ADR 0058 (so was the way to take one back), and ADR 0090 (so was the list of what to do).
+Status: accepted, Dec 31, 2026 (#407). It changes where these records put things: ADR 0047 and [ADR 0057](0057-one-signature.md) (the signature was on Overview, and held confirmed guesses too), ADR 0058 (so was the way to take one back), and ADR 0090 (so was the list of what to do).
 
 ## Context
 

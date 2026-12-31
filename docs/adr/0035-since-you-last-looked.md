@@ -1,6 +1,6 @@
 # ADR 0035: Home says what changed since each member last looked
 
-Status: proposed
+Status: accepted, Dec 31, 2026.
 
 ## Context
 

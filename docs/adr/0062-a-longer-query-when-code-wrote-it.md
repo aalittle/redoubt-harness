@@ -1,6 +1,6 @@
 # ADR 0062: A query that code wrote may be longer
 
-Status: proposed (#215)
+Status: accepted, Dec 31, 2026 (#215).
 
 ## Context
 

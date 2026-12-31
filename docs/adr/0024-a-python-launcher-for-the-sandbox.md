@@ -1,6 +1,6 @@
 # ADR 0024: The sandbox's launcher is Python for now
 
-Status: proposed, Dec 22, 2026. Owner to confirm: it differs from the decision in prd-questions 7.
+Status: accepted, Dec 31, 2026. It differs from the first plan, a launcher in Go, which was never built.
 
 ## Context
 

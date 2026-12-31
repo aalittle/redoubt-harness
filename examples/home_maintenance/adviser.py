@@ -27,6 +27,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from home_maintenance.agent import (
+    NOT_ASKED,
     PACK,
     SHARED,
     noted,
@@ -621,13 +622,13 @@ def by_rule(
     root: Path,
     *,
     instead_of: Advice | None = None,
+    why: str = NOT_ASKED,
     eval_mode: bool = False,
 ) -> Advice:
     """The answer with no model. If no rule fits, `study.listed` has what there is to weigh, and
-    nothing is chosen. Either way it is in the trace."""
+    nothing is chosen. Either way it is in the trace, with `why` no model answers."""
     items = study.items()
     asked = cost_asked(question, items, study.house.today)
-    why = "no model was asked"
     if instead_of is not None:
         why = f"the agent did not finish: {instead_of.unfinished} (its run is {instead_of.run_id})"
     with traced_rules(question, AGENT, caller, root, why, eval_mode) as run:

@@ -1,6 +1,6 @@
 # ADR 0015: The web server has one guard, and packs offer screens as data
 
-Status: proposed (#80)
+Status: accepted, Dec 31, 2026 (#80).
 
 ## Context
 
