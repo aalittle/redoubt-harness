@@ -77,13 +77,16 @@ def reader(
     return made
 
 
+LIMIT = "When is it due?"  # the guide asks this to see it refused, which ends with 2
+
+
 def follow(reader: Reader, step: list[Write | Run]) -> list[str]:
     said: list[str] = []
     for one in step:
         if isinstance(one, Write):
             write(reader.folder, one)
         elif one.args != ["web"]:  # each test of a page opens it itself
-            said.append(reader.run(*one.args))
+            said.append(reader.run(*one.args, code=2 if one.args[-1] == LIMIT else 0))
             assert one.says in said[-1]
     return said
 
@@ -114,7 +117,9 @@ def test_every_step_of_the_guide_works(reader: Reader) -> None:
     assert view["headline"] == "1 thing lent"
     assert view["blocks"][0]["rows"][0]["label"] == "the ladder: Ben"
 
-    (answer,) = follow(reader, question)
+    kept, answer, refused = follow(reader, question)
+    assert kept == "loans: each question goes where its purpose says\n"
+    assert "What is lent?" in refused  # what to ask instead
     assert "the ladder" in answer
     unknown = reader.run("ask", "What is lent?")
     assert "the ladder" in unknown and "WHERE" not in unknown
@@ -126,10 +131,23 @@ def test_every_step_of_the_guide_works(reader: Reader) -> None:
     assert "the drill" not in reader.run("ask", "What is lent?")  # nobody approved it
 
 
+def test_a_purpose_that_is_not_kept_is_named(reader: Reader) -> None:
+    for step in steps()[:4]:
+        follow(reader, [one for one in step if isinstance(one, Write) or one.args[0] == "db"])
+    said = reader.run("purpose", code=1)  # nothing is lent yet
+    assert said == "loans: LookUp: an example has a name that is not in the records\n"
+    asking = reader.folder / "asking.py"
+    asking.write_text(asking.read_text().replace('"what is lent"', '"what did I lend"'))
+    said = reader.run("purpose", code=1)
+    assert "'What is lent?' goes to nobody, not rules" in said
+    assert "Limit: nobody answers 'What is lent?'" in said
+
+
 def test_the_guides_reader_cannot_be_talked_into_another_query(reader: Reader) -> None:
     """The guide is copied, so what it teaches about SQL has to be right."""
+    asks = ("ask", "purpose")  # what is saved below is not there yet
     for step in steps()[:4]:
-        follow(reader, [one for one in step if isinstance(one, Write) or one.args[0] != "ask"])
+        follow(reader, [one for one in step if isinstance(one, Write) or one.args[0] not in asks])
     name = "o'x'or'1'='1"
     browser = reader.page()
     for thing, person in (("the saw", name), ("the ladder", "Ben")):
@@ -167,4 +185,4 @@ def test_a_command_with_no_test_is_an_error() -> None:
 
 def test_the_guide_says_all_that_is_not_run() -> None:
     commands = [" ".join(one.args) for step in steps() for one in step if isinstance(one, Run)]
-    assert commands.count("web") == 2 and len(commands) == 7
+    assert commands.count("web") == 2 and len(commands) == 9

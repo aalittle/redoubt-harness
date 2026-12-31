@@ -285,7 +285,51 @@ You can also decide in the terminal. This lists what waits, and `approve` with a
 uv run python scripts/sample_app.py --app ../loans proposals
 ```
 
-## Step 4: a question
+## Step 4: what it answers
+
+Before you write an agent, write down the questions that people will ask, and sort them. It tells you what to build, and whether you need a model at all.
+
+| The question | Its kind | What answers it |
+|---|---|---|
+| "What does Ben have?" The records have the answer | `LookUp` | Code. No model |
+| "Who should I ask first?" The facts are there, and have to be weighed | `Judge` | A model, with facts that code looked up |
+| "How do I ask for something back?" It is not about the records | `Advise` | A model, from what it knows in general. The page labels it so |
+| "Note that Ana has the drill" It changes something | `Act` | A proposal, which a person approves |
+| "When will I get it back?" The app can't know | `Limit` | Nobody. The app says why, and offers a question that it can answer |
+
+If they are all lookups, stop there: the app needs no model. This one starts with lookups and one limit.
+
+`loans/purpose.py` tells the harness. The page shows the examples under **Ask**, "What can you do?" is answered from it, and a limit is refused with its reason:
+
+```python
+from collections.abc import Mapping
+
+from loans.reading import run
+from redoubt.app import Limit, LookUp, Purpose
+
+
+def names() -> Mapping[str, str]:
+    """Somebody in the records, for the example."""
+    table = run("SELECT min(person) FROM ask.loans").table
+    return {"person": (table.rows[0][0] if table else None) or ""}
+
+
+PURPOSE = Purpose(
+    description="Keeps track of what you lent, and to whom.",
+    answers=[LookUp(by="loan_reader", examples=["What is lent?", "What does {person} have?"])],
+    limits=[
+        Limit(
+            question="When will I get it back?",
+            why="The list has the day that something was lent, and no day that it is due.",
+            instead="What is lent?",
+            also=["When is it due?"],
+        )
+    ],
+    names=names,
+)
+```
+
+A purpose gives nobody any access. It says what the app does, and the next part does it.
 
 A reader turns a question into a query. It is plain code, and no model is needed. The harness shows how the question was read, and a person can correct it.
 
@@ -352,21 +396,35 @@ ANSWERS = AgentSpec(
 )
 ```
 
-An agent has instructions, tools, and a reader if it answers questions. In `loans/pack.py`, add this import and replace `build`:
+An agent has instructions, tools, and a reader if it answers questions. In `loans/pack.py`, add these imports and replace `build`:
 
 ```python
 from loans.asking import ANSWERS
+from loans.purpose import PURPOSE
 
 
 def build() -> PackSpec:
     return PackSpec(
         name="loans",
         read_schema="ask",
+        purpose=PURPOSE,
         proposal_kinds=[LEND],
         agents=[ANSWERS],
         surface=PackSurface(screens=[LoansScreen()], forms=[LendForm()]),
     )
 ```
+
+Now see whether the app does what it says. This tries each example and each better question, and no model runs. It needs a loan in the records, so approve one first:
+
+```bash
+uv run python scripts/sample_app.py --app ../loans purpose
+```
+
+```text
+loans: each question goes where its purpose says
+```
+
+Run it again after each change to the reader. If an example stops working, it names it. It can't say whether an answer is right.
 
 Ask:
 
@@ -381,6 +439,16 @@ SELECT thing, person, lent_on FROM ask.loans WHERE person = 'Ben' ORDER BY lent_
 ```
 
 It ends with the id of its trace. `trace` and that id show every step.
+
+And ask what it can't know:
+
+```bash
+uv run python scripts/sample_app.py --app ../loans ask "When is it due?"
+```
+
+```text
+The list has the day that something was lent, and no day that it is due.
+```
 
 ## Step 5: an agent that uses a tool
 
@@ -428,6 +496,7 @@ def build() -> PackSpec:
     return PackSpec(
         name="loans",
         read_schema="ask",
+        purpose=PURPOSE,
         tools=[LEND_TOOL],
         proposal_kinds=[LEND],
         agents=[ANSWERS, LENDER],
@@ -459,5 +528,6 @@ Build one file with `uv build --wheel ../loans`, and give them that. It is in `l
 
 - [Redoubt Home, the sample app,](../examples/home_maintenance/README.md) has an agent that chooses between several checks, a fixed order for when there is no model, and a score.
 - [The interface](../src/redoubt/app/__init__.py) is everything an app may import, with [the blocks a page can have](../src/redoubt/app/screens.py) and [what a score needs](../src/redoubt/app/evals.py). Any other module can change without notice.
+- When some questions need weighing or advice, add `Judge` and `Advise` to the purpose. [The sample app's](../examples/home_maintenance/purpose.py) has all four kinds.
 - Say what your app got wrong. A score with the misses in it is worth more than a demo: see [what Redoubt measured](evals.md).
 - To take the app away: delete its folder, `~/.redoubt/app_loans/` and the database `redoubt_app_loans`.

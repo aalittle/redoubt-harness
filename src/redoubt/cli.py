@@ -18,6 +18,7 @@ from redoubt.apps import AppError, entry_points, load_part
 from redoubt.ask import (
     Caller,
     ask_purpose,
+    build_packs,
     choose_agent,
     identify,
     one_line,
@@ -43,11 +44,13 @@ from redoubt.injection import strip_controls
 from redoubt.members import MemberError, find_member
 from redoubt.memory_command import add_memory_commands
 from redoubt.model_command import add_model_commands
+from redoubt.purpose import unkept
 from redoubt.reading import Reader
 from redoubt.retention import configure as configure_traces
 from redoubt.review import add_member_option, add_review_commands
 from redoubt.sessions import Connection, SessionError, end_sessions
 from redoubt.signing import load_or_create_key
+from redoubt.tools import ToolError
 from redoubt.trace import Notice, TraceError, TraceWriter, trace_path
 
 
@@ -102,6 +105,9 @@ def build_parser(apps: bool = True) -> Commands:
         " made-up data, and only after `redoubt cloud on`",
     )
     add_member_option(ask)
+    commands.add_parser(
+        "purpose", help="try each question that the app says it answers, with no model"
+    ).set_defaults(handler=run_purpose_command)
     session = commands.add_parser("session", help="end your session")
     session_commands = session.add_subparsers(dest="session_command", required=True)
     end = session_commands.add_parser(
@@ -207,6 +213,20 @@ def run_ask_command(
     except (MemberError, RegistryError, SessionError, SettingsError, psycopg.Error) as error:
         print(f"error: {one_line(str(error))}", file=sys.stderr)
         return 1
+
+
+def run_purpose_command(_: argparse.Namespace) -> int:
+    """For whoever builds an app: does each example go where the app says?"""
+    try:
+        built = build_packs(discover_packs())[1]
+        wrong = {pack.name: unkept(pack) for pack in built}
+    except (RegistryError, SettingsError, ToolError, psycopg.Error) as error:
+        print(f"error: {one_line(str(error))}", file=sys.stderr)
+        return 1
+    for name, faults in wrong.items():
+        said = "each question goes where its purpose says"
+        print("\n".join(one_line(f"{name}: {one}") for one in faults or [said]))
+    return 1 if any(wrong.values()) else 0
 
 
 def _ask(

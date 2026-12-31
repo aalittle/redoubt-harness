@@ -91,9 +91,8 @@ def trace_dir() -> Path:
     return DEFAULT_TRACE_DIR
 
 
-def choose_agent(packs: Sequence[PackDb], agent_name: str | None) -> tuple[AgentSpec, PackSpec]:
-    """Build every pack that has tools, and pick the agent: the named one, or the first pack's
-    first agent. Raises RegistryError for an unknown name or when no pack has an agent."""
+def build_packs(packs: Sequence[PackDb]) -> tuple[Registry, list[PackSpec]]:
+    """Every pack that has tools, checked by the registry."""
     registry = Registry()
     built: list[PackSpec] = []
     for pack in packs:
@@ -101,6 +100,13 @@ def choose_agent(packs: Sequence[PackDb], agent_name: str | None) -> tuple[Agent
             spec = pack.build()
             registry.add_pack(spec)
             built.append(spec)
+    return registry, built
+
+
+def choose_agent(packs: Sequence[PackDb], agent_name: str | None) -> tuple[AgentSpec, PackSpec]:
+    """Build every pack that has tools, and pick the agent: the named one, or the first pack's
+    first agent. Raises RegistryError for an unknown name or when no pack has an agent."""
+    registry, built = build_packs(packs)
     if agent_name is not None:
         agent = registry.agent(agent_name)
         return agent, registry.pack(agent.pack)
