@@ -101,7 +101,7 @@ def profile(python: Path, home: Path, snapshot: Path) -> str:
 ; hold passwords. The rest give the Mac's serial number, memory shared with programs outside, the
 ; list of mounted disks, the path of a file from its number, the login's audit record, and the
 ; Mac's network rules.
-(deny process-info*)
+(allow file-read* (subpath "/private"))
 (deny iokit-get-properties)
 (deny syscall-unix (syscall-number
   SYS_shmget SYS_semget SYS_msgget
