@@ -24,6 +24,6 @@ One person maintains this project. There is no bounty and no promised time to an
 - An app's Python has all the rights of Redoubt. Install only an app whose author you trust.
 - The profile switcher says who you are. It is not a login: whoever can use your account on the computer can choose any member.
 - Backups are files that are not encrypted, and Redoubt never deletes them. Members' notes are not in them.
-- No outside firm has reviewed the security.
+- No outside firm has reviewed the security. Scanning tools have been run: [what they found](docs/security-scan.md).
 
 The design, with its trust boundaries, is in [the architecture](docs/architecture.md#processes-and-trust-boundaries).
