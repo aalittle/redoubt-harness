@@ -1,6 +1,6 @@
 # ADR 0110: A screen says which place it belongs in
 
-Status: proposed (#402). It changes one point of [ADR 0065](0065-one-bar-on-every-view.md): that a pack's screens stand in the bar in the order they come.
+Status: accepted, Dec 31, 2026 (#402). It changes one point of [ADR 0065](0065-one-bar-on-every-view.md): that a pack's screens stand in the bar in the order they come.
 
 ## Context
 

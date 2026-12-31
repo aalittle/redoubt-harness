@@ -18,7 +18,7 @@ To build something, start with [Build an app](build-an-app.md). To understand th
 
 ## Architecture decision records
 
-One file for each decision, in [`adr/`](adr/). The file's name says what was decided, and the line under its title says whether it still holds.
+One file for each decision, in [`adr/`](adr/). The file's name says what was decided, and the line under its title says whether it still holds: `accepted`, `replaced by` another record, or `proposed`, which means that nothing is built for it. Merging a pull request accepts the record in it, so a new record says `accepted`.
 
 The harness was built together with an app for household finance, which is not in this repository. So some records take their examples from purchases and categories. The numbers have gaps, because the records about that app are not here. A number such as #40 is an issue from that time.
 

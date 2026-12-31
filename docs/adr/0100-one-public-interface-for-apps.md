@@ -1,6 +1,6 @@
 # ADR 0100: One public interface for apps
 
-Status: proposed (#332). Adds to [ADR 0005](0005-agents-over-domain-packs.md) and [ADR 0007](0007-packs-found-through-entry-points.md).
+Status: accepted, Dec 31, 2026 (#332). Adds to [ADR 0005](0005-agents-over-domain-packs.md) and [ADR 0007](0007-packs-found-through-entry-points.md).
 
 ## Context
 

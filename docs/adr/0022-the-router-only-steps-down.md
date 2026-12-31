@@ -1,6 +1,6 @@
 # ADR 0022: The router is asked before every call, and only steps down
 
-Status: proposed
+Status: accepted, Dec 31, 2026.
 
 ## Context
 

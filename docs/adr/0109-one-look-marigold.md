@@ -1,6 +1,6 @@
 # ADR 0109: One look for every page, and what each color is for
 
-Status: proposed (#397). It takes the place of the look that came with [ADR 0048](0048-a-page-of-sentences.md), where Overview is a letter and the other pages are forms.
+Status: accepted, Dec 31, 2026 (#397). It takes the place of the look that came with [ADR 0048](0048-a-page-of-sentences.md), where Overview is a letter and the other pages are forms.
 
 ## Context
 

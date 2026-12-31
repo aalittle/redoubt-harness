@@ -1,6 +1,6 @@
 # ADR 0057: The signature is a list of changes that says how each one got in
 
-Status: proposed (#199) ADR 0114 changes how To do does it. [ADR 0115](0115-to-do-holds-the-rest.md) moves the signature there, for what matches an earlier choice.
+Status: accepted, Dec 31, 2026 (#199). ADR 0114 changes how To do does it. [ADR 0115](0115-to-do-holds-the-rest.md) moves the signature there, for what matches an earlier choice. The two kinds of change that it names are the finance app's.
 
 Implements ADR 0047. Replaces the save button on each store from ADR 0056.
 

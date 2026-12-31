@@ -1,6 +1,6 @@
 # ADR 0096: Tests copy one database, and the same code is checked once
 
-Status: proposed (#344)
+Status: accepted, Dec 31, 2026 (#344).
 
 ## Context
 

@@ -1,6 +1,6 @@
 # ADR 0089: The page offers the agent beside the figure, and labels what it chose
 
-Status: proposed (#304). Builds on ADR 0085 and [ADR 0071](0071-show-the-model-loading-and-working.md). ADR 0117: Overview offers only the last full month.
+Status: accepted, Dec 31, 2026 (#304). Builds on ADR 0085 and [ADR 0071](0071-show-the-model-loading-and-working.md). ADR 0117: Overview offers only the last full month. The labels in point 2 now read "Chosen by the model" and "Added up by code".
 
 ## Context
 

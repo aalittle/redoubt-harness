@@ -1,6 +1,6 @@
 # ADR 0041: Another local model can be measured through a server on this computer
 
-Status: proposed. "Only for measuring" is replaced by [ADR 0108](0108-any-local-model-can-answer.md): such a model can now answer everywhere.
+Status: accepted, Dec 31, 2026. "Only for measuring" is replaced by [ADR 0108](0108-any-local-model-can-answer.md): such a model can now answer everywhere. `redoubt categorize --compare` was a command of the finance app, which is not here.
 
 ## Context
 

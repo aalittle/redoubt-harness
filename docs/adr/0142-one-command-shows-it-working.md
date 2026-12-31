@@ -1,6 +1,6 @@
 # ADR 0142: One command shows it working, and a test follows the guide
 
-Status: proposed (#337). Adds to [ADR 0140](0140-a-sample-app-of-its-own.md).
+Status: accepted, Dec 31, 2026 (#337). Adds to [ADR 0140](0140-a-sample-app-of-its-own.md).
 
 ## Context
 

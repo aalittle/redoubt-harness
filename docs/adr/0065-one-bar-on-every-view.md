@@ -1,6 +1,6 @@
 # ADR 0065: One bar on every view
 
-Status: proposed (#237). Most of it is replaced by [ADR 0111](0111-five-places.md)
+Status: replaced by [ADR 0111](0111-five-places.md) (#237), except that the ways are links, that old addresses still work, and that the letter and an answer stay when another view is open.
 
 Replaces two points of ADR 0059: that the menu is gone, and that everything else is enclosed under the letter. The rest of it stands.
 

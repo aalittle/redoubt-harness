@@ -1,6 +1,6 @@
 # ADR 0135: Settings change a thing where it stands
 
-Status: proposed (#428). It changes ADR 0068, and ADR 0075 for joining one category with another.
+Status: accepted, Dec 31, 2026 (#428). It changes ADR 0068, and ADR 0075 for joining one category with another. The parts about accounts and categories are the finance app's. What holds here is the page for rules and notes, and saving on the press.
 
 ## Context
 

@@ -1,6 +1,6 @@
 # ADR 0147: An app has a name, and picks a theme that the page has
 
-Status: proposed (#499). Adds to [ADR 0028](0028-packs-describe-screens.md) and [ADR 0109](0109-one-look-marigold.md).
+Status: accepted, Dec 31, 2026 (#499). Adds to [ADR 0028](0028-packs-describe-screens.md) and [ADR 0109](0109-one-look-marigold.md).
 
 ## Context
 

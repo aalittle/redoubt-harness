@@ -1,6 +1,6 @@
 # ADR 0130: What was typed stays when someone else saves first
 
-Status: proposed (#423). It replaces the last consequence of [ADR 0107](0107-typed-work-outlives-a-look-elsewhere.md), and adds to ADR 0081 and ADR 0106.
+Status: replaced by [ADR 0151](0151-the-page-has-no-parts-for-one-subject.md) (#423): the plan it was for is no longer part of the page. It replaced the last consequence of [ADR 0107](0107-typed-work-outlives-a-look-elsewhere.md), and added to ADR 0081 and ADR 0106.
 
 ## Context
 

@@ -1,6 +1,6 @@
 # ADR 0113: A press that has an Undo saves at once
 
-Status: proposed (#405). It changes ADR 0059, where every button on a row or a sentence only asked, and one line of ADR 0033 and ADR 0034.
+Status: accepted, Dec 31, 2026 (#405). It changes ADR 0059, where every button on a row or a sentence only asked, and one line of ADR 0033 and ADR 0034.
 
 ## Context
 

@@ -1,6 +1,6 @@
 # ADR 0136: An owner changes what a person may do
 
-Status: proposed (#429). It adds to [ADR 0004](0004-household-auth-stand-in.md) and [ADR 0054](0054-an-owner-adds-people-from-the-page.md).
+Status: accepted, Dec 31, 2026 (#429). It adds to [ADR 0004](0004-household-auth-stand-in.md) and [ADR 0054](0054-an-owner-adds-people-from-the-page.md).
 
 ## Context
 

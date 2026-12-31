@@ -831,7 +831,7 @@ Memory types are declared by each pack. For example:
 
 ## 9. Trace schema
 
-ADR 0010 (proposed) changes this schema so it maps onto OpenTelemetry spans. This section describes the current schema and is updated when that change is implemented.
+ADR 0010 is proposed and not built. It would change this schema so that it maps onto OpenTelemetry spans. This section describes the current schema and is updated when that change is implemented.
 
 One JSONL file per run: `~/.redoubt/traces/YYYY-MM-DD/<run_id>.jsonl` (`REDOUBT_TRACE_DIR` overrides it). Outside the repo on purpose: a trace of a real question holds real data. One event per line. Written with a flush after every event, so a crash still leaves a useful trace. The CLI inspector and the React inspector both read this format and nothing else.
 
