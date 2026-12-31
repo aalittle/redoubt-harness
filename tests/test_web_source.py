@@ -82,7 +82,9 @@ def test_every_link_goes_to_our_own_docs_or_stays_on_the_page() -> None:
     # Those, their tabs and the way back are in this page: what `address` returns starts with "#/",
     # whatever the name is.
     here = ["{back.to}>Back", "{to(one)}", "{to(run)}", "{to(views[0]"]
-    assert sorted(links) == ['"#main"', "{REPO", *here]
+    # And one to each app here, by the name that the server gave it, under /apps/.
+    app = "{`/apps/${name}/`}"
+    assert sorted(links) == ['"#main"', "{REPO", app, *here]
     page = (WEB / "src" / "app" / "page.tsx").read_text()
     assert (
         "const way = ({ name, parts }: View) => address({" in page and page.count("to={way}") == 2
@@ -319,6 +321,71 @@ def test_the_page_of_an_app_asks_about_that_app() -> None:
         "/api/runs",
         "/api/runs",
     ]
+
+
+LEAVING = """
+const sent = [];
+let answers = [];
+globalThis.location = { pathname: "/apps/garden/" };
+globalThis.fetch = (path) => {
+  sent.push(path);
+  return new Promise((done) => answers.push(() => done({ ok: true, json: async () => ({}) })));
+};
+const { enter, get, post, quiet } = await import("./web/src/api.ts");
+const pause = () => new Promise((done) => setTimeout(done, 30));
+let left = false;
+void post("/api/forms/water").then(() => post("/api/proposals/1/approve"));
+const gone = quiet().then(() => (left = true));
+const seen = [];
+for (let i = 0; i < 2; i++) {
+  await pause();
+  seen.push(left); // something is still on its way
+  answers.shift()();
+}
+await gone;
+let heard = false;
+void get("/api/late").then(() => get("/api/later")).finally(() => (heard = true));
+enter("/apps/house/");
+answers.shift()();
+await pause();
+void get("/api/screens");
+await pause();
+console.log(JSON.stringify({ sent, seen, heard }));
+process.exit(0);
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_what_an_app_still_saves_goes_to_that_app_and_nothing_of_it_to_the_next() -> None:
+    command = ["node", "--experimental-strip-types", "--no-warnings", "--input-type=module"]
+    ran = subprocess.run(
+        [*command, "-e", LEAVING], cwd=ROOT, capture_output=True, text=True, timeout=60
+    )
+    assert ran.returncode == 0, ran.stderr
+    assert json.loads(ran.stdout) == {
+        "sent": [
+            "/api/apps/garden/forms/water",
+            "/api/apps/garden/proposals/1/approve",
+            "/api/apps/garden/late",
+            "/api/apps/house/screens",
+        ],
+        "seen": [False, False],
+        "heard": False,
+    }
+
+
+def test_the_bar_with_the_apps_is_links_and_only_where_there_are_several() -> None:
+    bar = (WEB / "src" / "Apps.tsx").read_text()
+    page = (WEB / "src" / "app" / "page.tsx").read_text()
+    assert "if (apps.length < 2) return null;" in bar
+    assert "href={`/apps/${name}/`}" in bar and "event.metaKey || event.ctrlKey" in bar
+    # The last app's page is gone before the page is the next one's.
+    assert bar.index("void quiet().then") < bar.index("enter(next ?") < bar.index("setApp(next);")
+    assert "{app !== null && <InApp key={app}" in page
+    assert "text={draft.of === member.id ? draft.text : " in page  # and nobody else's
+    adding = (WEB / "src" / "adding.ts").read_text()
+    reads = adding.index("data: await read(file)")
+    assert reads < adding.index("if (gone.current) return;") < adding.index('("/api/import", body')
 
 
 TIME_LEFT = """

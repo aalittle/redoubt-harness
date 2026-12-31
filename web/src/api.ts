@@ -462,18 +462,56 @@ export function setToken(value: string) {
 }
 
 /** The page at /apps/NAME/ asks about that app. The one at / asks about the first. */
+export const appOf = (page: string) => /^\/apps\/([a-z0-9_]+)\/?$/.exec(page)?.[1] ?? null;
 export function addressOf(path: string, page: string) {
-  const app = /^\/apps\/([a-z0-9_]+)\/?$/.exec(page)?.[1];
+  const app = appOf(page);
   return app ? path.replace(/^\/api\//, `/api/apps/${app}/`) : path;
 }
 
+let page = globalThis.location?.pathname ?? "/"; // not read later: Back changes the address before the page follows
+let visit = 0;
+
+/** The page is another app's from here on. What the last one asked for still arrives, and nobody
+ * hears of it: whatever waited for a reply would go on in the wrong app. */
+export function enter(address: string) {
+  if (addressOf("/api/", address) === addressOf("/api/", page)) return;
+  page = address;
+  visit++;
+}
+
+const LONGEST = 2000; // milliseconds. A file can take minutes, and nothing is asked after it
+let open = 0; // requests that somebody waits for, without those that only look again
+/** Done when nothing is on its way. One change can be two requests, and one can wait for another. */
+export async function quiet() {
+  const end = Date.now() + LONGEST;
+  do await new Promise((resolve) => setTimeout(resolve, 10));
+  while (open > 0 && Date.now() < end);
+}
+
 async function send<T>(path: string, options: RequestInit, saves = false): Promise<T> {
+  const mine = visit;
+  const late = () => mine !== visit;
+  const counts = options.signal ? 0 : 1;
+  open += counts;
+  try {
+    const reply = await asked<T>(path, options, saves, late);
+    return late() ? never<T>() : reply;
+  } catch (error) {
+    if (late()) return never<T>();
+    throw error;
+  } finally {
+    open -= counts;
+  }
+}
+const never = <T>() => new Promise<T>(() => undefined);
+
+async function asked<T>(path: string, options: RequestInit, saves: boolean, late: () => boolean): Promise<T> {
   let reply: Response;
   try {
-    reply = await fetch(addressOf(path, globalThis.location?.pathname ?? "/"), options);
+    reply = await fetch(addressOf(path, page), options);
   } catch (error) {
     // One that we gave up on ourselves says nothing about the server.
-    if (options.signal?.aborted) throw error;
+    if (options.signal?.aborted || late()) throw error;
     // It may have arrived, and only the reply been lost.
     found(next(trouble, saves ? "unsure" : "stopped"));
     throw new Failed("The server did not answer. Is `redoubt web` still running?", 0, saves, saves ? "unsure" : "stopped");
@@ -483,6 +521,7 @@ async function send<T>(path: string, options: RequestInit, saves = false): Promi
     if (options.signal?.aborted) throw error;
     return { error: "The server failed. See its terminal." };
   });
+  if (late()) return body as T; // which `send` keeps from everybody
   if (reply.ok) {
     read = new Date();
     found(next(trouble, null));
