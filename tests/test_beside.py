@@ -49,6 +49,15 @@ def test_an_answer_is_said_to_be_the_models_and_is_heard() -> None:
     assert '<p role="status" className="heard">\n        {told}' in CHAT
 
 
+def test_another_app_is_looked_in_only_when_it_is_ticked() -> None:
+    assert "useState<string[] | null>(null); // the other apps" in CHAT
+    # Without a choice, those that this conversation looked in. Never one that isn't here any more.
+    assert "ticked ? ticked.includes(name) : looked.has(called)" in CHAT
+    assert "others: also }" in CHAT and "<legend>Also look in</legend>" in CHAT
+    assert CHAT.count("setTicked(null);") == 1  # another conversation starts without the choice
+    assert "Looked up{step.app && ` in ${step.app}`}" in CHAT
+
+
 def test_an_example_leaves_what_was_typed() -> None:
     assert 'setText((now) => (now === typed ? "" : now));' in CHAT and 'setText("")' not in CHAT
 

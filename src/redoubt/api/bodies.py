@@ -57,6 +57,7 @@ class AboutBody(Body):
 class ChatBody(Body):
     text: Text = Field(min_length=1, max_length=LONGEST, pattern=r"\S")
     about: AboutBody | None = None
+    others: list[Text] = Field(default=[], max_length=20)  # the apps that it may look in besides
     chat: UUID | None = None  # the one that the page shows. Another tab can have opened another
 
 

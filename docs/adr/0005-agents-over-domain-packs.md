@@ -1,6 +1,6 @@
 # ADR 0005: Agents are declared specs on top of domain packs
 
-Status: accepted, Nov 1, 2026
+Status: accepted, Nov 1, 2026. One exception since: a person can let the chat look in other apps too ([ADR 0167](0167-a-query-tool-for-each-app.md)).
 
 ## Context
 

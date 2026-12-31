@@ -3,7 +3,7 @@ import { get, getQuietly, post, type Asked, type Outcome, type Proposal } from "
 import { lands } from "./handback";
 import { Earlier } from "./Earlier";
 import { Failure, Loading, Message } from "./messages";
-import { Button } from "./parts";
+import { Button, Tick } from "./parts";
 import { ModelProgress } from "./Progress";
 import { asText, plural, useAction } from "./shared";
 import type { Subject } from "./subject";
@@ -20,6 +20,7 @@ type Step = {
   table: { columns: string[]; rows: unknown[][] } | null;
   truncated: boolean;
   error: string;
+  app: string; // what the other app is called, if it looked there
 };
 type Turn = {
   asked: string;
@@ -42,6 +43,7 @@ type Shown = {
   busy: boolean;
   no_model: string | null;
   examples: string[];
+  others: { name: string; called: string }[]; // the other apps that it can look in
   tables: string[];
   skills: { name: string; about: string }[];
 };
@@ -89,6 +91,7 @@ export function Chat({
   const [shown, setShown] = useState<Shown | null>(null);
   const [stopping, setStopping] = useState(false);
   const [listing, setListing] = useState(false); // the earlier chats stand here instead
+  const [ticked, setTicked] = useState<string[] | null>(null); // the other apps, once one was ticked or not
   const [told, setTold] = useState(""); // for a screen reader
   const { busy, note, act, clear } = useAction();
   const field = useRef<HTMLTextAreaElement>(null);
@@ -103,6 +106,10 @@ export function Chat({
   const turns = shown?.turns ?? [];
   const last = turns.at(-1);
   const working = last?.working ?? false;
+  const others = shown?.others ?? [];
+  // Nobody has chosen yet: those that this chat has looked in, so that it goes on as it was.
+  const looked = new Set(turns.flatMap(({ steps }) => steps.map(({ app }) => app)));
+  const also = others.filter(({ name, called }) => (ticked ? ticked.includes(name) : looked.has(called))).map(({ name }) => name);
   const waits = last?.change; // its button is the main one then, and not Send
   useEffect(() => {
     const gone = new AbortController();
@@ -160,7 +167,7 @@ export function Chat({
     act(async () => {
       atEnd.current = true;
       try {
-        await post(PATH, { text: typed, chat: shown?.id ?? null, about: on && { screen: on.screen, pick: on.pick, row: on.row } }, false);
+        await post(PATH, { text: typed, chat: shown?.id ?? null, about: on && { screen: on.screen, pick: on.pick, row: on.row }, others: also }, false);
       } catch (error) {
         await load().catch(() => undefined); // another tab can have opened another chat
         throw error;
@@ -176,6 +183,7 @@ export function Chat({
     act(async () => {
       await post(`${PATH}/${what}`, body, false);
       asked.current = null;
+      setTicked(null);
       atEnd.current = true;
       await load();
       setListing(false);
@@ -397,6 +405,19 @@ export function Chat({
             <Button className={over && !waits ? "main" : undefined} busy={busy} off={working || text.trim() === "" ? "" : false}>
               Send
             </Button>
+            {others.length > 0 && (
+              <fieldset className="talk-also">
+                <legend>Also look in</legend>
+                {others.map(({ name, called }) => (
+                  <Tick
+                    key={name}
+                    label={called}
+                    on={also.includes(name)}
+                    onTick={(on) => setTicked(on ? [...also, name] : also.filter((one) => one !== name))}
+                  />
+                ))}
+              </fieldset>
+            )}
           </form>
         )}
       </div>
@@ -452,7 +473,7 @@ function Did({ step }: { step: Step }) {
   return (
     <details className="did">
       <summary>
-        Looked up: {step.label}
+        Looked up{step.app && ` in ${step.app}`}: {step.label}
         <span className="quiet"> {step.error ? "The database refused it" : rows.length === 0 ? "Nothing found" : plural(rows.length, "row")}</span>
       </summary>
       <pre>{step.sql}</pre>

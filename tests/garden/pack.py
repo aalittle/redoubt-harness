@@ -7,6 +7,7 @@ from garden.kinds import KINDS, MEMORY_TYPES
 from garden.surface import build_surface
 from redoubt.app import (
     AgentSpec,
+    ChatPart,
     DbSettings,
     PackDb,
     PackSpec,
@@ -16,6 +17,10 @@ from redoubt.app import (
 )
 from redoubt.app.evals import EvalRun, Score
 
+TABLES = {
+    "ask.harvests": "what was picked. Columns: id, amount (kilograms), note, crop, bed",
+    "ask.beds": "the beds. Columns: id, name, kind",
+}
 _TYPE_NAMES = frozenset(kind.name for kind in MEMORY_TYPES)
 
 NOTE_TAKER = AgentSpec(
@@ -60,6 +65,7 @@ def build_pack(settings: DbSettings | None = None) -> PackSpec:
         proposal_kinds=tuple(KINDS.values()),
         memory_types=MEMORY_TYPES,
         surface=build_surface(),
+        chat=ChatPart(run=garden.run, tables=TABLES),
     )
 
 

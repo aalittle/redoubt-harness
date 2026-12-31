@@ -90,6 +90,8 @@ On the page the chat is a panel beside every page that is not part of any (`web/
 
 A question can be about a row or a page ([ADR 0164](adr/0164-the-chat-can-be-asked-about-a-row.md)). The browser sends the names of the screen and the row (`about` in `POST /api/chat`). The server opens the screen again as that member, `src/redoubt/about.py` turns what stands there into data, and `run_question(about=...)` puts it before the question, as the result of a look at the page that the scanner has checked. `GridRow.record` says where a query finds the row.
 
+With several apps here, a person can tick others for the chat to look in ([ADR 0167](adr/0167-a-query-tool-for-each-app.md)). Each one adds a tool, `run_query_<app>`, that runs as that app's read role, and what its views hold in words. So no query sees two apps. The chat still proposes changes only in the open app. `POST /api/chat` takes their names as `others`, and `GET /api/chat` lists those that can be ticked.
+
 **Naming in this doc.** Each app has a read schema and a read role of its own, such as `home` and `redoubt_read_home_maintenance` ([ADR 0170](adr/0170-names-of-its-own.md)). The role can see only that schema. This doc writes `ask` and `redoubt_ask` for them, which are the names of an app that came first.
 
 **Routing.** The harness provides the mechanism (try rules, then local, then API if allowed, recording reasons). Each agent's `RoutingPolicy` supplies the policy. The table in section 4 shows such a policy.

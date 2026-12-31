@@ -19,7 +19,7 @@ from redoubt.api.replies import proposal_json
 from redoubt.api.routes.screens import screen_for
 from redoubt.api.server import Here, Server
 from redoubt.approvals import Connection, list_pending, saved_changes
-from redoubt.chat import Turn, answer, read_skills, step_json
+from redoubt.chat import Other, Turn, answer, read_skills, step_json
 from redoubt.chats import Talk
 from redoubt.history import still_applied, taken_back
 from redoubt.injection import strip_controls_value
@@ -30,6 +30,17 @@ MAX_TURNS = 50
 NOT_KEPT = "This could not be saved. It is gone once you leave this chat, or Redoubt stops."
 
 routes = APIRouter()
+
+
+def _others(here: Server) -> dict[str, Other]:
+    """The other apps here that a chat can look in, by name."""
+    found: dict[str, Other] = {}
+    for one in here.beside:
+        if one.app != here.services.app and one.pack is not None and one.no_app is None:
+            pack = one.pack()
+            if pack.chat is not None:
+                found[one.app] = Other(pack, one.surface.called)
+    return found
 
 
 def _became(conn: Connection, here: Server, change: UUID, member: UUID, way: Undo | None) -> Became:
@@ -98,6 +109,7 @@ def conversation(here: Here, request: Request) -> dict[str, Any]:
             "busy": working,
             "no_model": here.services.no_model(),
             "examples": [] if part is None else list(part.examples),
+            "others": [{"name": n, "called": one.called} for n, one in _others(here).items()],
             "tables": [] if part is None else list(part.tables),
             "skills": []
             if part is None
@@ -127,6 +139,9 @@ def say(here: Here, body: ChatBody, request: Request) -> dict[str, Any]:
     turns = talk.turns
     if len(turns) >= MAX_TURNS:
         raise HTTPException(409, "this chat is long enough; start a new one")
+    known = _others(here) if body.others else {}
+    if any(name not in known for name in body.others):
+        raise HTTPException(409, "one of those apps is not here, or has nothing to chat about")
     about = None if body.about is None else _about(here, body.about, request)
     turn, before = Turn(body.text.strip()), [*turns]
     if about is not None:
@@ -154,6 +169,7 @@ def say(here: Here, body: ChatBody, request: Request) -> dict[str, Any]:
                     stopped=lambda: not watch(len(turn.steps), 0),
                     became=became,
                     about=about,
+                    others=[known[name] for name in dict.fromkeys(body.others)],
                 )
         except Exception as error:  # nobody else hears of it, and its words can quote anything
             here.log.failed("POST /api/chat", f"unexpected {type(error).__name__}")
