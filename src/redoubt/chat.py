@@ -141,8 +141,12 @@ def _tools(
             tell(Step("query", args.looking_for, args.sql, error=str(error)))
             if error.outage:
                 raise
-            # A small model says that it will try again, and stops. So it is told to.
-            again = f"{error}. Correct the query, and call {QUERY} again."
+            # A small model says that it will try again, and stops. So it is told to. The database
+            # says only "syntax error" where it asked two things in one call. This can't name the
+            # tool: the scanner takes such a text for an order, and the model would see nothing.
+            two = ";" in args.sql.strip().rstrip(";")
+            fix = "Send one SELECT alone, and then the next" if two else "Correct it, and try again"
+            again = f"{error}. {fix}."
             raise ToolError(again, error.blocked) from None
         tell(Step("query", args.looking_for, args.sql, found.table, found.truncated))
         return found
@@ -257,7 +261,7 @@ _CLAIMS = re.compile(
 )
 NOT_CHANGED = "Nothing was changed or proposed, whatever the answer says."
 # A small model often asks if it may look, or says that it will. Nobody has to say yes to reading,
-# so code says it, once.
+# so code says it, once. It also ends too early after a query that failed or found nothing.
 _OFFERS = re.compile(
     r"\b(?:would you like me to|do you want me to|shall I|should I)\b"
     r"|\b(?:I can|I could|I will|I'll|let me)\s+(?:\w+\s+){0,3}"
@@ -266,15 +270,34 @@ _OFFERS = re.compile(
     re.IGNORECASE,
 )
 GO_ON = f"Yes. Call {QUERY} now, and then answer my question from what it returns."
+TRY_AGAIN = (
+    "That query failed, which says nothing about the records. Call run_query with a simpler one, on"
+    " one table, and then answer my question."
+)
+LOOK_WIDER = (
+    "That query found nothing. The words in it may be spelled in another way in the records. Call"
+    " run_query once more with a wider one, such as ILIKE with one word, and then answer my"
+    " question."
+)
 
 
-def _gave_up(turn: Turn, reply: str) -> bool:
-    """It answered with an offer to look and no look, or right after a query that failed."""
+def _push(turn: Turn, reply: str) -> str:
+    """What to say to a model that stopped too early, or "" if it did not."""
     looked = [step for step in turn.steps if step.kind == "query"]
     if not looked:
         # What it knows without the records begins with these words, as INSTRUCTIONS ask.
-        return not reply.startswith("In general") and bool(_OFFERS.search(reply))
-    return bool(looked[-1].error)
+        offers = not reply.startswith("In general") and _OFFERS.search(reply)
+        return GO_ON if offers else ""
+    if looked[-1].error:
+        return TRY_AGAIN
+    found = any(
+        cell is not None
+        for step in looked
+        if step.table is not None
+        for row in step.table.rows
+        for cell in row
+    )
+    return "" if found else LOOK_WIDER
 
 
 def answer(
@@ -330,10 +353,11 @@ def answer(
 
     result = run(turn.asked)
     said = list(result.turn)
-    if result.stop_reason == "answered" and _gave_up(turn, result.answer or ""):
+    push = _push(turn, result.answer or "") if result.stop_reason == "answered" else ""
+    if push:
         done.append(("earlier_turn", f"run {result.run_id}"))
         earlier += result.turn
-        result = run(GO_ON)
+        result = run(push)
         said += result.turn
     turn.run_id, turn.notices = result.run_id, result.notices
     if result.stop_reason == "answered":

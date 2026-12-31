@@ -15,7 +15,7 @@ from home_world import Home
 from web_world import Browser, World
 
 from redoubt.api.app import create_app
-from redoubt.chat import GO_ON, NOT_CHANGED, read_skills
+from redoubt.chat import GO_ON, LOOK_WIDER, NOT_CHANGED, TRY_AGAIN, read_skills
 from redoubt.injection import check_data
 from redoubt.messages import AssistantMessage, UserMessage
 
@@ -142,6 +142,37 @@ def test_an_offer_to_look_is_taken_up_once(web: World) -> None:
     assert len(model.requests) == 5  # it said yes for the person once, and not again
 
 
+@pytest.mark.parametrize(
+    ("sql", "push"),
+    [
+        ("SELECT nothing FROM ask.jobs", TRY_AGAIN),
+        ("SELECT item FROM ask.jobs WHERE item = 'furnace'", LOOK_WIDER),
+        ("SELECT avg(cost) FROM ask.work WHERE item = 'furnace'", LOOK_WIDER),
+    ],
+)
+def test_a_look_that_failed_or_found_nothing_is_no_answer(web: World, sql: str, push: str) -> None:
+    good = look("SELECT item FROM ask.jobs WHERE item ILIKE '%furnace%'")
+    tab, model = browser(web, look(sql), answer("There is none."), good, answer("There is one."))
+    assert say(tab, "Is there a furnace?")["answer"] == "There is one."
+    asked = [one.content for one in model.requests[2].messages if isinstance(one, UserMessage)]
+    assert asked[-1] == push
+
+
+def test_two_queries_in_one_call_are_named_as_the_mistake(web: World) -> None:
+    two = look("SELECT 1 AS a; SELECT 2 AS b;")
+    tab, model = browser(web, two, look("SELECT 1 AS a;"), answer("One."))
+    say(tab, "Count.")
+    assert "Send one SELECT alone" in str(model.requests[1].messages[-1])
+
+
+def test_the_model_reads_why_its_query_failed(web: World) -> None:
+    """The scanner blanks a text that names a tool, and did so with this one once."""
+    tab, model = browser(web, look("SELECT nope FROM ask.jobs"), look("SELECT 1 AS a"), answer("1"))
+    say(tab, "Count.")
+    told = str(model.requests[1].messages[-1])
+    assert "nope" in told and "Correct it, and try again" in told
+
+
 def test_an_answer_after_a_look_is_left_alone(web: World) -> None:
     said = "There are some. Would you like me to list them?"
     tab, model = browser(web, look("SELECT 1 AS one"), answer(said))
@@ -160,8 +191,9 @@ def test_every_skill_reaches_the_model_whole(home: Home) -> None:
     part = chat(lambda _: pytest.fail("no query"))
     skills = read_skills(part.skills)
     assert len(skills) == 3
+    names = ["run_query", "read_skill", *(f"propose_{kind}" for kind in CHANGES)]
     for skill in skills:
-        checked = check_data({"steps": skill.steps}, {})
+        checked = check_data({"steps": skill.steps}, names)
         assert (checked.data["steps"], checked.flagged) == (skill.steps, [])
 
 
