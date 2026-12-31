@@ -488,19 +488,6 @@ def advise(
 ) -> Advice:
     """Let an agent answer: the adviser from the log, or the explainer from general knowledge.
     Without an answer, `unfinished` says why."""
-    # Code looks these up first. A small model asks for one at a time, and runs out of steps.
-    items = noted(study.house)
-    study.given = len(items) + bool(study.house.open())  # first: each look tells the page at once
-    notes = [study.read_notes(item) for item in items]
-    if (repairs := study.repairs()) is not None:
-        notes.append(repairs)
-    pack = replace(pack, tools=[*tools_for(study), *adviser_tools(study, question)])
-    data = {
-        "jobs": study.jobs(),
-        "repairs": as_data(study.house.open()),
-        "noticed": shown(*notes).data["results"],
-    }
-
     ran: list[RunResult] = []
 
     def run(name: str, limits: Limits, given: dict[str, Any]) -> None:
@@ -549,6 +536,20 @@ def advise(
         if sorted_to.limit is not None:
             return advice(limit=sorted_to.limit)
         general = sorted_to.kind.by == EXPLAINER
+    # Code looks these up before the agent starts. A small model asks for one at a time, and runs
+    # out of steps.
+    items = noted(study.house)
+    study.given = len(items) + bool(study.house.open())  # first: each look tells the page at once
+    notes = [study.read_notes(item) for item in items]
+    if (repairs := study.repairs()) is not None:
+        notes.append(repairs)
+    pack = replace(pack, tools=[*tools_for(study), *adviser_tools(study, question)])
+    data = {
+        "jobs": study.jobs(),
+        "repairs": as_data(study.house.open()),
+        "noticed": shown(*notes).data["results"],
+    }
+
     if not general:  # also when the model made no choice: the adviser can still pass it on
         run(AGENT, LIMITS, data)
         if not study.cannot:

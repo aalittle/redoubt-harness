@@ -31,10 +31,10 @@ from redoubt.tools import Tool, ToolContext, ToolResult
 SORTER = "question_sorter"
 TO_SORT = Limits(max_steps=2, max_tool_calls_per_step=1, wall_clock_seconds=60.0)
 
-_ASKS = """A person asks a question. You say who should answer it. You don't answer it. Call
-sort once.
-{choices}
-- If you are not sure, say {first}."""
+_ASKS = (
+    "A person asks a question in an app: {description} You say who should answer it. You don't"
+    " answer it. Call sort once.\n{choices}\n- If you are not sure, say {first}."
+)
 _NOBODY = (
     "{name}: nobody can. Only if the question is just this one, in any words. Never if the person"
     " also says that something is wrong or happening: {question}"
@@ -77,6 +77,7 @@ def _instructions(pack: PackSpec, named: Mapping[str, Judge | Advise | Limit]) -
         for name, one in named.items()
     ]
     return _ASKS.format(
+        description="" if pack.purpose is None else pack.purpose.description,
         choices="\n".join(f"- {one}" for one in lines),
         first=next(iter(named)),
     )
@@ -162,7 +163,13 @@ def limited(limit: Limit, run_id: UUID, note: str = "") -> Found:
         run_id,
         "Redoubt can\u2019t answer that",
         [Cause(limit.why, none, "")],
-        Cause(f"A model took your question for this one: {limit.question}", none, "", guess=True),
+        Cause(
+            f"A model took your question for this one: {limit.question} If you meant something"
+            " else, ask it in other words.",
+            none,
+            "",
+            guess=True,
+        ),
         [],
         by_agent=False,
         note=note,

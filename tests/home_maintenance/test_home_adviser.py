@@ -655,7 +655,9 @@ def refused(web: World, question: str) -> dict[str, Any]:
     browser = owner(web, FakeProvider(sort("nobody_2")))
     pick = browser.post("/api/ask", {"question": question}).json()["inquiry"]["pick"]
     browser.post("/api/look", {"pick": pick})
-    return looked_at(browser, {"pick": pick})["found"]
+    shown = looked_at(browser, {"pick": pick})
+    assert not shown["steps"]  # nothing was looked up for an answer that there isn't
+    return shown["found"]
 
 
 def test_a_warning_about_gas_comes_first_when_the_model_refuses(web: World) -> None:
@@ -671,5 +673,5 @@ def test_the_terminal_says_why_it_is_refused(home: Home) -> None:
     done = advise(asked, study, home.conn, home.caller(), home.root, pack, provider, KEY)
     first, *rest = advised(done)
     assert first == GAS and rest[0].startswith("Not answered. The house log has the work")
-    assert rest[1].endswith("What is my house worth?") and rest[2].endswith(YEAR)
+    assert "What is my house worth?" in rest[1] and rest[2].endswith(YEAR)
     assert not done.unfinished and not done.study.ended

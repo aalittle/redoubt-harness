@@ -224,7 +224,7 @@ export function Looking({
         )}
         {!working && (
           <div className="row">
-            {start(shown.at === null ? "Find out why" : found ? "Look again" : "Start again")}
+            {!found?.instead && start(shown.at === null ? "Find out why" : found ? "Look again" : "Start again")}
             {found && (
               <Button className="link" onClick={() => onSteps({ id: found.run_id })}>
                 See every step
@@ -237,7 +237,7 @@ export function Looking({
             )}
           </div>
         )}
-        {found && shown.at !== null && (
+        {found && !found.instead && shown.at !== null && (
           <p className="quiet">
             From {when(shown.at)}. If your data changed after that, look again. Nothing was changed.
           </p>
@@ -544,19 +544,21 @@ export function Causes({
 function Refused({ found, busy, onAsk }: { found: Found; busy: boolean; onAsk: (text: string) => void }) {
   return (
     <section className="answer-card">
+      {found.note && <p>{found.note}</p>}
       <div className="heading">
         <By agent />
         <h3>{found.headline}</h3>
       </div>
-      {found.note && <p>{found.note}</p>}
       {found.causes.map(({ said }) => (
         <p key={said}>{said}</p>
       ))}
       <p className="quiet">{found.left.said}</p>
       <p>You can ask this instead:</p>
-      <Button className="main" busy={busy} onClick={() => onAsk(found.instead)}>
-        Ask “{found.instead}”
-      </Button>
+      <div className="row">
+        <Button className="main" busy={busy} onClick={() => onAsk(found.instead)}>
+          Ask “{found.instead}”
+        </Button>
+      </div>
     </section>
   );
 }
