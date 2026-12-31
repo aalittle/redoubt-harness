@@ -163,7 +163,11 @@ def parse_gemma_output(raw: str, call_id_prefix: str) -> AssistantMessage:
         else:
             bodies[-1] += piece
 
-    if tokens[:1] == [THOUGHT[0]]:
+    if tokens[:1] == [THOUGHT[1]]:
+        # Thinking is off, and still Gemma can close a thought that it never opened. What stands
+        # before that mark is the thought.
+        tokens, bodies = tokens[1:], bodies[1:]
+    elif tokens[:1] == [THOUGHT[0]]:
         if len(tokens) == 1:
             raise ModelOutputError("truncated", "the reply stopped while thinking", raw)
         if tokens[1] != THOUGHT[1] or bodies[0].strip():

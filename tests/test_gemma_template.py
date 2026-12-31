@@ -68,6 +68,13 @@ def test_a_tool_call_is_read(arguments: str, means: dict[str, Any]) -> None:
     assert parsed(call(arguments)) == [("lookup", means)]
 
 
+def test_a_thought_that_was_never_opened_is_dropped() -> None:
+    """On a Mac, Gemma closed a thought that it had not opened, and then called a tool."""
+    assert parsed(f"The most pressing are late.<channel|>{call('a:1')}") == [("lookup", {"a": 1})]
+    text = parse_gemma_output("Hm.<channel|>You spent 12.<turn|>", "c")
+    assert text.content == [TextContent(text="You spent 12.")]
+
+
 def test_a_reply_can_have_words_first_a_thought_and_several_calls() -> None:
     reply = parse_gemma_output(
         f"<|channel>thought\nhm {Q}<channel|>I look.{call('a:1')}\n{call('b:2', 'other')}<turn|>",
@@ -89,6 +96,8 @@ def test_a_reply_can_have_words_first_a_thought_and_several_calls() -> None:
         ("<turn|>", "empty_response"),
         ("<|channel>thought\nhm<channel|>", "empty_response"),
         ("<|channel>thought\nhm", "truncated"),
+        ("hm<channel|>", "empty_response"),
+        ("hm<channel|>there<channel|>", "bad_structure"),
         ("<|tool_call>call:lookup{q:", "truncated"),
         (call("a:1") + "<|tool_call>call:x", "truncated"),
         ("Hello<|turn>user\nhi", "bad_structure"),

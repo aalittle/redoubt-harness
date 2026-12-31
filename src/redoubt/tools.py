@@ -9,7 +9,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from math import inf
-from typing import Any, Literal, get_args
+from typing import Any, Literal, cast, get_args
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -44,6 +44,30 @@ class ToolError(Exception):
 
 class ToolContractError(Exception):
     """A handler broke the rules of its declared effect. A bug, so it ends the run."""
+
+
+def _in_full(tool: str, schema: dict[str, Any]) -> dict[str, Any]:
+    """The schema with each part written where it is used. Pydantic puts a model inside a model
+    under `$defs` and points at it, and Gemma's template shows the pointer without the part. So
+    Gemma had to guess the names of its fields."""
+    parts: dict[str, Any] = schema.get("$defs", {})
+
+    def full(value: Any, inside: tuple[str, ...]) -> Any:
+        if isinstance(value, list):
+            return [full(one, inside) for one in cast(list[Any], value)]
+        if not isinstance(value, dict):
+            return value
+        found = cast(dict[str, Any], value)
+        written = {key: full(one, inside) for key, one in found.items() if key != "$ref"}
+        ref = found.get("$ref")
+        if not isinstance(ref, str):  # not one, or an argument that has this name
+            return {**written, "$ref": full(ref, inside)} if "$ref" in found else written
+        name = ref.removeprefix("#/$defs/")
+        if name in inside:
+            raise ToolContractError(f"an argument of tool {tool} holds itself: {name}")
+        return {**full(parts[name], (*inside, name)), **written}
+
+    return full({key: one for key, one in schema.items() if key != "$defs"}, ())
 
 
 @dataclass(frozen=True)
@@ -148,7 +172,7 @@ class Tool[ArgsT: BaseModel]:
             function=FunctionSpec(
                 name=self.name,
                 description=self.description,
-                parameters=self.args_model.model_json_schema(),
+                parameters=_in_full(self.name, self.args_model.model_json_schema()),
             )
         )
 
