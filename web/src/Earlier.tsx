@@ -5,6 +5,7 @@ import { Button } from "./parts";
 import { when } from "./shared";
 
 type Kept = { id: string; asked: string; at: string };
+const AT_ONCE = 200; // LISTED in chats.py
 
 /** The chats that this member had, the latest first. Each stays until they delete it. */
 export function Earlier({
@@ -21,14 +22,20 @@ export function Earlier({
   onGone: () => Promise<void>; // the open one can be among them
 }) {
   const [chats, setChats] = useState<Kept[] | null>(null);
+  const [total, setTotal] = useState(0); // with those that are not in the list yet
+  const [most, setMost] = useState(AT_ONCE);
   const [asked, setAsked] = useState<Kept | "all" | null>(null); // which one to delete, once they say so
   const heading = useRef<HTMLHeadingElement>(null);
-  const load = useCallback(async () => setChats((await get<{ chats: Kept[] }>("/api/chats")).chats), []);
+  const load = useCallback(async () => {
+    const found = await get<{ chats: Kept[]; total: number }>(`/api/chats?most=${most}`);
+    setChats(found.chats);
+    setTotal(found.total);
+  }, [most]);
   useEffect(() => {
     void act(load);
-    heading.current?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
+  useEffect(() => heading.current?.focus(), []);
   const remove = (id: string | null) =>
     act(async () => {
       try {
@@ -42,7 +49,7 @@ export function Earlier({
     });
   const question = asked && (
     <Question
-      title={asked === "all" ? "Delete every chat here?" : "Delete this chat?"}
+      title={asked === "all" ? (total === 1 ? "Delete your one chat?" : `Delete all ${total} chats?`) : "Delete this chat?"}
       act={asked === "all" ? "Delete them all" : "Delete it"}
       keep={asked === "all" ? "Keep them" : "Keep it"}
       busy={busy}
@@ -91,6 +98,14 @@ export function Earlier({
               </li>
             ))}
           </ul>
+          {chats.length < total && (
+            <p>
+              These are the latest {chats.length} of {total}.{" "}
+              <Button className="link" busy={busy} onClick={() => setMost(most + AT_ONCE)}>
+                Show older ones
+              </Button>
+            </p>
+          )}
           {asked === "all" ? (
             question
           ) : (

@@ -23,7 +23,7 @@ from redoubt.messages import Message
 from redoubt.tools import Table
 
 Connection = psycopg.Connection[TupleRow]
-MOST_LISTED = 200
+LISTED = 200  # at first. The page asks for more
 _MESSAGES: TypeAdapter[list[Message]] = TypeAdapter(list[Message])
 
 
@@ -71,17 +71,24 @@ def keep(conn: Connection, member: UUID, app: str, talk: UUID, turn: Turn) -> No
         )
 
 
-def kept(conn: Connection, member: UUID, app: str) -> Sequence[Kept]:
-    """The member's conversations about this app, the latest first."""
+def kept(conn: Connection, member: UUID, app: str, most: int = LISTED) -> Sequence[Kept]:
+    """The member's conversations about this app, the latest first. `how_many` says if that is all."""
     with conn.transaction():
         as_member(conn, member, THE_MEMBER)
         rows = conn.execute(
             "select c.id, (array_agg(t.asked order by t.id))[1], max(t.at)"
             " from chat c join chat_turn t on t.chat_id = c.id where c.app = %s"
             " group by c.id order by max(t.at) desc, c.id limit %s",
-            (app, MOST_LISTED),
+            (app, most),
         ).fetchall()
     return [Kept(*row) for row in rows]
+
+
+def how_many(conn: Connection, member: UUID, app: str) -> int:
+    with conn.transaction():
+        as_member(conn, member, THE_MEMBER)
+        row = conn.execute("select count(*) from chat where app = %s", (app,)).fetchone()
+    return 0 if row is None else row[0]
 
 
 def read(conn: Connection, member: UUID, app: str, id: UUID) -> Talk | None:

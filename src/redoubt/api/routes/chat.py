@@ -5,10 +5,10 @@ the steps of each turn. See docs/adr/0161-the-model-leads-the-chat.md and 0162-c
 """
 
 from collections.abc import Callable
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
 from starlette.exceptions import HTTPException
 
 from redoubt import chats
@@ -191,15 +191,21 @@ def start_again(here: Here, body: Body, request: Request) -> dict[str, Any]:
 
 
 @routes.get("/api/chats")
-def earlier(here: Here, request: Request) -> dict[str, Any]:
+def earlier(
+    here: Here,
+    request: Request,
+    most: Annotated[int, Query(ge=1, le=100_000)] = chats.LISTED,
+) -> dict[str, Any]:
     with here.database() as conn:
         member = here.member_of(conn, request)
-        found = chats.kept(conn, member.id, _app(here))
+        found = chats.kept(conn, member.id, _app(here), most)
+        total = chats.how_many(conn, member.id, _app(here))
     return strip_controls_value(
         {
             "chats": [
                 {"id": str(one.id), "asked": one.asked, "at": one.at.isoformat()} for one in found
-            ]
+            ],
+            "total": total,
         }
     )
 

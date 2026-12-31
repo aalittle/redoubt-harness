@@ -467,3 +467,14 @@ def test_a_note_finds_the_item_however_it_is_spelled(web: World) -> None:
         "select i.name from noticed n join item i on i.id = n.item_id where said = 'It rattles.'"
     )
     assert web.value(asked) == "Furnace"
+
+
+def test_the_list_says_when_it_is_not_all_of_them(web: World) -> None:
+    """Deleting all of them deletes those that are not in it too."""
+    tab, _ = browser(web, answer("One."), answer("Two."))
+    for text in ("First", "Second"):
+        say(tab, text)
+        tab.post("/api/chat/new")
+    part = tab.http.get("/api/chats", params={"most": 1}).json()
+    assert [one["asked"] for one in part["chats"]] == ["Second"] and part["total"] == 2
+    assert len(tab.http.get("/api/chats").json()["chats"]) == 2
