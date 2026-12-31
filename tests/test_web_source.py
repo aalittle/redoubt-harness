@@ -322,3 +322,13 @@ def test_every_wait_for_the_model_is_drawn_the_same_and_can_hold_still() -> None
     still = still.replace(".closed > .needs.none { animation: appear 0.2s; }", "")
     assert "@keyframes appear { from { opacity: 0; } }" in styles
     assert "animation:" in styles and "animation:" not in still
+
+
+def test_the_help_names_labels_that_the_page_shows() -> None:
+    """It once spoke of findings marked "Calculated", long after no label said that."""
+    text = json.loads((WEB / "src" / "docs.json").read_text())["inquiry"]["text"]
+    labels = (WEB / "src" / "messages.tsx").read_text().split("export const By")[1].split("\n);")[0]
+    named = re.findall("“(.+?)”", text)
+    assert named and all(f'"{name}"' in labels for name in named), named
+    guide = (ROOT / "docs" / "page.md").read_text()
+    assert all(f'"{name}"' in guide for name in named)
