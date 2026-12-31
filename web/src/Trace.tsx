@@ -3,7 +3,7 @@ import { get, type Section, type TraceEvent } from "./api";
 import { Message } from "./messages";
 import { Button } from "./parts";
 import { clock } from "./dates";
-import { answeredBy, whole, withModel } from "./route";
+import { answeredBy, chosen, whole } from "./route";
 import { asText, Info, plural, useAction } from "./shared";
 
 /** One step to point at: the last of its type, or the one at `ts`. `at` tells two requests for the same step apart. */
@@ -51,7 +51,7 @@ function gist(event: TraceEvent): string {
     case "run_start":
       return `${asText(event.role)}, from ${event.surface === "web" ? "the web page" : event.surface === "cli" ? "the terminal" : asText(event.surface)}`;
     case "route":
-      return withModel(String(event.route), event.provider);
+      return chosen(event);
     case "model_call":
       return `${asText(event.tokens_in)} tokens in, ${asText(event.tokens_out)} out`;
     case "capability_check":
