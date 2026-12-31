@@ -1,10 +1,11 @@
 import { useContext, useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { get, post, type Answer, type Pack, type Run, type Section } from "./api";
-import { how, latest } from "./asking";
+import { how, latest, over, PURPOSE } from "./asking";
 import { called, headed, holds, written, type Names } from "./cells";
 import { AddingUp, Failure, Message } from "./messages";
 import { Button, Field } from "./parts";
 import { dayOf } from "./dates";
+import { Answers, Limits } from "./Purpose";
 import { Named } from "./SeeRows";
 import { asText, Info, useAction } from "./shared";
 import { Trace, type Step } from "./Trace";
@@ -97,8 +98,9 @@ export function Ask({
   const ask = (question: string) => asking.act(() => whole(question, {}, null));
   const whole = async (question: string, corrections: Record<string, string>, corrects: string | null) => {
     const body = { question, corrections, corrects };
-    const answer = await post<Answer | { inquiry: { pick: string } }>("/api/ask", body, false);
+    const answer = await post<Answer | { inquiry: { pick: string } } | { inquiry: null; told: string }>("/api/ask", body, false);
     if (answer.inquiry !== null) return onLook(answer.inquiry.pick);
+    if ("told" in answer) return go(answer.told); // it is about the app itself
     // A change that was refused leaves the last good answer and reading in place.
     if (answer.error && corrects !== null) throw new Error(answer.error);
     fresh.current = answer;
@@ -109,8 +111,12 @@ export function Ask({
   const steps = (id: string) => (
     <Steps id={id} changes={changes} wanted={wanted?.id === id ? wanted : null} />
   );
+  const about = here?.run?.opens === PURPOSE ? pack.purpose : null;
+  const declined = here?.run && !here.answer && over(here.run) ? here.run : null;
   const examples = [pack.wording.example, ...pack.wording.examples];
-  const such = (
+  const such = pack.purpose ? (
+    <Answers purpose={pack.purpose} noModel={pack.no_model !== null} busy={busy} onAsk={(example) => void ask(example)} />
+  ) : (
     <ul className="lines">
       {examples.map((example) => (
         <li key={example}>
@@ -151,9 +157,10 @@ export function Ask({
       <AddingUp waiting={busy && !here && !none} />
       {none && (
         <section>
-          <p>Such as:</p>
+          <p>{pack.purpose ? pack.purpose.description : "Such as:"}</p>
           {such}
-          {pack.inquirer !== null && (
+          {pack.purpose && <Limits limits={pack.purpose.limits} />}
+          {pack.purpose === null && pack.inquirer !== null && (
             <p className="quiet">
               {pack.no_model === null
                 ? "“Why” questions go to the agent, which takes longer."
@@ -177,7 +184,50 @@ export function Ask({
             steps={steps(here.answer.run_id)}
           />
         )}
-        {here && !here.answer && (
+        {declined && (
+          <>
+            <div className="asks">
+              <h2 ref={heading} tabIndex={-1}>
+                Redoubt can’t answer that.
+              </h2>
+              {declined.missing.map((why) => (
+                <p key={why}>{why}</p>
+              ))}
+            </div>
+            {declined.instead !== null && (
+              <>
+                <p>You can ask this instead:</p>
+                <div className="row">
+                  <Button busy={busy} onClick={() => declined.instead !== null && void ask(declined.instead)}>
+                    Ask “{declined.instead}”
+                  </Button>
+                </div>
+              </>
+            )}
+            <section>
+              <p>What it can answer:</p>
+              {such}
+              {pack.purpose && <Limits limits={pack.purpose.limits} />}
+            </section>
+            {steps(declined.id)}
+          </>
+        )}
+        {here && about && (
+          <>
+            <div className="asks">
+              <h2 ref={heading} tabIndex={-1}>
+                This is what you can ask.
+              </h2>
+              <p>{about.description}</p>
+            </div>
+            <section>
+              {such}
+              <Limits limits={about.limits} />
+            </section>
+            {steps(here.id)}
+          </>
+        )}
+        {here && !here.answer && !declined && !about && (
           <>
             <div className="asks">
               <h2 ref={heading} tabIndex={-1}>
@@ -199,8 +249,9 @@ export function Ask({
 }
 
 /** The answer itself, for someone who hears the page rather than sees it. */
-function spoken({ answer }: Open, names: Names): string {
-  if (!answer) return "";
+function spoken({ answer, run }: Open, names: Names): string {
+  if (run?.opens === PURPOSE) return "This is what you can ask.";
+  if (!answer) return run && over(run) ? `Not answered. ${run.missing.join(" ")}` : "";
   const only = single(answer);
   if (only !== null) return cellOf(names, answer, 0, only);
   return answer.table ? `${answer.table.rows.length} rows` : "Not answered.";

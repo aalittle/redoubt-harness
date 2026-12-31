@@ -459,7 +459,9 @@ def test_a_question_that_is_a_list_stays_with_the_rules(web: World) -> None:
     assert owner(web).post("/api/ask", {"question": both}).json()["inquiry"] is None
     for one in EVERY:  # each of those that are scored
         heard = owner(web).post("/api/ask", {"question": one.question}).json()
-        assert heard["inquiry"] is not None, one.question
+        # One of them meets a limit of the app now. The score still asks the agents.
+        limited = one.question == "Which plumber should I call?"
+        assert (heard["inquiry"] is None) is limited is ("told" in heard), one.question
     late = owner(web).post("/api/ask", {"question": "What will the late work cost?"}).json()
     assert late["inquiry"] is not None
 

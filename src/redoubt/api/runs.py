@@ -16,7 +16,7 @@ from typing import Any, cast
 from uuid import UUID
 
 from redoubt.approvals import Connection, Kinds, proposed_at, visible_proposal
-from redoubt.ask import NO_MEMBER, find_decision_traces, find_trace
+from redoubt.ask import NO_MEMBER, SENTENCE, find_decision_traces, find_trace
 from redoubt.injection import strip_controls_value
 from redoubt.members import Member
 from redoubt.trace import (
@@ -76,6 +76,10 @@ def _summary(events: Sequence[TraceEvent]) -> dict[str, Any]:
         "corrections": {} if reading is None else reading.corrections,
         "kind": start.kind,
         "corrects": None if start.corrects is None else str(start.corrects),
+        # What the app says about itself has no query: why it won't answer, or what it can do.
+        "opens": None if reading is None else reading.opens,
+        "missing": reading.missing if reading is not None and reading.call_id == SENTENCE else [],
+        "instead": None if reading is None else reading.instead,
         "again": start.kind == "question"
         and reading is not None
         and reading.call_id is None

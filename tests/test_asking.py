@@ -42,11 +42,12 @@ def test_asked_before_has_the_last_of_each_question_and_no_jobs() -> None:
 
 def test_how_it_ended_has_no_amount() -> None:
     def how(**more: Any) -> str:
-        plain = {"kind": "question", "again": True, "surface": "web"}
+        plain = {"opens": None, "kind": "question", "again": True, "surface": "web"}
         return run("how", {**plain, "stop_reason": "answered", **more})
 
     assert how() == "Added up by code."
     assert how(stop_reason="declined") == "Not answered."
+    assert how(opens="purpose") == "You asked what Redoubt can do."
     assert how(stop_reason=None) == "It did not finish."
     assert how(kind="job", again=False) == "Finished."
     # A model answered it, so nobody may say that code did.

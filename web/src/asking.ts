@@ -1,6 +1,11 @@
 // What was asked, in words. No React here, so tests/test_asking.py can run it as it is.
 import type { Run } from "./api";
 
+export const PURPOSE = "purpose"; // it asked what the app can do
+
+/** It was declined for good: nothing can answer it, and `missing` says why. */
+export const over = ({ missing }: Pick<Run, "missing">) => missing.length > 0;
+
 /** The questions of a list, newest first. One that was asked again with something put right gives
  * way to the one that took its place. */
 export const latest = <Asked extends Pick<Run, "id" | "kind" | "corrects" | "stop_reason">>(runs: Asked[]): Asked[] => {
@@ -22,7 +27,8 @@ const ENDINGS: Record<string, string> = {
 };
 
 /** How it ended, without any amount: one is only shown again once it is worked out again. */
-export const how = (run: Pick<Run, "kind" | "stop_reason" | "again" | "surface">): string => {
+export const how = (run: Pick<Run, "opens" | "kind" | "stop_reason" | "again" | "surface">): string => {
+  if (run.opens === PURPOSE) return "You asked what Redoubt can do.";
   const ending = run.stop_reason === null ? "It did not finish." : (ENDINGS[run.stop_reason] ?? "Finished.");
   // A model that answered at the terminal wrote its own query.
   const words = run.kind === "job" || !run.again ? ending.replace("Added up by code.", "Finished.") : ending;

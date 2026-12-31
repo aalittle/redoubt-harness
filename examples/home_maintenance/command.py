@@ -6,7 +6,7 @@ from datetime import date
 
 import psycopg
 
-from home_maintenance.adviser import CANNOT, Advice, Study, advise, by_rule
+from home_maintenance.adviser import CANNOT, GAS, Advice, Study, advise, by_rule
 from home_maintenance.agent import Answer, fixed_order, look_at, nothing, unranked, with_agent
 from home_maintenance.demo import load_house
 from home_maintenance.house import House, Look, as_read_role, day
@@ -19,6 +19,7 @@ from redoubt.app import (
     SettingsError,
     ToolError,
     add_server_options,
+    ask_purpose,
     chosen_model,
     command_connection,
     find_member,
@@ -27,6 +28,7 @@ from redoubt.app import (
     load_or_create_key,
     load_settings,
     one_line,
+    report_purpose,
     trace_dir,
 )
 
@@ -104,6 +106,10 @@ def _ask(conn: Connection, args: argparse.Namespace) -> int:
 
     settings, root = load_settings(), trace_dir()
     caller = identify(conn, find_member(conn, args.member), "cli")
+    pack = build_pack(settings)
+    told = ask_purpose(args.question, pack.purpose, pack.name, root, caller=caller)
+    if told is not None and pack.purpose is not None:  # as the page does, before any agent
+        return report_purpose(told, pack.purpose, caller.role, sys.stdout)
 
     def study() -> Study:
         return Study(House.read(lambda sql: as_read_role(settings, sql), date.today()))
@@ -112,7 +118,7 @@ def _ask(conn: Connection, args: argparse.Namespace) -> int:
     if not args.no_model:
         provider = chosen_model(args)
         print("The agent is looking. This can take a minute.", flush=True)
-        key, pack = load_or_create_key(), build_pack(settings)
+        key = load_or_create_key()
         tried = advise(args.question, study(), conn, caller, root, pack, provider, key)
         if tried.unfinished:
             print(f"The agent did not finish: {one_line(tried.unfinished)}.")
@@ -146,7 +152,10 @@ def advised(advice: Advice) -> list[str]:
     if left := study.left_out():
         said += ["Not in this answer:", *(f"  {row}" for row in left)]
     first = [f"Trace of the step before: {advice.before}"] if advice.before else []
-    return [*said, *advice.notices, *first, f"Trace: {advice.run_id}"]
+    # What to do about a smell of gas comes before anything else.
+    safety = [one for one in advice.notices if one == GAS]
+    rest = [one for one in advice.notices if one != GAS]
+    return [*safety, *said, *rest, *first, f"Trace: {advice.run_id}"]
 
 
 def lines(answer: Answer) -> list[str]:

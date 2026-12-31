@@ -9,6 +9,7 @@ from home_maintenance.agent import PACK, home_agent, tools_for
 from home_maintenance.asking import HouseReader
 from home_maintenance.house import READ_ROLE, as_read_role
 from home_maintenance.log import KINDS as ADDED
+from home_maintenance.purpose import purpose
 from home_maintenance.reminders import REMIND
 from home_maintenance.score import measure_house, measure_questions
 from home_maintenance.screen import build_surface
@@ -50,6 +51,7 @@ def build_pack(
         agents=[house_reader, home_agent(), house_adviser(), house_sorter(), house_explainer()],
         proposal_kinds=(REMIND, *ADDED.values()),
         surface=build_surface(run, today, reader),
+        purpose=purpose(run),
     )
 
 

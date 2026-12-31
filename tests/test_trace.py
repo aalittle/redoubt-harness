@@ -163,7 +163,7 @@ def test_a_trace_folder_from_before_is_closed_to_other_accounts(
 
 
 def test_a_trace_from_before_0_8_can_still_be_read(tmp_path: Path) -> None:
-    """Every reading in it says what `opens` its answer, which nothing writes any more."""
+    """A reading in it can say that the words of a sentence open its answer. Nothing does now."""
     with writer(tmp_path) as trace:
         read = {"fields": {}, "sources": {}, "corrections": {}, "sql": None, "missing": []}
         trace.emit(ReadingEvent, **read, opens="north.may")

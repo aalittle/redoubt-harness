@@ -107,6 +107,7 @@ export type Pack = {
   to_do: string | null; // what To do shows beside the queue
   wording: Wording;
   /** What the columns of an answer are called, by their name in the query. */
+  purpose: Purpose | null; // null: the app doesn't say
   columns: Names;
   /** The agent for questions that take several looks. */
   inquirer: { title: string } | null;
@@ -122,6 +123,12 @@ export type Pack = {
 export type Needs = { count: number | null; said: string[]; last: { at: string; by: string } | null };
 /** What the pack calls things. The page itself has no words for what the data is about. */
 export type Wording = { example: string; ask: string; examples: string[]; item: string; group: string; choice: string; guarded: string; taught: string };
+/** What the app says it answers, by what the answers rest on, and what it won't. */
+export type Purpose = {
+  description: string;
+  answers: { title: string; rests_on: string; without: string; examples: string[] }[];
+  limits: { question: string; why: string; instead: string }[];
+};
 /** `question` is set when the row has rows of its own to open, and `pick` when there is a closer look. */
 export type ListedRow = {
   label: string;
@@ -354,6 +361,9 @@ export type Run = {
   corrections: Record<string, string>;
   kind: "question" | "job" | "screen";
   corrects: string | null;
+  opens: string | null; // "purpose", when it asked what the app can do
+  missing: string[]; // why the app won't answer it
+  instead: string | null; // a question that is answered, where this one is refused
   again: boolean; // its answer can be worked out again from the words alone
 };
 export type TraceEvent = { type: string; seq: number; ts: string } & Record<string, unknown>;
