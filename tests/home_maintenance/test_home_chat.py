@@ -7,6 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 from threading import Event
 from typing import Any
+from uuid import UUID
 
 import home_maintenance.chat
 import pytest
@@ -18,7 +19,9 @@ from home_world import Home
 from web_world import Browser, World
 
 from redoubt.api.app import create_app
+from redoubt.api.routes.chat import NOT_KEPT
 from redoubt.chat import GO_ON, LOOK_WIDER, NOT_CHANGED, TRY_AGAIN, read_skills
+from redoubt.db.bootstrap import OWNER_ROLE
 from redoubt.injection import check_data
 from redoubt.loop import NOT_RUN
 from redoubt.messages import AssistantMessage, UserMessage
@@ -371,6 +374,74 @@ def test_only_the_person_who_asked_can_stop_it(web: World) -> None:
     model.go.set()
     (turn,) = until(tab, lambda shown: not shown["busy"])["turns"]
     assert turn["problem"] == "You stopped it."
+
+
+def test_a_chat_is_there_after_redoubt_starts_again(web: World) -> None:
+    tab, _ = browser(web, look("SELECT 41 + 1 AS n"), answer("42."), answer("Hello."))
+    said = say(tab, "First question")
+    assert tab.post("/api/chat/new").status_code == 200
+    assert tab.http.get("/api/chat").json()["turns"] == []
+    say(tab, "Hello")
+
+    tab, model = browser(web, answer("Yes."), answer("No."))  # a server that knows nothing yet
+    assert [turn["asked"] for turn in tab.http.get("/api/chat").json()["turns"]] == ["Hello"]
+    later, first = tab.http.get("/api/chats").json()["chats"]
+    assert (later["asked"], first["asked"]) == ("Hello", "First question")
+    assert tab.post("/api/chat/open", {"id": first["id"]}).status_code == 200
+    assert tab.http.get("/api/chat").json()["turns"] == [said]
+    say(tab, "Sure?")
+    assert "First question" in str(model.requests[0].messages)
+    assert "42" in str(model.requests[0].messages) and "Hello" not in str(model.requests[0])
+
+    assert tab.post("/api/chat/delete", {"id": first["id"]}).json() == {"deleted": 1}
+    assert tab.http.get("/api/chat").json()["turns"] == []  # it was the open one
+    assert [one["id"] for one in tab.http.get("/api/chats").json()["chats"]] == [later["id"]]
+    assert tab.post("/api/chat/open", {"id": first["id"]}).status_code == 404
+
+
+def test_a_members_chats_are_out_of_reach_for_another(web: World) -> None:
+    viewer = web.add_viewer()
+    tab, _ = browser(web, answer("Hello."))
+    say(tab, "A question of the owner")
+    (one,) = tab.http.get("/api/chats").json()["chats"]
+    tab.become(viewer)
+    assert tab.http.get("/api/chats").json() == {"chats": []}
+    assert tab.post("/api/chat/open", {"id": one["id"]}).status_code == 404
+    assert tab.post("/api/chat/delete", {"id": one["id"]}).json() == {"deleted": 0}
+    assert tab.post("/api/chat/delete", {"id": None}).json() == {"deleted": 0}
+    tab.become(str(web.owner()))
+    assert tab.http.get("/api/chats").json() == {"chats": [one]}
+
+
+def test_no_query_of_the_model_reads_a_chat(web: World) -> None:
+    tab, _ = browser(
+        web, answer("Hello."), look("SELECT asked FROM public.chat_turn"), answer("No")
+    )
+    say(tab, "A secret question")
+    (step, *_) = say(tab, "What did I ask?")["steps"]
+    assert step["table"] is None and step["error"]
+
+
+def test_a_chat_can_not_be_left_or_deleted_while_the_model_answers(web: World) -> None:
+    model = Slow(answer("Hello."))
+    app = create_app(replace(web.services, local=model, pack=lambda: build_pack(web.settings)))
+    tab = Browser(app)
+    tab.become(str(web.owner()))
+    tab.post("/api/chat", {"text": "Hello"})
+    assert model.asked.wait(20)
+    for path, body in (("new", {}), ("open", {"id": str(UUID(int=0))}), ("delete", {"id": None})):
+        assert tab.post(f"/api/chat/{path}", body).status_code == 409, path
+    model.go.set()
+    until(tab, lambda shown: not shown["busy"])
+    assert tab.post("/api/chat/delete", {"id": None}).json() == {"deleted": 1}
+
+
+def test_a_turn_that_can_not_be_kept_says_so(web: World) -> None:
+    with web.settings.connect(OWNER_ROLE, autocommit=True) as conn:
+        conn.execute("revoke insert on chat_turn from redoubt_app")
+    tab, _ = browser(web, answer("Hello."))
+    turn = say(tab, "Hello")
+    assert turn["answer"] == "Hello." and turn["notices"] == [NOT_KEPT]
 
 
 def test_a_turn_is_in_the_trace_with_the_turns_it_was_told_of(web: World) -> None:

@@ -902,8 +902,15 @@ def test_notes_can_be_read_and_erased_with_no_app(
         " select %s, id, 'boats', 'live', 'likes oars' from membership returning 1",
         note,
     )
+    ask(
+        home,
+        "insert into chat (id, membership_id, app)"
+        " select %s, id, 'boat' from membership returning 1",
+        note,
+    )
     capsys.readouterr()
     assert main(["app", "remove", "boat", "--yes"]) == 0
+    assert ask(home, "select id from chat") == []  # what was said about its data holds some of it
     assert "Members' notes stay (1)" in capsys.readouterr().out
     assert main(["memory", "list"]) == 0
     assert "likes oars" in capsys.readouterr().out

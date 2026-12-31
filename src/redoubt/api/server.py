@@ -18,7 +18,7 @@ from redoubt.api.services import Services
 from redoubt.api.session import LIFETIME, Session, read_session
 from redoubt.approvals import Connection
 from redoubt.ask import Caller, OnPurpose, ask_purpose, identify
-from redoubt.chat import Turn
+from redoubt.chats import Talk
 from redoubt.db.bootstrap import APP_ROLE
 from redoubt.members import Member, list_members
 from redoubt.providers.base import NOT_DOWNLOADED, ModelProvider, Unreachable
@@ -53,8 +53,9 @@ class Server:
         # One at a time: there is one model. The last of `looks` is being looked into now.
         self.looking = Background()
         self.looks: dict[tuple[UUID, str], Looked] = {}
-        # Each member's conversation, and who has the model for it. None: a look has it, or had it.
-        self.chats: dict[UUID, list[Turn]] = {}
+        # The conversation that each member has open, and who has the model for it.
+        # None: a look has it, or had it.
+        self.chats: dict[UUID, Talk] = {}
         self.chatting: UUID | None = None
 
     def local_now(self) -> ModelProvider | None:

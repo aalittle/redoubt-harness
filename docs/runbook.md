@@ -60,7 +60,7 @@ Once there are several people, say who you are with `--as Ana`.
 uv run redoubt db backup
 ```
 
-It saves one file in `~/.redoubt/backups/` and prints its name. Removing an app does the same by itself. The file has everything you imported and is **not encrypted**. Members' notes are not in it. Old files stay until you delete them.
+It saves one file in `~/.redoubt/backups/` and prints its name. Removing an app does the same by itself. The file has everything you imported and is **not encrypted**. Members' notes and chats are not in it. Old files stay until you delete them.
 
 A backup goes into an empty database, never over the one you have. Make one beside it and look:
 

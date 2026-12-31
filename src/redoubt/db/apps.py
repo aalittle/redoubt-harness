@@ -127,6 +127,8 @@ def take_out(
                 conn.execute(
                     "delete from public.schema_migrations where migration_set = %s", (pack.name,)
                 )
+                if _has(conn, "public.chat"):  # what was said about its data holds some of it
+                    conn.execute("delete from public.chat where app = %s", (pack.name,))
                 conn.execute("delete from public.installed_app where name = %s", (pack.name,))
             ensure_search_path(conn, settings.database, others)
             return [

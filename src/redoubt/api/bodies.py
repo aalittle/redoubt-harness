@@ -50,6 +50,14 @@ class ChatBody(Body):
     text: Text = Field(min_length=1, max_length=LONGEST, pattern=r"\S")
 
 
+class OneChatBody(Body):
+    id: UUID
+
+
+class DeleteChatBody(Body):
+    id: UUID | None  # None: all of them
+
+
 class Decision(Body):
     note: Text | None = Field(default=None, max_length=500)
 
