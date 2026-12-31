@@ -2,7 +2,8 @@
 
 import argparse
 import sys
-from datetime import date
+from datetime import UTC, date, datetime
+from uuid import uuid4
 
 import psycopg
 
@@ -16,7 +17,7 @@ from home_maintenance.agent import (
     unranked,
     with_agent,
 )
-from home_maintenance.demo import HOUSE, load_house, why_not
+from home_maintenance.demo import HERE, HOUSE, load_house, why_not
 from home_maintenance.demo import REPAIRS as MADE_UP_REPAIRS
 from home_maintenance.drafting import asked_to_add
 from home_maintenance.house import House, Look, as_read_role, day
@@ -24,10 +25,13 @@ from home_maintenance.reminders import Connection
 from redoubt.app import (
     GENERAL,
     NOT_CHECKED,
+    Blocked,
     HouseholdError,
     MemberError,
+    Notice,
     SettingsError,
     ToolError,
+    TraceWriter,
     add_server_options,
     ask_purpose,
     chosen_model,
@@ -39,6 +43,7 @@ from redoubt.app import (
     one_line,
     report_purpose,
     trace_dir,
+    trace_path,
 )
 
 
@@ -78,13 +83,23 @@ def run(args: argparse.Namespace) -> int:
 
 
 def _load(conn: Connection, if_empty: bool) -> int:
-    if if_empty:
-        with conn.transaction():
-            why = why_not(conn)
-        if why is not None:
-            print(f"Nothing was loaded: {why}. It stays as it is.")
-            return 0
-    made = load_house(conn, date.today(), [*HOUSE, *MADE_UP_REPAIRS])
+    trace_id, made = uuid4(), 0
+    path = trace_path(trace_dir(), trace_id, datetime.now(UTC).date())
+    # The trace is written before the transaction ends: with no trace, nothing is loaded.
+    with TraceWriter(path, trace_id) as trace, conn.transaction():
+        why = why_not(conn)
+        if why == HERE and if_empty:  # as asked, so nothing was refused
+            trace.emit(Notice, text=f"no made-up house was loaded: {why}")
+        elif why is not None:
+            trace.emit(Blocked, what="household", detail=f"no made-up house was loaded: {why}")
+        else:
+            made = load_house(conn, date.today(), [*HOUSE, *MADE_UP_REPAIRS])
+            trace.emit(Notice, text=f"a made-up house was loaded, with {made} jobs")
+    if why is not None:
+        if not if_empty:
+            raise HouseholdError(f"{why}. Nothing was changed")
+        print(f"Nothing was loaded: {why}. It stays as it is.")
+        return 0
     print(f"Loaded a made-up house with {made} jobs.")
     print("Next: redoubt house first")
     return 0

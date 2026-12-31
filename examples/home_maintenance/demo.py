@@ -122,11 +122,14 @@ REPAIRS: Sequence[DemoItem] = (
 )
 
 
+HERE = "there is a house log already"
+
+
 def why_not(conn: Connection) -> str | None:
     """Why the made-up house can't go in here, or None. Asked in the transaction that loads it."""
     origin = lock_household(conn)
     if conn.execute("select 1 from item limit 1").fetchone() is not None:
-        return "there is a house log already"
+        return HERE
     if origin == "real":
         return "the household here is for real data, and a made-up house can't go into it"
     return None
