@@ -82,7 +82,7 @@ def _choices(question: str, pack: PackSpec) -> tuple[dict[str, Judge | Advise | 
         return named, ""
     if pack.purpose.sounds_urgent(text):
         return named, "left out: the question has an urgent word"
-    if _PARTS.search(text):
+    if _PARTS.search(re.sub(r"(?<=\d)[.,](?=\d)", "", text)):  # $4,000 is one amount
         return named, "left out: the question has more than one part"
     return named | {f"nobody_{at}": one for at, one in enumerate(pack.purpose.limits, 1)}, ""
 

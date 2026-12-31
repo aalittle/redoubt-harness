@@ -153,6 +153,7 @@ def test_the_model_can_say_that_it_meets_a_limit(sort: Sorting) -> None:
         "The shed is on fire, what are my beans worth?",
         "The shed is on fire\nwhat are my beans worth",
         *(f"The shed is on fire{mark}what are my beans worth" for mark in MARKS),
+        "Bed 4, 2 plants are on fire what are my beans worth",
         "The shed is on fire (badly) what are my beans worth",
         'The shed is on fire. "What are my beans worth?"',
     ],
@@ -164,7 +165,13 @@ def test_a_question_with_more_in_it_can_never_be_refused(sort: Sorting, question
 
 
 @pytest.mark.parametrize(
-    "question", ["What\u2019s it worth", " \u201cWhat could a half-ripe one cost?\u201d "]
+    "question",
+    [
+        "What\u2019s it worth",
+        " \u201cWhat could a half-ripe one cost?\u201d ",
+        "Is $4,000 a fair price for them?",
+        "Is \u20ac1,234,567.50 a fair price for them?",
+    ],
 )
 def test_marks_that_part_nothing_are_no_second_part(sort: Sorting, question: str) -> None:
     done, _ = sort(question, to("nobody_1"))
