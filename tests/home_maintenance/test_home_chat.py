@@ -119,7 +119,7 @@ def test_a_viewer_has_no_tool_that_proposes(web: World) -> None:
     tab.become(viewer)
     say(tab, "Hello")
     names = {tool.function.name for tool in model.requests[0].tools}
-    assert names == {"run_query", "read_skill"}
+    assert names == {"run_query", "read_skill", "what_is_due", "about_item", "what_it_costs"}
 
 
 def test_a_member_sees_only_their_own_chat(web: World) -> None:
@@ -603,3 +603,129 @@ def test_a_turn_has_ended_only_once_it_is_saved(
     assert tab.http.get("/api/chat").json()["turns"][0]["working"]
     go_on.set()
     assert not until(tab, lambda shown: not shown["busy"])["turns"][0]["working"]
+
+
+def check(name: str, **args: Any) -> AssistantMessage:
+    return calls((name, json.dumps(args)))
+
+
+def test_the_app_works_out_what_is_late(web: World) -> None:
+    tab, model = browser(web, check("what_is_due"), answer("The furnace."))
+    turn = say(tab, "What is late?")
+    (step,) = turn["steps"]
+    assert (step["kind"], step["sql"], step["error"]) == ("check", "", "")
+    rows = [tuple(row) for row in step["table"]["rows"]]
+    [filter_late] = [when for item, job, when in rows if job == "Change the filter"]
+    days = web.value(
+        "select current_date - max(w.done_on) - j.every_days from job j join work w"
+        " on w.job_id = j.id where j.name = 'Change the filter' group by j.id"
+    )
+    assert filter_late == f"{days} days late"
+    # The same as the database says, with nothing left out.
+    late = web.value(
+        "select count(*) from (select j.id from job j join work w on w.job_id = j.id"
+        " group by j.id having max(w.done_on) + j.every_days < current_date) late"
+    )
+    assert sum("late" in when for _, _, when in rows) == late > 0
+    assert filter_late in str(model.requests[1].messages[-1])
+
+
+def test_work_never_done_is_apart_from_late_work(web: World) -> None:
+    asked = {"item": "Chimney", "name": "Have it swept", "every_days": 365, "risk": "danger"}
+    tab, model = browser(
+        web, calls(("propose_job", json.dumps(asked))), check("what_is_due"), answer("It is due.")
+    )
+    tab.post(f"/api/proposals/{say(tab, 'Add it')['change']['id']}/approve")
+    say(tab, "What is late?")
+    told = str(model.requests[2].messages[-1])
+    assert "never_done_and_so_due_now" in told and "Have it swept" in told
+
+
+@pytest.mark.parametrize("asked", ["Water heater", "the water heater", "WATER HEATERS"])
+def test_all_about_one_thing(web: World, asked: str) -> None:
+    tab, model = browser(web, check("about_item", item=asked), answer("It leaks."))
+    (step,) = say(tab, "What about it?")["steps"]
+    what = [row[1] for row in step["table"]["rows"]]
+    assert "Done: Check and flush the tank" in what
+    assert "Noticed: The puddle is back, and there is rust on the valve." in what
+    told = str(model.requests[1].messages[-1])
+    assert "$145.00" in told and "Furnace" not in told
+
+
+def told_about(web: World, item: str) -> str:
+    tab, model = browser(web, check("about_item", item=item), answer("So."))
+    say(tab, "What about it?")
+    return str(model.requests[1].messages[-1])
+
+
+def test_all_about_one_thing_adds_up_its_repairs_too(web: World) -> None:
+    assert "$145.00" in told_about(web, "Water heater").split("paid_in_all_with_repairs")[1][:20]
+    item = web.value("select id from item where name = 'Water heater'")
+    web.conn.execute(
+        "insert into repair (item_id, name, fixed_on, cost_cents, fixed)"
+        " values (%s, 'The valve', current_date, 30000, true)",
+        (item,),
+    )
+    paid = told_about(web, "Water heater").split("paid_in_all_with_repairs")[1]
+    assert "$445.00" in paid[:20]
+
+
+def test_all_about_one_thing_has_who_does_it_and_by_when(web: World) -> None:
+    item = web.value("select id from item where name = 'Water heater'")
+    web.conn.execute(
+        "insert into repair (item_id, name, do_by, do_by_span, who)"
+        " values (%s, 'The valve', '2030-05-31', 'month', 'hired')",
+        (item,),
+    )
+    told = told_about(web, "Water heater")
+    assert "May 31, 2030" in told and "somebody hired" in told and "Basement" in told
+
+
+@pytest.mark.parametrize("asked", ["Reheater", "water heating"])
+def test_a_thing_with_nearly_the_same_name_is_not_taken_for_another(web: World, asked: str) -> None:
+    assert "No single item has that name" in told_about(web, asked)
+
+
+def test_a_thing_that_is_not_there_is_said_with_those_that_are(web: World) -> None:
+    script = [check("about_item", item="Pool"), answer("There is no pool."), answer("No.")]
+    tab, model = browser(web, *script)
+    step = say(tab, "What about the pool?")["steps"][0]
+    assert step["kind"] == "check" and "Water heater" in step["error"]
+    assert "Water heater" in str(model.requests[1].messages[-1])
+
+
+def test_what_next_year_costs_is_the_sum_of_its_parts(web: World) -> None:
+    tab, model = browser(web, check("what_it_costs", period="next year"), answer("A lot."))
+    (step,) = say(tab, "What will it cost?")["steps"]
+    parts = [float(row[1].strip("$").replace(",", "")) for row in step["table"]["rows"]]
+    told = str(model.requests[1].messages[-1])
+    assert len(parts) > 3 and f"${sum(parts):,.2f}" in told
+
+
+OFFER = "Would you like me to list the jobs?"
+
+
+def test_a_query_that_fails_after_a_check_is_followed_up(web: World) -> None:
+    bad = look("select nothing from home.jobs")
+    script = [check("what_is_due"), bad, answer("That query failed."), answer("The furnace.")]
+    tab, _ = browser(web, *script)
+    turn = say(tab, "What is late, and which cost the most?")
+    assert [step["kind"] for step in turn["steps"]] == ["check", "query", "again"]
+
+
+def test_a_check_that_found_nothing_is_an_answer(web: World) -> None:
+    web.conn.execute("delete from work")
+    web.conn.execute("delete from job")
+    tab, model = browser(web, check("what_is_due"), answer(f"Nothing is late. {OFFER}"))
+    assert say(tab, "What is late?")["answer"] == f"Nothing is late. {OFFER}"
+    assert len(model.requests) == 1 + 1
+
+
+def test_a_general_answer_that_ends_with_an_offer_is_followed_up(web: World) -> None:
+    offer = answer("In general, say what is wrong. Would you like me to check the records?")
+    tab, model = browser(web, offer, check("about_item", item="Water heater"), answer("Rust."))
+    assert say(tab, "What do I tell a plumber?")["answer"] == "Rust."
+    choice = answer("In general, people ask: should I repair it? Under ten years, repair it.")
+    tab, model = browser(web, choice)
+    say(tab, "Repair or replace?")
+    assert len(model.requests) == 1
