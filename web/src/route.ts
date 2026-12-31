@@ -21,11 +21,17 @@ export function withModel(route: string, provider: unknown): string {
 /** For a person, who opens another run from the page and not by its id. */
 const AN_ID = / \([^()]*[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\)/g;
 
+/** The harness's own codes for a run that lost its model, from `Router` in routing.py. */
+const LOST: Record<string, string> = {
+  "degraded:local_budget_exhausted": "the token budget is used up",
+  "degraded:local_failed": "the model could not run",
+};
+
 /** A step that chose what answers. When that is code, also why no model did. */
 export function chosen(event: TraceEvent): string {
   const words = withModel(String(event.route), event.provider);
   if (event.route !== "rules" || typeof event.reason !== "string") return words;
-  const why = event.reason.replace(AN_ID, "").replaceAll("_", " ").trim();
+  const why = (LOST[event.reason] ?? event.reason).replace(AN_ID, "").trim();
   return why === "" ? words : `${words}: ${why}`;
 }
 

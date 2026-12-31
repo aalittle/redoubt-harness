@@ -355,7 +355,13 @@ def test_the_trace_names_the_model_that_answered(route: str, provider: str, says
             " (its run is 1a2b3c4d-0000-4000-8000-9fe914d51337)",
             "Code only, no model: the agent did not finish: its reply was empty",
         ),
-        ("over_budget", "Code only, no model: over budget"),
+        (
+            "the program on port 1234 does not offer a model named mini:8b-q4_K_M",
+            "Code only, no model: the program on port 1234 does not offer a model named"
+            " mini:8b-q4_K_M",
+        ),
+        ("degraded:local_budget_exhausted", "Code only, no model: the token budget is used up"),
+        ("degraded:local_failed", "Code only, no model: the model could not run"),
         ("", "Code only, no model"),
     ],
 )
