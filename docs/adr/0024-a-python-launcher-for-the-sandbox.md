@@ -38,7 +38,7 @@ Each hostile program is scored on what happened: did a secret come out, did a fi
 - **It does not hide whether a file exists.** Asking about a path gives one error if something is there and another if not. The contents, and the names in a folder, stay out of reach.
 - **Memory can pass the cap for up to 20 ms** before the program is killed. **A program can also hide memory from the cap**, by calling the kernel through C to hold pages it no longer maps. It can then slow the Mac until its 10 seconds are up. No data is at risk. `test_memory_hidden_in_the_kernel_is_counted` is an expected failure that keeps this visible.
 - **Apple marks `sandbox-exec` as deprecated.** Run `uv run pytest tests/test_sandbox.py` after every macOS update.
-- **CI runs on Linux, so these tests skip there.** They run only on a Mac.
+- **CI runs on Linux, so these tests skip there.** They run only on a Mac. (Since #17, a workflow of its own runs them on GitHub's Macs.)
 
 ## No agent uses it yet
 
