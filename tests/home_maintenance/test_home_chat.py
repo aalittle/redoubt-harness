@@ -4,12 +4,14 @@ import json
 import time
 from collections.abc import Callable
 from dataclasses import replace
+from pathlib import Path
 from threading import Event
 from typing import Any
 
+import home_maintenance.chat
 import pytest
 from fakes import FakeProvider, answer, calls
-from home_maintenance.chat import CHANGES, chat
+from home_maintenance.chat import CHANGES, TABLES, chat
 from home_maintenance.chat_score import QUESTIONS
 from home_maintenance.pack import build_pack
 from home_world import Home
@@ -165,6 +167,33 @@ def test_a_look_that_failed_or_found_nothing_is_no_answer(web: World, sql: str, 
     assert say(tab, "Is there a furnace?")["answer"] == "There is one."
     asked = [one.content for one in model.requests[2].messages if isinstance(one, UserMessage)]
     assert asked[-1] == push
+
+
+def test_an_answer_stands_when_the_look_after_it_fails(web: World) -> None:
+    none = look("SELECT item FROM ask.repairs WHERE priority = 'now'")
+    bad, worse = look("SELECT nope FROM ask.repairs"), look("SELECT no FROM ask.repairs")
+    tab, model = browser(web, none, answer("There are none."), bad, worse, answer("Yes."))
+    turn = say(tab, "Which repairs are marked Immediate?")
+    assert (turn["answer"], turn["problem"]) == ("There are none.", "")
+    (notice,) = turn["notices"]
+    assert notice.startswith("It looked once more, and that came to nothing.")
+    say(tab, "Sure?")
+    assert "There are none." in str(model.requests[4].messages)
+
+
+def test_work_that_was_never_done_counts_as_due(web: World) -> None:
+    """In SQL a missing day is never before today, so the model has to look for it by name."""
+    web.value(
+        "insert into job (item_id, name, every_days, risk)"
+        " select min(id), 'Look at the cap', 365, 'danger' from item returning id"
+    )
+    folder = Path(home_maintenance.chat.__file__).parent / "skills"
+    (first,) = [one for one in read_skills(folder) if one.name == "what-to-do-first"]
+    due = "last_done is null or last_done + every_days < current_date"
+    assert due in first.steps and due in TABLES["ask.jobs"].lower()
+    tab, _ = browser(web, look(f"SELECT job FROM ask.jobs WHERE {due}"), answer("Look."))
+    (step,) = say(tab, "What is late?")["steps"]
+    assert ["Look at the cap"] in step["table"]["rows"]
 
 
 def test_two_queries_in_one_call_are_named_as_the_mistake(web: World) -> None:

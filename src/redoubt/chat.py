@@ -259,7 +259,8 @@ _CLAIMS = re.compile(
     r"|deleted|removed)\b",
     re.IGNORECASE,
 )
-NOT_CHANGED = "Nothing was changed or proposed, whatever the answer says."
+# True of the answer it stands under, also where an earlier one did propose or save something.
+NOT_CHANGED = "This answer itself changed nothing and proposed nothing."
 # A small model often asks if it may look, or says that it will. Nobody has to say yes to reading,
 # so code says it, once. It also ends too early after a query that failed or found nothing.
 _OFFERS = re.compile(
@@ -371,8 +372,14 @@ def answer(
         turn.steps.append(Step("again", WHY[push]))
         done.append(("earlier_turn", f"run {result.run_id}"))
         earlier += result.turn
-        result = run(push)
-        said += result.turn
+        first, result = result, run(push)
+        if result.turn:
+            said += result.turn
+        else:  # what it had said still stands, and the person hears that it is all there is
+            again = f"It looked once more, and that came to nothing. {why_not(result)}"
+            result = replace(first, run_id=result.run_id, notices=[*result.notices, again])
+        # What the scanner took out of the first run also bears on the answer.
+        result.notices = [*dict.fromkeys([*first.notices, *result.notices])]
     turn.run_id, turn.notices = result.run_id, result.notices
     if result.stop_reason == "answered":
         turn.answer = result.answer or ""
