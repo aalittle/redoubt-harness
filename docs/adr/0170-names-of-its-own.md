@@ -26,7 +26,7 @@ The move works in both directions, because it goes from what the database has to
 - **A migration of the app that makes the views again under a new name.** An app's files can't change roles, and a file can't remove a schema that it needs to be able to run.
 - **Copy the data into a new database.** It writes every row to change two names.
 - **Let the harness name both, and take the fields away.** Then every app would have to change at once.
-- **Move an app in `redoubt app add` too.** Adding can fail halfway, and then puts the older files back. It still refuses a version that reads through other names.
+- **Move an app in `redoubt app add` too.** Adding can fail halfway, and then puts the older files back. It still refuses a version that reads through other names, and says how to take the data along: a backup, restored in a new database.
 
 ## Consequences
 
