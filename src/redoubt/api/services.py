@@ -19,7 +19,8 @@ from redoubt.surface import PackSurface, Screen
 
 @dataclass(frozen=True)
 class Services:
-    """Everything the server needs, passed in rather than looked up, so tests can supply it."""
+    """Everything the server needs, passed in rather than looked up, so tests can supply it. There
+    is one of these for each app that has screens."""
 
     settings: DbSettings
     kinds: Kinds

@@ -128,7 +128,7 @@ def say(here: Here, body: ChatBody, request: Request) -> dict[str, Any]:
 
     def begin() -> None:
         turns.append(turn)
-        here.chatting = member.id
+        here.looking.chatting = (here.services.app, member.id)
 
     if not here.looking.start(work, begin):
         raise HTTPException(409, "the model is still busy with another question; try again soon")
@@ -139,9 +139,9 @@ def say(here: Here, body: ChatBody, request: Request) -> dict[str, Any]:
 def stop(here: Here, body: Body, request: Request) -> dict[str, Any]:
     with here.database() as conn:
         member = here.member_of(conn, request)
-    turns = here.chats.get(member.id, [])
+    turns, mine = here.chats.get(member.id, []), (here.services.app, member.id)
     if not here.looking.stop(
-        lambda: here.chatting == member.id and bool(turns) and not turns[-1].ended
+        lambda: here.looking.chatting == mine and bool(turns) and not turns[-1].ended
     ):
         raise HTTPException(403, "only the person who asked may stop it")
     return {"stopping": True}

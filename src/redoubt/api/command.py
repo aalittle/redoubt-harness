@@ -9,29 +9,31 @@ import sys
 import threading
 import time
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import psycopg
 
-from redoubt.agents import AgentSpec, PackSpec, Registry, RegistryError
-from redoubt.ask import choose_agent, trace_dir
+from redoubt.agents import AgentSpec, PackSpec, RegistryError
+from redoubt.ask import build_packs, choose_agent, trace_dir
 from redoubt.db.audit import AuditError
 from redoubt.db.command import command_connection, record_failure, require_sound_database
 from redoubt.db.packs import PackDb, discover_packs
 from redoubt.db.settings import DbSettings, SettingsError, load_settings
 from redoubt.evals import results_dir
 from redoubt.folder import files_dir
-from redoubt.memory import MemorySetup, erase_expired, memory_setup
+from redoubt.memory import erase_expired, memory_setup
 from redoubt.providers.choice import read_choice
 from redoubt.providers.one_thread import Models
 from redoubt.reading import Reader
 from redoubt.retention import RetentionError, sweep
 from redoubt.signing import load_or_create_key
-from redoubt.surface import PackSurface, Screen
+from redoubt.surface import PackSurface, Screen, Theme
 
 if TYPE_CHECKING:  # the web framework loads only when the server starts
     from redoubt.api.guard import Guard
+    from redoubt.api.services import Services
 
 HOST = "127.0.0.1"  # not a setting, on purpose
 DEFAULT_PORT = 8321
@@ -171,23 +173,41 @@ def _serve(app: object, taken: socket.socket) -> bool:
     return server.started
 
 
-def _parts_of(
-    packs: Sequence[PackDb],
-) -> tuple[Registry, PackSpec | None, MemorySetup]:
-    """What the installed apps give the page: their proposals, the one with screens, and memory."""
-    registry, memory = Registry(), MemorySetup()
-    offered: list[PackSpec] = []
-    for pack in packs:
-        if pack.build is not None:
-            spec = pack.build()
-            registry.add_pack(spec)
-            if spec.memory_types:
-                memory = memory_setup(spec)
-            if spec.surface is not None:
-                offered.append(spec)
-    if len(offered) > 1:
-        raise RegistryError("the web UI shows one pack, and several offer screens")
-    return registry, offered[0] if offered else None, memory
+def _services_for(base: "Services", pack: PackDb, spec: PackSpec) -> "Services":
+    """What the server needs for one app that has screens."""
+    assert spec.surface is not None
+
+    def shown() -> PackSpec:
+        """Built again each time: the pack reads the names in the data when it is built."""
+        built = None if pack.build is None else pack.build()
+        if built is None or built.surface is None:
+            raise RegistryError(f"{pack.name} no longer offers screens")
+        return built
+
+    def asker() -> tuple[AgentSpec, Reader]:
+        agent, _ = choose_agent([pack], None)
+        if agent.reader is None:
+            raise RegistryError(f"agent {agent.name} has no reader")
+        return agent, agent.reader
+
+    def screens() -> tuple[str, Sequence[Screen]]:
+        now = shown()
+        return now.name, () if now.surface is None else now.surface.every_screen()
+
+    return replace(
+        base,
+        surface=spec.surface,
+        asker=asker,
+        screens=screens,
+        pack=shown,
+        app=spec.name,
+        purpose=spec.purpose,
+        no_app=None,
+    )
+
+
+def _no_asker() -> tuple[AgentSpec, Reader]:
+    raise RegistryError("no installed app has screens")
 
 
 def _run(args: argparse.Namespace, taken: socket.socket) -> int:
@@ -201,69 +221,43 @@ def _run(args: argparse.Namespace, taken: socket.socket) -> int:
         packs = discover_packs()
         require_sound_database("web", trace_dir(), packs)
         erase_expired(settings, trace_dir())
-        registry, offered, memory = _parts_of(packs)
-        surface = (offered and offered.surface) or PackSurface()
+        registry, built = build_packs(packs)
         key = load_or_create_key()
         models = Models(read_choice())
     except (AuditError, SettingsError, RegistryError, psycopg.Error, ValueError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
 
-    def asker() -> tuple[AgentSpec, Reader]:
-        agent, _ = choose_agent(packs, None)
-        if agent.reader is None:
-            raise RegistryError(f"agent {agent.name} has no reader")
-        return agent, agent.reader
-
-    def shown() -> PackSpec | None:
-        """Built again each time: the pack reads the names in the data when it is built."""
-        for pack in packs:
-            if pack.build is not None:
-                spec = pack.build()
-                if spec.surface is not None:
-                    return spec
-        return None
-
-    def screens() -> tuple[str, Sequence[Screen]]:
-        spec = shown()
-        if spec is None or spec.surface is None:
-            return "", ()
-        return spec.name, spec.surface.every_screen()
-
-    def asked_for() -> PackSpec:
-        spec = shown()
-        if spec is None:
-            raise RegistryError("no pack offers screens")
-        return spec
-
-    static = load_static(STATIC, surface.theme) if STATIC.is_dir() else {}
+    by_name = {pack.name: pack for pack in packs}
+    offered = [spec for spec in built if spec.surface is not None]
+    themes: dict[str, Theme] = {
+        spec.name: spec.surface.theme for spec in offered if spec.surface is not None
+    }
+    first = ((offered[0].surface if offered else None) or PackSurface()).theme
+    static = load_static(STATIC, first, themes) if STATIC.is_dir() else {}
     if "/" not in static:
         print(_no_page(), file=sys.stderr)
         return 1
     no_app = None
-    if offered is None:
+    if not offered:
         no_app = "The installed app has no screens." if packs else "No app is installed."
-    app = create_app(
-        Services(
-            settings=settings,
-            kinds=registry.proposal_kinds,
-            surface=surface,
-            asker=asker,
-            trace_root=trace_dir(),
-            master_key=key,
-            port=args.port,
-            static=static,
-            memory=memory,
-            screens=screens,
-            tests=results_dir(),
-            local=models,
-            pack=asked_for,
-            app="" if offered is None else offered.name,
-            purpose=None if offered is None else offered.purpose,
-            no_app=no_app,
-            folder=files_dir(),
-        )
+    base = Services(
+        settings=settings,
+        kinds=registry.proposal_kinds,
+        surface=PackSurface(),
+        asker=_no_asker,
+        trace_root=trace_dir(),
+        master_key=key,
+        port=args.port,
+        static=static,
+        memory=memory_setup(*built),
+        tests=results_dir(),
+        local=models,
+        no_app=no_app,
+        folder=files_dir(),
     )
+    services = [_services_for(base, by_name[spec.name], spec) for spec in offered] or [base]
+    app = create_app(*services)
     _erase_every_hour(settings)
     _say_how(app, models.about(), models.missing(), no_app)
     if args.opens and sys.platform == "darwin":

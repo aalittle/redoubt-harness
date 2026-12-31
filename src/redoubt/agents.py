@@ -123,6 +123,12 @@ class Registry:
         read = {name for agent in pack.agents for name in agent.memory_reads}
         if unread := memory_types - read:  # a note nobody reads is kept for nothing
             raise RegistryError(f"pack {pack.name}: no agent reads {sorted(unread)}")
+        # An agent reads notes by the name of their type, so it would read the other app's.
+        for other in self._packs.values():
+            if clash := memory_types & {memory.name for memory in other.memory_types}:
+                raise RegistryError(
+                    f"packs {other.name} and {pack.name} both have memory types: {sorted(clash)}"
+                )
         names = [agent.name for agent in pack.agents]
         if len(names) != len(set(names)):
             raise RegistryError(f"pack {pack.name} declares an agent name twice")
