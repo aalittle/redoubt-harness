@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from "react";
 import { post, type Block, type Looked } from "./api";
-import { AtWork, Causes, InGeneral, More, useLook } from "./Inquiry";
+import { AtWork, Causes, InGeneral, More, useLook, wroteFirst } from "./Inquiry";
 import { By, Failure, Message } from "./messages";
 import { Button } from "./parts";
 import { when } from "./shared";
@@ -53,6 +53,12 @@ export function Why({
     </Button>
   );
   const taken = steps.length === 1 ? "The step it took" : `The ${steps.length} steps it took`;
+  const said = found && (
+    <>
+      {found.general.length > 0 && <h4>What your records say</h4>}
+      <Causes parts={[...found.causes, found.left].map((part) => ({ ...part, paint: "" }))} found={found} detail={shown?.detail ?? ""} guess={shown?.guess ?? ""} />
+    </>
+  );
   return (
     <section className="why" ref={place} tabIndex={-1} aria-label={block.label}>
       <h2>{block.label}</h2>
@@ -73,12 +79,12 @@ export function Why({
       <div ref={answer} tabIndex={-1} className="came">
         {found && (
           <>
-            {found.general.length > 0 && <By agent wrote />}
+            {wroteFirst(found) && <By agent wrote />}
             <p className="sums-up">{found.headline.replace(/\.$/, "")}.</p>
             {found.note && <p>{found.note}</p>}
+            {found.records_first && said}
             <InGeneral found={found} />
-            {found.general.length > 0 && <h4>What your records say</h4>}
-            <Causes parts={[...found.causes, found.left].map((part) => ({ ...part, paint: "" }))} found={found} detail={shown?.detail ?? ""} guess={shown?.guess ?? ""} />
+            {!found.records_first && said}
             <p className="quiet">
               {found.by_agent
                 ? "Chosen by the model on this computer, and it can be wrong. Code worked out every amount."
