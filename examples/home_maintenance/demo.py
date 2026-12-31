@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 from home_maintenance.reminders import Connection
-from redoubt.app import create_household, household_id
+from redoubt.app import HouseholdError, create_household, household_id, lock_household
 
 
 @dataclass(frozen=True)
@@ -122,16 +122,32 @@ REPAIRS: Sequence[DemoItem] = (
 )
 
 
+HERE = "there is a house log already"
+
+
+def why_not(conn: Connection) -> str | None:
+    """Why the made-up house can't go in here, or None. Asked in the transaction that loads it."""
+    origin = lock_household(conn)
+    if conn.execute("select 1 from item limit 1").fetchone() is not None:
+        return HERE
+    if origin == "real":
+        return "the household here is for real data, and a made-up house can't go into it"
+    return None
+
+
 def load_house(conn: Connection, today: date, house: Sequence[DemoItem] = HOUSE) -> int:
-    """A household whose data is marked as made up, and its house log. Returns the number of jobs.
-    Raises HouseholdError, and changes nothing, if there is a household already."""
+    """The made-up house, in the household that is here or in a new one. Returns the number of jobs.
+    Raises HouseholdError, and changes nothing, if the household is for real data or has a log."""
 
     def ago(count: int) -> date:
         return today - timedelta(days=count)
 
     count = 0
     with conn.transaction():
-        create_household(conn, "Sample house (made up)", "Sam", "synthetic")
+        if (why := why_not(conn)) is not None:
+            raise HouseholdError(f"{why}. Nothing was changed")
+        if lock_household(conn) is None:
+            create_household(conn, "Sample house (made up)", "Sam", "synthetic")
         home = household_id(conn)
         for item in house:
             made = conn.execute(

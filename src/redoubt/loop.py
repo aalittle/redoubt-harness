@@ -12,7 +12,7 @@ import time
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
-from typing import Any, Literal, NoReturn, Protocol, cast
+from typing import Any, Literal, NoReturn, Protocol, cast, get_args
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ValidationError
@@ -68,6 +68,8 @@ from redoubt.trace import (
     clean_text,
 )
 
+NOT_RUN = "not run: one change or one answer at a time. Call it again if it is still needed"
+Became = Literal["awaiting_approval", "saved", "not saved", "undone"]
 StopReason = Literal[
     "answered", "awaiting_approval", "budget_exhausted", "limit_reached", "stopped", "error"
 ]
@@ -709,6 +711,9 @@ class _Run:
                     self.emit_tool_call(later)
                     detail = f"{later.function.name[:TOOL_NAME_IN_ERRORS]}: after {after}"
                     self.trace.emit(Blocked, what=what, detail=detail)
+                    # Each call needs a result, or no model can read this turn later on. The one
+                    # that ended the run stays last, where `settled` finds it.
+                    messages.insert(-1, self.document(later.id, {"error": NOT_RUN}))
                 raise _Stop("answered" if self.answered else "awaiting_approval")
 
     def question(self, user_input: str) -> UserMessage:
@@ -854,6 +859,18 @@ class _Run:
             # Every call gets a result, so the conversation stays valid for the next model call.
             messages.append(self.history(reply))
             self.run_calls(reply.tool_calls, messages)
+
+
+def settled(turn: Sequence[Message], status: Became) -> list[Message]:
+    """The messages of a run that ended in a proposal, with what became of it since. The run left
+    it waiting, and the next turn of a conversation would go on believing that."""
+    if status not in get_args(Became):  # it reaches the model without the scanner
+        raise ValueError("no such outcome")
+    said = list(turn)
+    if said and isinstance(last := said[-1], ToolMessage):
+        now = DocumentContent(document=Document(data={"status": status}))
+        said[-1] = ToolMessage(tool_call_id=last.tool_call_id, content=[now])
+    return said
 
 
 def _check_boundary(

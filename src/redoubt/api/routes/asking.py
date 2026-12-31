@@ -9,10 +9,18 @@ from starlette.exceptions import HTTPException
 from redoubt.api.bodies import AskBody
 from redoubt.api.replies import answer_json
 from redoubt.api.runs import list_runs, may_correct, one_run, show_run
-from redoubt.api.server import Here
+from redoubt.api.server import Here, Server
 from redoubt.ask import run_reading
+from redoubt.members import Member
 
 routes = APIRouter()
+
+
+def refuse_elsewhere(here: Server, member: Member, run_id: UUID) -> None:
+    """Another app's question. This one would read the same words in its own way."""
+    run = one_run(here.services.trace_root, member, run_id)
+    if run is not None and here.is_elsewhere(run["app"]):
+        raise HTTPException(409, "that was asked in another app; ask it again there")
 
 
 @routes.post("/api/ask")
@@ -31,6 +39,8 @@ def ask(here: Here, body: AskBody, request: Request) -> dict[str, Any]:
         here.services.trace_root, member, body.corrects
     ):
         raise HTTPException(404, "the question you are correcting has no trace; ask it again")
+    if body.corrects is not None:
+        refuse_elsewhere(here, member, body.corrects)
     if here.services.no_app is not None:
         raise HTTPException(409, here.services.no_app)
     agent, reader = here.services.asker()
@@ -51,7 +61,7 @@ def ask(here: Here, body: AskBody, request: Request) -> dict[str, Any]:
 def runs(here: Here, request: Request) -> dict[str, Any]:
     with here.database() as conn:
         member = here.member_of(conn, request)
-    return {"runs": list_runs(here.services.trace_root, member)}
+    return {"runs": list_runs(here.services.trace_root, member, here.is_elsewhere)}
 
 
 @routes.get("/api/runs/{run_id}")
@@ -61,7 +71,10 @@ def run(here: Here, run_id: UUID, request: Request) -> dict[str, Any]:
         sections = show_run(conn, here.services.kinds, here.services.trace_root, member, run_id)
     if sections is None:
         raise HTTPException(404, "no such run")
-    return {"sections": sections, "run": one_run(here.services.trace_root, member, run_id)}
+    found = one_run(here.services.trace_root, member, run_id)
+    if found is not None and here.is_elsewhere(found["app"]):
+        found["again"] = False  # its steps, and not an answer of this app's
+    return {"sections": sections, "run": found}
 
 
 @routes.post("/api/runs/{run_id}/answer")
@@ -74,6 +87,7 @@ def answer_again(here: Here, run_id: UUID, request: Request) -> dict[str, Any]:
     run = one_run(here.services.trace_root, member, run_id)
     if run is None or not may_correct(here.services.trace_root, member, run_id):
         raise HTTPException(404, "that question is no longer kept; ask it again")
+    refuse_elsewhere(here, member, run_id)
     if not run["again"]:
         raise HTTPException(409, "only the steps of that answer are kept; ask it again")
     if here.services.no_app is not None:

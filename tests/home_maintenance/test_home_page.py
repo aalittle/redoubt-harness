@@ -145,7 +145,7 @@ def test_the_commands_load_the_house_once_and_answer(
     assert home.rows("household")[0] and len(home.rows("job")) == 7
     before = home.log()
     assert main(["house", "load"]) == 1
-    assert "already has a household" in capsys.readouterr().err
+    assert "a house log already" in capsys.readouterr().err
     assert main(["house", "first", "--fixed-order"]) == 0
     said = capsys.readouterr().out
     assert "No model is used" in said and "First: Water heater" in said

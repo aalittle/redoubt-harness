@@ -8,7 +8,7 @@ from itertools import pairwise
 
 from redoubt.app import DbSettings, ReadLogin, ToolError, ToolResult, read_only
 
-READ_ROLE = "redoubt_ask"
+READ_ROLE = "redoubt_read_home_maintenance"
 RISKS = ("danger", "damage", "cost", "comfort")  # the worst first
 SOON = 30  # days: work due within these is shown with the work that is late
 AGAIN = 90  # days: noticed twice within these is noticed again and again
@@ -16,14 +16,14 @@ NOTES_READ = 6  # the newest ones about an item
 
 JOBS = (
     "SELECT id, item, place, job, every_days, risk, last_done, remind_on, details, priority, rank,"
-    " who FROM ask.jobs"
+    " who FROM home.jobs"
 )
-WORK = "SELECT job_id, done_on, cost, id FROM ask.work ORDER BY done_on, id"
+WORK = "SELECT job_id, done_on, cost, id FROM home.work ORDER BY done_on, id"
 REPAIRS = (
     "SELECT id, item, repair, details, noticed_on, estimate, fixed, fixed_on, cost, remind_on,"
-    " priority, rank, who, do_by, do_by_span FROM ask.repairs ORDER BY id"
+    " priority, rank, who, do_by, do_by_span FROM home.repairs ORDER BY id"
 )
-NOTICED = "SELECT item, noticed_on, said FROM ask.noticed ORDER BY noticed_on, id"
+NOTICED = "SELECT item, noticed_on, said FROM home.noticed ORDER BY noticed_on, id"
 
 
 def as_read_role(settings: DbSettings, sql: str) -> ToolResult:

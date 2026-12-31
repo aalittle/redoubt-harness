@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { get, getQuietly, post, type Outcome, type Proposal } from "./api";
+import { get, getQuietly, post, type Asked, type Outcome, type Proposal } from "./api";
+import { lands } from "./handback";
+import { Earlier } from "./Earlier";
 import { Failure, Loading, Message } from "./messages";
 import { Button } from "./parts";
 import { ModelProgress } from "./Progress";
@@ -8,9 +10,10 @@ import { asText, plural, useAction } from "./shared";
 const PATH = "/api/chat";
 const EVERY = 700; // milliseconds between looks while the model works
 const MOST = 1000; // letters in what a person types
+const NEAR = 80; // px from the end that still counts as reading the end
 
 type Step = {
-  kind: "query" | "skill" | "change";
+  kind: "query" | "skill" | "change" | "again";
   label: string;
   sql: string;
   table: { columns: string[]; rows: unknown[][] } | null;
@@ -23,14 +26,16 @@ type Turn = {
   steps: Step[];
   answer: string;
   change: Proposal | null; // it waits for a yes or a no
-  decided: "saved" | "not saved" | null;
-  was: string; // the change in a line, once it is decided
+  decided: "saved" | "not saved" | "undone" | null;
+  undo: { form: string; change: string } | null; // how to take back what was saved
+  was: string; // the change in a line
   problem: string;
   notices: string[];
   run_id: string | null;
   working: boolean;
 };
 type Shown = {
+  id: string; // of the conversation that is open
   turns: Turn[];
   busy: boolean;
   no_model: string | null;
@@ -39,194 +44,354 @@ type Shown = {
   skills: { name: string; about: string }[];
 };
 
-/** An open conversation, where the model decides what to look up. A prototype: what it did stands
+const DECIDED = { saved: "Saved.", "not saved": "Not saved.", undone: "Undone. It is as it was before." };
+
+/** What a screen reader hears once a turn has ended. */
+const heard = ({ answer, change, was, problem }: Turn) =>
+  change ? `A change waits for you: ${was}` : problem ? `There is no answer. ${problem}` : answer;
+
+/** The conversation beside every page, where the model decides what to look up. It stays while the
+ * page changes, and is only hidden when closed, so nothing typed is lost. What the model did stands
  * above each answer, because the answer itself is the model's own words. */
-export function Chat({ owner, onSteps, onChanged }: { owner: boolean; onSteps: (run: string) => void; onChanged: () => void }) {
+export function Chat({
+  open,
+  over,
+  owner,
+  fix,
+  fresh,
+  onHide,
+  onSteps,
+  onChanged,
+}: {
+  open: boolean;
+  over: boolean; // it lies over the page, and nothing else can be reached
+  owner: boolean;
+  fix: string; // what to do when there is no model
+  fresh: string; // changes when something elsewhere may have decided on a change
+  onHide: () => void;
+  onSteps: (run: string) => void;
+  onChanged: () => void;
+}) {
   const [shown, setShown] = useState<Shown | null>(null);
   const [text, setText] = useState("");
   const [stopping, setStopping] = useState(false);
-  const { busy, note, act } = useAction();
-  const end = useRef<HTMLDivElement>(null);
+  const [listing, setListing] = useState(false); // the earlier chats stand here instead
+  const [told, setTold] = useState(""); // for a screen reader
+  const { busy, note, act, clear } = useAction();
+  const field = useRef<HTMLTextAreaElement>(null);
+  const talk = useRef<HTMLDivElement>(null);
+  const atEnd = useRef(true); // the person reads the end, so it may move along
   const load = useCallback(async () => setShown(await get<Shown>(PATH)), []);
   useEffect(() => {
     void act(load);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
+
   const turns = shown?.turns ?? [];
-  const working = turns.at(-1)?.working ?? false;
-  const waits = turns.at(-1)?.change; // its button is the main one then, and not Send
+  const last = turns.at(-1);
+  const working = last?.working ?? false;
+  const waits = last?.change; // its button is the main one then, and not Send
   useEffect(() => {
+    const gone = new AbortController();
+    const look = () =>
+      void getQuietly(PATH, gone.signal).then((reply) => setShown(reply as Shown)).catch(() => undefined);
     if (!working) {
       setStopping(false);
-      return;
+      look(); // a change in it can be decided in To do as well
+      return () => gone.abort();
     }
-    const gone = new AbortController();
-    const timer = window.setInterval(
-      () => void getQuietly(PATH, gone.signal).then((reply) => setShown(reply as Shown)).catch(() => undefined),
-      EVERY,
-    );
+    const timer = window.setInterval(look, EVERY);
     return () => {
       gone.abort();
       window.clearInterval(timer);
     };
-  }, [working]);
-  // What is new is at the end. Only when a turn begins or ends, so that a person can read back.
+  }, [working, fresh]);
+
+  const worked = useRef(false);
   useEffect(() => {
-    if (turns.length > 0) end.current?.scrollIntoView({ block: "end" });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [turns.length, working]);
+    if (worked.current && !working && last) setTold(heard(last));
+    if (working) setTold("");
+    worked.current = working;
+  }, [working, last]);
+
+  // What is new is at the end. Someone who reads further back is left where they are.
+  const steps = last?.steps.length ?? 0;
+  useEffect(() => {
+    const box = talk.current;
+    if (!box || !open || !atEnd.current) return;
+    const answer = working ? null : box.querySelector<HTMLElement>(".turns > li:last-child > .replied");
+    box.scrollTop = box.scrollHeight;
+    // Of a long answer the beginning is what they read first.
+    if (answer && answer.offsetTop < box.scrollTop) box.scrollTop = answer.offsetTop - 12;
+  }, [turns.length, working, steps, open, listing]);
 
   const say = (typed: string) =>
     act(async () => {
-      await post(PATH, { text: typed }, false);
-      setText(""); // only once it was taken, so that a refusal loses nothing
+      atEnd.current = true;
+      try {
+        await post(PATH, { text: typed, chat: shown?.id ?? null }, false);
+      } catch (error) {
+        await load().catch(() => undefined); // another tab can have opened another chat
+        throw error;
+      }
+      // Only once it was taken, so that a refusal loses nothing. An example isn't what stands there.
+      setText((now) => (now === typed ? "" : now));
       await load();
     });
-  const decide = (change: Proposal, action: "approve" | "reject") =>
+  /** Another conversation, and the keyboard in its field. */
+  const other = (what: "new" | "open", body: { id?: string }) =>
+    act(async () => {
+      await post(`${PATH}/${what}`, body, false);
+      atEnd.current = true;
+      await load();
+      setListing(false);
+      window.setTimeout(() => field.current?.focus());
+    });
+  const decide = (path: () => Promise<string>, action: "approve" | "reject") =>
     act(async () => {
       try {
-        await post<Outcome>(`/api/proposals/${change.id}/${action}`);
+        await post<Outcome>(`/api/proposals/${await path()}/${action}`);
       } finally {
         await load();
         onChanged();
       }
     });
-  if (!shown) return <div className="chat">{busy ? <Loading what="Opening the chat." /> : <Message note={note} />}</div>;
+  const undo = ({ form, change }: { form: string; change: string }) =>
+    decide(async () => (await post<Asked>(`/api/forms/${form}`, { values: { change } })).proposal, "approve");
+  const none = shown?.no_model ?? null;
+  const send = () => {
+    if (text.trim() === "" || busy || working) return;
+    void say(text);
+  };
+
   return (
-    <div className="chat">
-      {turns.length === 0 && (
-        <section className="chat-start">
-          <h2>Ask anything.</h2>
-          <p>
-            The model on this computer decides what to look up, and answers in its own words. You see each query and what
-            came back. It can’t change anything unless you say yes.
-          </p>
-          <ul className="lines">
-            {shown.examples.map((example) => (
-              <li key={example}>
-                <Button className="link" busy={busy} onClick={() => void say(example)}>
-                  {example}
-                </Button>
-              </li>
-            ))}
-          </ul>
-          {shown.skills.length > 0 && (
-            <details>
-              <summary>What it has to work with</summary>
-              <p>It can read {shown.tables.join(", ")}. It can follow these skills:</p>
+    <aside
+      id="chat"
+      className="talk"
+      aria-labelledby="chat-name"
+      hidden={!open}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && over && !event.defaultPrevented) onHide();
+      }}
+    >
+      <div className="talk-top">
+        <h2 id="chat-name">Chat</h2>
+        <Button
+          className="link"
+          aria-expanded={listing}
+          busy={busy}
+          off={working ? "" : false}
+          onClick={() => {
+            clear();
+            setListing(!listing);
+          }}
+        >
+          Earlier chats
+        </Button>
+        {(turns.length > 0 || listing) && (
+          <Button className="link" busy={busy} off={working ? "" : false} onClick={() => void other("new", {})}>
+            New chat
+          </Button>
+        )}
+        <Button className="link" onClick={onHide}>
+          Hide the chat
+        </Button>
+      </div>
+      <div
+        ref={talk}
+        className="talk-said"
+        onScroll={({ currentTarget: box }) => {
+          atEnd.current = box.scrollHeight - box.scrollTop - box.clientHeight < NEAR;
+        }}
+      >
+        {listing && (
+          <Earlier open={shown?.id ?? null} busy={busy} act={act} onOpen={(id) => void other("open", { id })} onGone={load} />
+        )}
+        {!listing && shown === null && (busy ? <Loading what="Opening the chat." /> : <Button onClick={() => void act(load)}>Try again</Button>)}
+        {!listing && shown !== null && turns.length === 0 && (
+          <section className="talk-start">
+            <h3>Ask anything.</h3>
+            <p>
+              The model on this computer decides what to look up, and answers in its own words. You see each query and
+              what came back. It changes nothing unless you say yes.
+            </p>
+            {none === null && shown.examples.length > 0 && (
               <ul>
-                {shown.skills.map(({ name, about }) => (
-                  <li key={name}>
-                    <strong>{name}</strong>: {about}
+                {shown.examples.map((example) => (
+                  <li key={example}>
+                    <Button className="link" busy={busy} onClick={() => void say(example)}>
+                      {example}
+                    </Button>
                   </li>
                 ))}
               </ul>
-            </details>
-          )}
-        </section>
-      )}
-      <ol className="turns">
-        {turns.map((turn) => (
-          <li key={turn.at}>
-            <p className="said">
-              <span className="heard">You: </span>
-              {turn.asked}
-            </p>
-            {turn.steps.map((step, index) => (
-              <Did key={index} step={step} />
-            ))}
-            {turn.working && (
-              <ModelProgress step="Answer" doing="The model is working on it." stopping={stopping ? "It stops after this step." : null}>
-                <Button
-                  busy={stopping}
-                  onClick={() => {
-                    setStopping(true);
-                    void act(async () => void (await post(`${PATH}/stop`, {}, false)));
-                  }}
-                >
-                  Stop
-                </Button>
-              </ModelProgress>
             )}
-            {turn.answer && <p className="replied">{turn.answer}</p>}
-            {turn.change && (
-              <section className="card" aria-label="A change that waits for you">
-                <h3>Save this?</h3>
-                <dl>
-                  {turn.change.summary.map(([name, value], index) => (
-                    <div key={index}>
-                      <dt>{name}</dt>
-                      <dd>{value}</dd>
-                    </div>
+            {shown.skills.length > 0 && (
+              <details>
+                <summary>What it has to work with</summary>
+                <p>It can follow these ways of working:</p>
+                <ul>
+                  {shown.skills.map(({ name, about }) => (
+                    <li key={name}>{about}</li>
                   ))}
-                </dl>
-                {owner && (
-                  <div className="row">
-                    <Button className={turn.change === waits ? "main" : undefined} busy={busy} onClick={() => void decide(turn.change as Proposal, "approve")}>
-                      Save it
-                    </Button>
-                    <Button busy={busy} onClick={() => void decide(turn.change as Proposal, "reject")}>
-                      Don’t save it
-                    </Button>
-                  </div>
-                )}
-              </section>
+                </ul>
+              </details>
             )}
-            {turn.decided && <p>{turn.decided === "saved" ? `Saved. ${turn.was}` : `Not saved. ${turn.was}`}</p>}
-            {turn.problem && <Failure title="There is no answer" why={turn.problem} />}
-            {turn.notices.map((one) => (
-              <p key={one} className="quiet">
-                {one}
+          </section>
+        )}
+        <ol className="turns" hidden={listing}>
+          {turns.map((turn) => (
+            <li key={turn.at} {...lands(turn.at)}>
+              <p className="said">
+                <span className="heard">You: </span>
+                {turn.asked}
               </p>
-            ))}
-            {!turn.working && turn.run_id && (
-              <p className="quiet">
-                {turn.answer && (turn.steps.some(({ table }) => table) ? "The model’s own words. Check them against the rows above. " : "The model’s own words. It looked nothing up. ")}
-                <Button className="link" onClick={() => onSteps(turn.run_id as string)}>
-                  See every step
-                </Button>
-              </p>
-            )}
-          </li>
-        ))}
-      </ol>
-      <div className="composer">
-        <Message note={note} />
-        {shown.no_model !== null && <p className="note bad">No model can answer: {shown.no_model}</p>}
-        <form
-          className="row typed"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void say(text);
-          }}
-        >
-          <label>
-            <span>{turns.length === 0 ? "Your question" : "What next?"}</span>
-            <input value={text} required maxLength={MOST} autoComplete="off" onChange={(event) => setText(event.target.value)} />
-          </label>
-          <Button className={waits ? undefined : "main"} busy={busy || working}>
-            Send
-          </Button>
-          {turns.length > 0 && (
-            <Button
-              type="button"
-              busy={busy || working}
-              onClick={() => void act(async () => void (await post(`${PATH}/new`, {}, false).then(load)))}
-            >
-              New chat
-            </Button>
-          )}
-        </form>
+              {turn.steps.map((step, index) => (
+                <Did key={index} step={step} />
+              ))}
+              {turn.working && (
+                <ModelProgress step="Answer" doing="The model is working on it." stopping={stopping ? "It stops after this step." : null}>
+                  <Button
+                    busy={stopping}
+                    onClick={() => {
+                      setStopping(true);
+                      void act(async () => {
+                        try {
+                          await post(`${PATH}/stop`, {}, false);
+                        } catch (error) {
+                          setStopping(false); // it goes on, so it can be pressed again
+                          throw error;
+                        }
+                      });
+                    }}
+                  >
+                    Stop
+                  </Button>
+                </ModelProgress>
+              )}
+              {turn.answer && <p className="replied">{turn.answer}</p>}
+              {turn.change && (
+                <Waits change={turn.change} main={over && turn.change === waits} busy={busy} owner={owner} onDecide={(action) => void decide(async () => (turn.change as Proposal).id, action)} />
+              )}
+              {turn.decided && (
+                <p className="settled">
+                  <span>
+                    {DECIDED[turn.decided]} <span className="quiet">{turn.was}</span>
+                  </span>
+                  {turn.undo && (
+                    <Button className="link" busy={busy} onClick={() => void undo(turn.undo as { form: string; change: string })}>
+                      Undo<span className="heard">: {turn.was}</span>
+                    </Button>
+                  )}
+                </p>
+              )}
+              {turn.problem && <Failure title="There is no answer" why={turn.problem} />}
+              {turn.notices.map((one) => (
+                <p key={one} className="quiet">
+                  {one}
+                </p>
+              ))}
+              {!turn.working && turn.run_id && (
+                <p className="quiet">
+                  {turn.answer && (turn.steps.some(({ table }) => table) ? "The model’s own words. Check them against the rows above. " : "The model’s own words. It looked nothing up. ")}
+                  <Button className="link" onClick={() => onSteps(turn.run_id as string)}>
+                    See every step
+                  </Button>
+                </p>
+              )}
+            </li>
+          ))}
+        </ol>
       </div>
-      <div ref={end} />
-    </div>
+      <p role="status" className="heard">
+        {told}
+      </p>
+      <div className="talk-next">
+        <Message note={note} />
+        {listing ? null : none !== null ? (
+          <p className="no-model">
+            <strong>There is no model to chat with on this computer.</strong> The reason: {none}. {fix}
+          </p>
+        ) : (
+          <form
+            className="typed"
+            onSubmit={(event) => {
+              event.preventDefault();
+              send();
+            }}
+          >
+            <label>
+              <span>{turns.length === 0 ? "Your question" : "What next?"}</span>
+              <textarea
+                ref={field}
+                value={text}
+                rows={2}
+                maxLength={MOST}
+                onChange={(event) => {
+                  setText(event.target.value);
+                  if (note) clear();
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+                  event.preventDefault();
+                  if (!event.repeat) send();
+                }}
+              />
+            </label>
+            <Button className={over && !waits ? "main" : undefined} busy={busy} off={working || text.trim() === "" ? "" : false}>
+              Send
+            </Button>
+          </form>
+        )}
+      </div>
+    </aside>
+  );
+}
+
+/** A change that the model proposed. Nothing is saved until a person says so. */
+function Waits({
+  change,
+  main,
+  busy,
+  owner,
+  onDecide,
+}: {
+  change: Proposal;
+  main: boolean; // nothing else in the window has the strongest button
+  busy: boolean;
+  owner: boolean;
+  onDecide: (action: "approve" | "reject") => void;
+}) {
+  return (
+    <section className="talk-waits" aria-label="A change that waits for you">
+      <h3>Save this?</h3>
+      <dl>
+        {change.summary.map(([name, value], index) => (
+          <div key={index}>
+            <dt>{name}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {owner && (
+        <div className="row">
+          <Button className={main ? "main" : undefined} busy={busy} onClick={() => onDecide("approve")}>
+            Save it
+          </Button>
+          <Button busy={busy} onClick={() => onDecide("reject")}>
+            Don’t save it
+          </Button>
+        </div>
+      )}
+    </section>
   );
 }
 
 /** One thing that the model did: closed it is one line, and open it has the query and its rows. */
 function Did({ step }: { step: Step }) {
-  if (step.kind === "skill") return <p className="did">Followed the skill {step.label}</p>;
   if (step.kind === "change") return null; // the card says it
+  if (step.kind === "skill") return <p className="did">Followed the way of working “{step.label}”</p>;
+  if (step.kind === "again") return <p className="did">{step.label} Redoubt asked it to go on.</p>;
   const rows = step.table?.rows ?? [];
   return (
     <details className="did">
@@ -237,7 +402,7 @@ function Did({ step }: { step: Step }) {
       <pre>{step.sql}</pre>
       {step.error && <p className="note bad">{step.error}</p>}
       {step.table && rows.length > 0 && (
-        <div className="scroll">
+        <div className="scroll" tabIndex={0} role="group" aria-label={`Rows: ${step.label}`}>
           <table>
             <thead>
               <tr>

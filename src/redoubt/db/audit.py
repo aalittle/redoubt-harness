@@ -28,6 +28,7 @@ from redoubt.db.bootstrap import (
     role_specs,
 )
 from redoubt.db.migrate import PACK_MAY_REFERENCE
+from redoubt.db.moving import to_move
 from redoubt.db.packs import PackDb
 from redoubt.db.settings import DbSettings
 
@@ -37,7 +38,10 @@ SETUP_ONLY = {"schema_migrations", "installed_app"}  # how the database was set 
 # the table, so `set_config` in one could change which member redoubt_app acts for.
 PACK_MAY_CALL = ("clock_timestamp", "gen_random_uuid", "nextval", "random", "timeofday")
 APP_WRITES = {"SELECT", "INSERT", "UPDATE", "DELETE"}
-APP_MAY_NOT_UPDATE = {"write_log", "memory_change", "approval", "budget_ledger"}
+APP_MAY_NOT_UPDATE = {
+    *("write_log", "memory_change", "approval", "budget_ledger"),
+    *("chat", "chat_turn"),  # what was said is there, or it is deleted
+}
 APP_MAY_NOT_DELETE = {
     "write_log",
     "memory_change",
@@ -63,6 +67,8 @@ AGENT_MATCH = (
 EXPECTED_POLICIES = {
     ("memory_entry", "own_memory", f"(({MEMBER_MATCH}) AND ({AGENT_MATCH}))"),
     ("memory_change", "own_memory_changes", f"({MEMBER_MATCH})"),
+    ("chat", "own_chats", f"({MEMBER_MATCH})"),
+    ("chat_turn", "own_chat_turns", f"({MEMBER_MATCH})"),
 }
 EXPECTED_TRIGGERS = {
     ("household", "household_data_origin", "forbid_real_to_synthetic"),
@@ -97,6 +103,14 @@ def audit_database(settings: DbSettings, packs: Sequence[PackDb]) -> None:
         # one, and make this whole check read lies. pg_catalog alone leaves nothing to shadow it.
         conn.execute("set search_path = pg_catalog")
         gone, unknown = _app_problems(conn, packs)
+        if moved := to_move(conn, packs):  # the roles may not be here yet, and nothing below fits
+            raise AuditError(
+                [
+                    f"the app {one.pack.name} reads through other names than this database has."
+                    " Run `redoubt db setup`"
+                    for one in moved
+                ]
+            )
         installed, packs = packs, sorted([*packs, *gone], key=lambda pack: pack.name)
         try:
             role_specs(packs)

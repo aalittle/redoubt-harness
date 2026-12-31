@@ -1,7 +1,8 @@
 """What every endpoint shares: the database, who is asking, the model, and the work that goes on
-in the background. There is one `Server` for each start of `redoubt web`."""
+in the background. There is one `Server` for each app, and they share what there is one of: the
+model, the log and the keys."""
 
-from collections.abc import Generator
+from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from dataclasses import replace
 from typing import Annotated, cast
@@ -11,14 +12,14 @@ import psycopg
 from fastapi import Depends, Request, Response
 from starlette.exceptions import HTTPException
 
-from redoubt.api.background import Background, Looked, OneFile
+from redoubt.api.background import Background, Looked, OneFile, OneModel
 from redoubt.api.guard import COOKIE, read_cookies
 from redoubt.api.log import ServerLog
 from redoubt.api.services import Services
 from redoubt.api.session import LIFETIME, Session, read_session
 from redoubt.approvals import Connection
 from redoubt.ask import Caller, OnPurpose, ask_purpose, identify
-from redoubt.chat import Turn
+from redoubt.chats import Talk
 from redoubt.db.bootstrap import APP_ROLE
 from redoubt.members import Member, list_members
 from redoubt.providers.base import NOT_DOWNLOADED, ModelProvider, Unreachable
@@ -26,13 +27,17 @@ from redoubt.providers.one_thread import Models
 from redoubt.sessions import SessionError
 from redoubt.signing import derive_key
 
+APP = "redoubt.app"  # in a request's scope: the app that its address names
+
 
 class NoDatabase(Exception):
     """Internal: a request could not connect to the database, so it did nothing."""
 
 
 class Server:
-    def __init__(self, services: Services) -> None:
+    def __init__(self, services: Services, first: "Server | None" = None) -> None:
+        """`first`: the server of the first app, for each one after it."""
+        self.beside: Sequence[Services] = (services,)  # every app here, this one too
         models = services.local if isinstance(services.local, Models) else None
         if models is not None:
             services = replace(
@@ -45,17 +50,22 @@ class Server:
         self.services = services
         self.surface = services.surface
         self.models = models  # None when the page can't change the model
-        self.log = ServerLog(services.trace_root)
+        self.log = ServerLog(services.trace_root) if first is None else first.log
         self.cookie_key = derive_key(services.master_key, "redoubt/cookie/v1")
         self.csrf_key = derive_key(services.master_key, "redoubt/csrf/v1")
         self.first_list = Background()
         self.adding = OneFile()
-        # One at a time: there is one model. The last of `looks` is being looked into now.
-        self.looking = Background()
-        self.looks: dict[tuple[UUID, str], Looked] = {}
-        # Each member's conversation, and whose question the model is on, if it is one of these.
-        self.chats: dict[UUID, list[Turn]] = {}
-        self.chatting: UUID | None = None
+        # One at a time, for all apps: there is one model. The last of `looks` is being looked into
+        # now. The key is the app, the member and what they picked.
+        self.looking = OneModel() if first is None else first.looking
+        self.looks: dict[tuple[str, UUID, str], Looked] = {} if first is None else first.looks
+        # The conversation with this app that each member has open.
+        self.chats: dict[UUID, Talk] = {}
+
+    def is_elsewhere(self, app: str) -> bool:
+        """Does another app here have this name? A question put to it is opened there. One of an
+        app that is gone belongs to nobody here, and is shown everywhere."""
+        return app != self.services.app and any(app == one.app for one in self.beside)
 
     def local_now(self) -> ModelProvider | None:
         """What a run asks from its start to its end, also if the model is changed meanwhile."""
@@ -138,7 +148,9 @@ class Server:
 
 async def _server_of(request: Request) -> Server:
     # `async`, so that it needs no worker thread. It waits for nothing.
-    return cast(Server, request.app.state.server)
+    servers = cast(Sequence[Server], request.app.state.servers)
+    named = request.scope.get(APP)
+    return next((one for one in servers if one.services.app == named), servers[0])
 
 
 # What an endpoint asks for to get the server.

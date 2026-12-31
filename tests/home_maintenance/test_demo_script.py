@@ -211,7 +211,7 @@ def test_the_guides_app_is_built_and_run_from_its_folder(
 
         assert "applied loans/0001_init.sql" in run("db", "setup")
         run("household", "create", "Loans", "--owner", "Sam", "--made-up")
-        assert "FROM ask.loans" in run("ask", "What is lent?")
+        assert "FROM loans.lent" in run("ask", "What is lent?")
 
 
 def test_two_apps_never_share_a_database(sample: Any, tmp_path: Path) -> None:

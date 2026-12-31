@@ -1,6 +1,6 @@
 # ADR 0146: One command adds an app, and one removes it
 
-Status: accepted, Dec 31, 2026 (#340). Adds to [ADR 0007](0007-packs-found-through-entry-points.md), [ADR 0144](0144-an-app-owns-only-its-own-tables.md) and [ADR 0145](0145-the-harness-and-each-app-are-packages.md).
+Status: accepted, Dec 31, 2026 (#340). [ADR 0170](0170-names-of-its-own.md) changes the consequence about passwords. Adds to [ADR 0007](0007-packs-found-through-entry-points.md), [ADR 0144](0144-an-app-owns-only-its-own-tables.md) and [ADR 0145](0145-the-harness-and-each-app-are-packages.md).
 
 ## Context
 
@@ -16,7 +16,7 @@ To add an app, a person needed `uv` and to know which environment Redoubt runs i
 6. **The database has a record of its apps**, in `installed_app`: the pack's name, its read role and its read schema. The migration runner writes it, and `redoubt_app` can't read it. With it, the audit can say "the app X has data here, and is not installed" and give the two ways on. Redoubt still doesn't start in that state, because nothing can show or check what those tables hold.
 7. **Removing deletes the app's data, after a backup.** Nobody can write to the tables from before the backup until the end, so no row is lost in between. Its two schemas, its migrations' history and its roles go, in one transaction. So does what the harness wrote down about it: its imports, its proposals and approvals, and the lines of the write log about its tables. Members' notes, runs, budgets and traces stay.
 8. **`redoubt app` never loads an installed app's code to show its commands.** An app that can't start stops every other command, and must still be possible to replace or remove.
-9. **One app with screens.** A second is refused by name, before the database changes. An app without screens can stand beside it.
+9. (Changed by [ADR 0171](0171-several-apps-in-one-window.md): Redoubt shows every app.) **One app with screens.** A second is refused by name, before the database changes. An app without screens can stand beside it.
 
 ## Why the write log's lines go
 
@@ -38,7 +38,7 @@ A fresh reviewer attacked the first version and found nine problems. The worst: 
 - **An app still has full access.** Asking is all that stands between a bad file and everything this person can read. The checks in 3 find mistakes. They don't make a bad app safe.
 - An app can't bring other packages. One that needs them has to carry them inside its own package. Redoubt compares names and not versions, and doesn't look at a package that an app asks for only under a condition.
 - An app installed with Python's own tools, as in this repository after `uv sync`, is listed but not touched. Remove it with those tools, and then `redoubt app remove` deletes its data.
-- Two apps can't read through one login. A second app needs a read role of its own, and its password in `.env`.
+- Two apps can't read through one login. A second app needs a read role of its own. Since ADR 0170 its password isn't in `.env` if the role is called `redoubt_read_` and the app's name.
 - With two apps, a proposal that never changed anything can't be told apart by app, so it stays when one is removed. It expires after a day.
 - The household and its people stay when the app goes.
 - To get a removed app's data back, restore the backup into a new database that has the app.

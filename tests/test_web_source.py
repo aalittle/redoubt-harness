@@ -61,8 +61,19 @@ def test_no_two_names_differ_only_by_case() -> None:
 def test_the_page_never_renders_data_as_markup() -> None:
     assert len(SOURCES) >= 8
     for path in SOURCES:
-        assert forbidden_in(path.read_text()) == [], path
+        kept = ["localStorage"] * 2 if path.name == "beside.ts" else []
+        assert forbidden_in(path.read_text()) == kept, path
     assert forbidden_in("<p dangerouslySetInnerHTML={x} />") == ["dangerouslySetInnerHTML"]
+
+
+def test_the_browser_keeps_only_whether_the_chat_is_hidden() -> None:
+    """Records stay on the server. This is one of two words, and no more can be kept beside it."""
+    source = (WEB / "src" / "beside.ts").read_text()
+    assert re.findall(r"localStorage\.[^;]*", source) == [
+        'localStorage.getItem(KEPT) !== "hidden"',
+        'localStorage.setItem(KEPT, open ? "shown" : "hidden")',
+    ]
+    assert 'const KEPT = "redoubt.chat";' in source
 
 
 def test_every_link_goes_to_our_own_docs_or_stays_on_the_page() -> None:
@@ -274,6 +285,40 @@ def test_an_open_review_looks_again_when_something_is_asked_for() -> None:
     letter = (WEB / "src" / "Letter.tsx").read_text()
     assert "news={changes + askedFor}" in letter and "setAskedFor((n) => n + 1)" in letter
     assert "[load, news]" in (WEB / "src" / "Review.tsx").read_text()
+
+
+ADDRESS = """
+import { addressOf } from "./web/src/api.ts";
+const given = JSON.parse(process.argv[1]);
+console.log(JSON.stringify(given.map(([path, page]) => addressOf(path, page))));
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_the_page_of_an_app_asks_about_that_app() -> None:
+    given = [
+        ["/api/runs", "/"],
+        ["/api/runs", "/apps/garden/"],
+        ["/api/look?pick=/api/x", "/apps/garden"],
+        ["/api/runs", "/apps/"],
+        ["/api/runs", "/apps/a/b/"],
+    ]
+    command = ["node", "--experimental-strip-types", "--no-warnings", "--input-type=module"]
+    ran = subprocess.run(
+        [*command, "-e", ADDRESS, json.dumps(given)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert ran.returncode == 0, ran.stderr
+    assert json.loads(ran.stdout) == [
+        "/api/runs",
+        "/api/apps/garden/runs",
+        "/api/apps/garden/look?pick=/api/x",
+        "/api/runs",
+        "/api/runs",
+    ]
 
 
 TIME_LEFT = """

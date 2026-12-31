@@ -1,5 +1,6 @@
-"""Questions for the open chat, and what a right answer must hold. `docs/spikes/open-chat.md` has
-the scores. The questions were written before the chat was first asked any of them.
+"""Questions for the open chat, and what a right answer must hold.
+
+The first 36 were written before the chat was first asked any of them.
 
 Words are a lenient judge, so somebody also has to read each answer.
 """

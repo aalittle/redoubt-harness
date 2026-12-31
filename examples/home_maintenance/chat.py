@@ -3,21 +3,25 @@
 from collections.abc import Callable
 from pathlib import Path
 
+from home_maintenance.deciding import CAN_UNDO, TAKEN_BACK, UNDOES
 from home_maintenance.log import DONE, FIXED, JOB, NOTE, REPAIR
 from home_maintenance.reminders import REMIND
-from redoubt.app import ChatPart, ToolResult
+from redoubt.app import ChatPart, ToolResult, Undo
 
 TABLES = {
-    "ask.jobs": "regular work that comes back, one row for each job. Columns: id, item (the thing"
+    "home.jobs": "regular work that comes back, one row for each job. Columns: id, item (the thing"
     " in the house, such as 'Furnace'), place, job (what to do), every_days, risk if it waits"
-    " ('danger', 'damage', 'cost' or 'comfort'), last_done (date), remind_on, details, priority,"
-    " who. A job is due on last_done + every_days, and late if that is before today",
-    "ask.work": "each time a job was done, one row for each time. Columns: id, job_id, item, job,"
+    " ('danger', 'damage', 'cost' or 'comfort'), last_done (date, null if it was never"
+    " done or nobody knows), remind_on, details, priority,"
+    " who. A job is due on last_done + every_days, and late if that is before today. One with no"
+    " last_done is due now, so look for it too: last_done IS NULL OR last_done + every_days <"
+    " current_date",
+    "home.work": "each time a job was done, one row for each time. Columns: id, job_id, item, job,"
     " done_on (date), cost (dollars, null if nobody wrote it down)",
-    "ask.noticed": "what people saw, in their own words. What is wrong with a thing often stands"
+    "home.noticed": "what people saw, in their own words. What is wrong with a thing often stands"
     " only here. Columns: id, item, noticed_on (date),"
     " said",
-    "ask.repairs": "things to repair once. Columns: id, item, repair (what is wrong), details,"
+    "home.repairs": "things to repair once. Columns: id, item, repair (what is wrong), details,"
     " noticed_on (date or null), estimate (dollars or null), priority ('now', 'soon', 'minor' or"
     " null), fixed (true or false), fixed_on, cost (dollars, once fixed), remind_on, who, do_by",
 }
@@ -25,7 +29,7 @@ CHANGES = {
     JOB: "Propose new regular work, such as a yearly check.",
     REPAIR: "Propose a new thing to repair. An estimate is in cents.",
     NOTE: "Propose a note about something that somebody noticed. The item is spelled as in"
-    " ask.jobs.",
+    " home.jobs.",
     DONE: "Propose to write down that regular work was done. The cost is in cents.",
     FIXED: "Propose to mark a repair as fixed. The cost is in cents.",
     REMIND.name: "Propose a reminder for one job or one repair, by its id.",
@@ -44,4 +48,5 @@ def chat(run: Callable[[str], ToolResult]) -> ChatPart:
         changes=CHANGES,
         skills=Path(__file__).parent / "skills",
         examples=EXAMPLES,
+        undo=Undo(TAKEN_BACK, CAN_UNDO, UNDOES),
     )

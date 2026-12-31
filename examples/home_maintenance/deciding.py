@@ -21,8 +21,10 @@ from home_maintenance.log import (
     DETAILS,
     DONE,
     FIXED,
+    JOB,
     LONGEST_GAP,
     MOST,
+    NOTE,
     PLACES,
     PRIORITIES,
     REPAIR,
@@ -34,7 +36,7 @@ from home_maintenance.log import (
     short,
     thing,
 )
-from home_maintenance.reminders import Connection
+from home_maintenance.reminders import REMIND, Connection
 from redoubt.app import (
     ApplyContext,
     ApplyError,
@@ -49,7 +51,8 @@ from redoubt.app.screens import Draft, Form, FormField, SurfaceError
 PLACED, EDITED, REOPENED, TAKEN_BACK = "work_placed", "work_edited", "work_reopened", "taken_back"
 REMOVED = "repair_removed"
 UNDOES = TakenBackBy(TAKEN_BACK, "change")
-CAN_UNDO = (PLACED, EDITED, REOPENED, REMOVED, DONE, FIXED, REPAIR)
+ADDS = (DONE, FIXED, REPAIR, JOB, NOTE, REMIND.name)  # what adds to the log, by hand or in the chat
+CAN_UNDO = (PLACED, EDITED, REOPENED, REMOVED, *ADDS)
 
 Priority = Literal["now", "soon", "minor"]
 UNSET = "Not set"
@@ -392,7 +395,7 @@ def _can_take_back(conn: Connection, change: UUID, hold: bool = False) -> list[C
         raise ApplyError("This was undone already, or it can't be undone")
     changes = changes_of(conn, change)
     for one in changes:
-        if one.table not in ("item", "reminder", *TABLES.values()):
+        if one.table not in ("item", "reminder", "noticed", *TABLES.values()):
             raise ApplyError("This can't be undone")
         now = row_of(conn, one.table, one.row_id, hold)
         if one.after is None:
@@ -424,7 +427,7 @@ def _take_back(conn: Connection, context: ApplyContext, payload: TakenBack) -> S
             )
             done.append(Change(one.table, one.row_id, None, before))
             continue
-        id = int(one.row_id)
+        id: Any = one.row_id if one.table == "reminder" else int(one.row_id)
         if one.before is not None:
             if one.table == "work" and "done_on" in one.before:
                 job = (row_of(conn, "work", id) or {})["job_id"]

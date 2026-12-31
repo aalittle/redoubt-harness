@@ -1,7 +1,7 @@
 """An open chat, where the model leads: it picks a skill or a tool, may write its own SQL, reads
 what comes back and goes on, and the person can ask what comes next.
 
-A prototype. docs/spikes/open-chat.md says what it is for, and how well a small model leads.
+docs/adr/0161-the-model-leads-the-chat.md has the reasons.
 
 What holds here is what holds for any agent. A query runs only as the pack's read role, a tool that
 proposes a change returns a proposal, and only a person approves one. What is new is that the answer
@@ -21,7 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from redoubt.agents import AgentSpec, AnyTool, ChatPart, PackSpec
 from redoubt.approvals import Connection
 from redoubt.ask import Caller, run_question
-from redoubt.loop import Limits, RunResult
+from redoubt.loop import Became, Limits, RunResult, settled
 from redoubt.messages import Message
 from redoubt.providers.base import ModelProvider
 from redoubt.tools import Proposal, Role, Table, Tool, ToolContext, ToolError, ToolResult
@@ -89,8 +89,8 @@ def read_skills(folder: Path | None) -> list[Skill]:
 class Step:
     """One thing the model did, for the person to see."""
 
-    kind: str  # "query", "skill" or "change"
-    label: str  # for a query, what the model says that it is for
+    kind: str  # "query", "skill", "change", or "again" when code told it to go on
+    label: str  # for a query, what the model says that it is for. For "again", why
     sql: str = ""
     table: Table | None = None
     truncated: bool = False
@@ -110,7 +110,7 @@ class Turn:
     problem: str = ""  # why there is no answer
     notices: Sequence[str] = ()
     run_id: UUID | None = None
-    ended: bool = False
+    ended: bool = False  # and saved, so that the page has all of it. The caller sets it
     messages: Sequence[Message] = ()  # what the next turn is told of it
 
 
@@ -259,7 +259,8 @@ _CLAIMS = re.compile(
     r"|deleted|removed)\b",
     re.IGNORECASE,
 )
-NOT_CHANGED = "Nothing was changed or proposed, whatever the answer says."
+# True of the answer it stands under, also where an earlier one did propose or save something.
+NOT_CHANGED = "This answer itself changed nothing and proposed nothing."
 # A small model often asks if it may look, or says that it will. Nobody has to say yes to reading,
 # so code says it, once. It also ends too early after a query that failed or found nothing.
 _OFFERS = re.compile(
@@ -279,6 +280,13 @@ LOOK_WIDER = (
     " run_query once more with a wider one, such as ILIKE with one word, and then answer my"
     " question."
 )
+
+
+WHY = {
+    GO_ON: "It offered to look instead of looking.",
+    TRY_AGAIN: "It stopped after a query that failed.",
+    LOOK_WIDER: "It stopped after finding nothing.",
+}
 
 
 def _push(turn: Turn, reply: str) -> str:
@@ -314,8 +322,10 @@ def answer(
     limits: Limits = LIMITS,
     stopped: Callable[[], bool] = lambda: False,
     eval_mode: bool = False,
+    became: Callable[[UUID], Became] = lambda _: "awaiting_approval",
 ) -> None:
-    """Let the model answer `turn`, which is filled in as it goes. `before` is the conversation."""
+    """Let the model answer `turn`, which is filled in as it goes. `before` is the conversation, and
+    `became` says what a person decided about a change that was proposed in it."""
     part = pack.chat
     if part is None:
         raise ValueError(f"pack {pack.name} adds nothing to the chat")
@@ -332,7 +342,11 @@ def answer(
     told = [one for one in before if one.messages][-REMEMBERED:]
     # So that the trace says which turns the model was told of.
     done = [("earlier_turn", f"run {one.run_id}") for one in told]
-    earlier = [message for one in told for message in one.messages]
+    earlier: list[Message] = []
+    for one in told:
+        earlier += (
+            one.messages if one.proposal is None else settled(one.messages, became(one.proposal))
+        )
 
     def run(text: str) -> RunResult:
         return run_question(
@@ -354,11 +368,18 @@ def answer(
     result = run(turn.asked)
     said = list(result.turn)
     push = _push(turn, result.answer or "") if result.stop_reason == "answered" else ""
-    if push:
+    if push:  # once, never again, and the person sees that it happened
+        turn.steps.append(Step("again", WHY[push]))
         done.append(("earlier_turn", f"run {result.run_id}"))
         earlier += result.turn
-        result = run(push)
-        said += result.turn
+        first, result = result, run(push)
+        if result.turn:
+            said += result.turn
+        else:  # what it had said still stands, and the person hears that it is all there is
+            again = f"It looked once more, and that came to nothing. {why_not(result)}"
+            result = replace(first, run_id=result.run_id, notices=[*result.notices, again])
+        # What the scanner took out of the first run also bears on the answer.
+        result.notices = [*dict.fromkeys([*first.notices, *result.notices])]
     turn.run_id, turn.notices = result.run_id, result.notices
     if result.stop_reason == "answered":
         turn.answer = result.answer or ""
@@ -369,7 +390,6 @@ def answer(
     else:
         turn.problem = why_not(result)
     turn.messages = said if result.turn else ()
-    turn.ended = True
 
 
 def step_json(step: Step) -> dict[str, Any]:

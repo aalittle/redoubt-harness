@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Literal, get_args
 
 from redoubt.approvals import ProposalKind
+from redoubt.history import TakenBackBy
 from redoubt.people import KINDS
 from redoubt.providers.base import Route
 from redoubt.purpose import Purpose, check
@@ -66,8 +67,18 @@ class AgentSpec:
 
 
 @dataclass(frozen=True)
+class Undo:
+    """The form that takes a saved change back, with the change's id in its field `change`. It says
+    itself when it no longer can."""
+
+    form: str
+    kinds: Sequence[str]  # of these proposals
+    by: TakenBackBy  # what the form proposes
+
+
+@dataclass(frozen=True)
 class ChatPart:
-    """What a pack adds to the open chat, where the model leads: docs/spikes/open-chat.md."""
+    """What a pack adds to the open chat. See docs/adr/0161-the-model-leads-the-chat.md."""
 
     run: Callable[[str], ToolResult]  # one query, as the pack's read role: `read_only`
     tables: Mapping[str, str]  # each view a query can read, and what the model must know about it
@@ -75,6 +86,7 @@ class ChatPart:
     changes: Mapping[str, str] = field(default_factory=dict[str, str])
     skills: Path | None = None  # a folder with one folder for each skill, with a SKILL.md in it
     examples: Sequence[str] = ()
+    undo: Undo | None = None  # how a change that was saved from the chat is taken back
 
 
 @dataclass(frozen=True)
@@ -103,6 +115,9 @@ class Registry:
         self._kinds: dict[str, ProposalKind[Any]] = {kind.name: kind for kind in KINDS}
 
     def add_pack(self, pack: PackSpec) -> None:
+        from redoubt.memory import KIND as MEMORY_KIND  # it needs what is above
+        from redoubt.memory import memory_kind
+
         if pack.name in self._packs:
             raise RegistryError(f"pack {pack.name} is already registered")
 
@@ -116,13 +131,22 @@ class Registry:
         kinds = [kind.name for kind in pack.proposal_kinds]
         if len(kinds) != len(set(kinds)):
             raise RegistryError(f"pack {pack.name} declares a proposal kind twice")
-        if clash := set(kinds) & set(self._kinds):
+        # But for notes: every pack that has some declares the one way to write them.
+        types = [kind for one in self._packs.values() for kind in one.memory_types]
+        notes = MEMORY_KIND in kinds and bool(types) and bool(pack.memory_types)
+        if clash := set(kinds) & set(self._kinds) - ({MEMORY_KIND} if notes else set()):
             raise RegistryError(f"pack {pack.name} redefines proposal kinds: {sorted(clash)}")
 
         memory_types = {memory.name for memory in pack.memory_types}
         read = {name for agent in pack.agents for name in agent.memory_reads}
         if unread := memory_types - read:  # a note nobody reads is kept for nothing
             raise RegistryError(f"pack {pack.name}: no agent reads {sorted(unread)}")
+        # An agent reads notes by the name of their type, so it would read the other app's.
+        for other in self._packs.values():
+            if clash := memory_types & {memory.name for memory in other.memory_types}:
+                raise RegistryError(
+                    f"packs {other.name} and {pack.name} both have memory types: {sorted(clash)}"
+                )
         names = [agent.name for agent in pack.agents]
         if len(names) != len(set(names)):
             raise RegistryError(f"pack {pack.name} declares an agent name twice")
@@ -136,6 +160,8 @@ class Registry:
         self._packs[pack.name] = pack
         self._agents.update({agent.name: agent for agent in pack.agents})
         self._kinds.update({kind.name: kind for kind in pack.proposal_kinds})
+        if notes:  # each pack's own refuses the types of the others
+            self._kinds[MEMORY_KIND] = memory_kind([*types, *pack.memory_types])
 
     def _check_agent(
         self, agent: AgentSpec, pack: PackSpec, pack_tools: set[str], memory_types: set[str]

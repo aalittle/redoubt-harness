@@ -9,12 +9,14 @@ export function Nav({
   here,
   waiting,
   to,
+  chat,
   children,
 }: {
   spots: Spot[];
   here: string; // the id of the open one, or "" for none of them
   waiting: number | null; // changes that wait for a person. null: can't tell
   to: (view: View) => string; // its address
+  chat: ReactNode; // the way to open it, where it is closed
   children: ReactNode; // who uses the page
 }) {
   const [open, setOpen] = useState(false); // the menu of a narrow screen
@@ -62,6 +64,7 @@ export function Nav({
       >
         <nav aria-label="More places">
           <ul>{others.filter(({ id }) => id === "ask").map(link)}</ul>
+          {chat}
           <Button className="menu link" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
             Menu
           </Button>

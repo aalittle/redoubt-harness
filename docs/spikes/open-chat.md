@@ -2,7 +2,7 @@
 
 **Result: a small local model can lead, and gets more right than Ask.** Gemma 4 E4B got 35 of 50 questions right when it chose the lookups and wrote its own SQL. Ask got 19 of the same 50, and 14 of those are of a kind it was not built for. On the other 36 it is 26 to 18. The chat can do things that Ask can't: follow-ups, sums that nobody planned, and changes asked for in plain words. But it is sometimes wrong in a sure voice, and only the query shows it. Measured on December 31, 2026, on made-up data ([#104](https://github.com/aalittle/redoubt-harness/issues/104)).
 
-This is a prototype on a draft branch. [ADR 0089](../adr/0089-the-agent-on-the-page.md) turned down a chat window, and [ADR 0148](../adr/0148-an-agent-for-open-questions.md) turned down SQL for the agent. Both still hold until a new record replaces them.
+This measured a prototype ([88da73e](https://github.com/aalittle/redoubt-harness/commit/88da73e)). [ADR 0161](../adr/0161-the-model-leads-the-chat.md) then decided to build the chat, and the chat has changed since. **These scores are the prototype's**, and what it could not do yet is about the prototype too.
 
 ## How it works
 
@@ -86,7 +86,7 @@ It used a skill for 3 of the 50 questions.
 - **Ask is better at what it was made for**, by 9 to 8. It was right 4 times where the chat was not: the last work on the water heater, the cost of next year, the smoke alarms and the chimney check.
 - A check by words gives Ask 25. That is too kind: Ask lists many facts, and a right name among them counts.
 
-## What it can't do yet
+## What the prototype could not do
 
 - **One app.** The model is given one app's views, and an agent belongs to one pack (ADR 0005). Two apps would need a query tool that names the app. One query could not join them, because each role sees one schema.
 - **Conversations are not kept.** They are in the server's memory until it stops.
@@ -103,4 +103,3 @@ It used a skill for 3 of the 50 questions.
 
 - Keep the page's lists, forms and sums in code. They are right each time.
 - Let the chat use the app's own checks as tools beside SQL, such as "what is late" and "what will it cost". Ask already has them, and they answer what the model got wrong most.
-- Write a record that replaces ADR 0089 and changes ADR 0148, with a rule for how an answer in the model's own words is marked.

@@ -46,7 +46,7 @@ def _apply(conn: Connection, context: ApplyContext, payload: Remind) -> Sequence
         " select %(id)s, w.job, w.repair, %(on)s, clock_timestamp()"
         " from (select id as job, null::int as repair from job where id = %(job)s"
         " union all select null, id from repair where id = %(repair)s and not fixed) w"
-        " on conflict do nothing returning id"
+        " on conflict do nothing returning id, to_jsonb(reminder)"
     )
     values = {
         "id": context.proposal_id,
@@ -63,7 +63,7 @@ def _apply(conn: Connection, context: ApplyContext, payload: Remind) -> Sequence
         raise ApplyError(
             "there is already a reminder for this work on that day, or it is fixed or gone"
         )
-    return [Change("reminder", str(row[0]), None, payload.model_dump(mode="json"))]
+    return [Change("reminder", str(row[0]), None, row[1])]
 
 
 REMIND = ProposalKind("remind", Remind, "household", _apply, _describe)

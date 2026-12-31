@@ -19,6 +19,8 @@ import { Starting } from "../Starting";
 import type { Target, Wanted } from "../Ask";
 import { usePlace } from "../usePlace";
 import { Banner, useTrouble } from "../Banner";
+import { useBeside } from "../beside";
+import { Chat } from "../Chat";
 import { FILES, LIMITS, lookAt, looksAt, REVIEW, spots, STEPS, TAUGHT, titleOf, viewOf, within, type View } from "../views";
 
 const LETTER = "Letter";
@@ -50,6 +52,7 @@ export default function Page() {
   const [toProofs, setToProofs] = useState(false); // the way to the promises was pressed
   const last = useRef<Session["member"]>(null); // who was here when this page last looked
   const [lowered, setLowered] = useState(false); // they were an owner then, and are not any more
+  const chat = useBeside();
   const [mended, setMended] = useState(0); // times everything had to be read again after trouble
 
   /** What the last person set is not for this one, here or further back. */
@@ -207,6 +210,13 @@ export default function Page() {
     setToProofs(true);
     open(LIMITS);
   };
+  const chats = pack !== null && pack.chat && member !== null && !first;
+  const lies = chats && chat.open && chat.over; // over the page, which is out of reach meanwhile
+  const showChat = (open: boolean) => {
+    chat.show(open);
+    // The button that was pressed goes away, once this is drawn.
+    window.setTimeout(() => (open ? (document.querySelector<HTMLElement>("#chat textarea") ?? document.querySelector<HTMLElement>("#chat button")) : document.getElementById("show-chat"))?.focus());
+  };
   const files = pack && (
     <>
       {pack.importer && (
@@ -243,6 +253,7 @@ export default function Page() {
     <div className="desk">
       <a
         className="skip"
+        inert={lies}
         href="#main"
         onClick={(event) => {
           event.preventDefault(); // or the address would no longer say which screen this is
@@ -251,7 +262,7 @@ export default function Page() {
       >
         Skip to the page
       </a>
-      <header className="side">
+      <header className="side" inert={lies}>
         <h1>
           <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
             <path d="M3 24V10l11-7 11 7v14H3z" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
@@ -260,7 +271,12 @@ export default function Page() {
           {called}
         </h1>
         {session && member && all.length > 0 && (
-          <Nav spots={all} here={spot?.id ?? ""} waiting={counted(needs)} to={way}>
+          <Nav spots={all} here={spot?.id ?? ""} waiting={counted(needs)} to={way} chat={chats && !chat.open && (
+            <Button id="show-chat" className="link" aria-expanded={false} aria-controls="chat" onClick={() => showChat(true)}>
+              <span className="long">Show the </span>
+              <span className="cap">chat</span>
+            </Button>
+          )}>
             <div className="who">
               <List
                 name="Who uses this page. It is not a login"
@@ -273,7 +289,7 @@ export default function Page() {
           </Nav>
         )}
       </header>
-      <div className="page">
+      <div className="page" inert={lies}>
       <Banner trouble={trouble} onLook={lookAgain} />
       {member && trouble === null && <Unkept kept={kept} onOpen={prove} />}
       {spot && view && <Tabs spot={spot} open={view} to={way} />}
@@ -358,6 +374,23 @@ export default function Page() {
       </main>
       {member && part !== LIMITS && <Promised kept={kept} onOpen={prove} />}
       </div>
+      {/* Outside the page, so that it stays as it is while the page changes. Not for the next member. */}
+      {chats && member && (
+        <Chat
+          key={`${switches} ${member.id} ${member.role}`}
+          open={chat.open}
+          over={chat.over}
+          owner={owner}
+          fix={pack.model_fix}
+          fresh={`${changes} ${looks} ${sent} ${mended}`}
+          onHide={() => showChat(false)}
+          onSteps={(id) => {
+            if (chat.over) showChat(false);
+            openSteps({ id });
+          }}
+          onChanged={reload}
+        />
+      )}
     </div>
   );
 }

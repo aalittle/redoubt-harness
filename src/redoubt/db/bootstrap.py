@@ -11,8 +11,9 @@ import base64
 import hashlib
 import hmac
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from itertools import combinations
 from typing import LiteralString
 
 import psycopg
@@ -20,6 +21,7 @@ from psycopg import sql
 from psycopg.rows import TupleRow
 
 from redoubt.apps import PACK_NAME
+from redoubt.db.moving import MovingError, move, to_move
 from redoubt.db.packs import PackDb
 from redoubt.db.settings import PACK_OWNER_PREFIX, SUPERUSER, DbSettings
 
@@ -38,6 +40,8 @@ HARNESS_TABLES = frozenset(
         "budget_cap",
         "budget_ledger",
         "capability_token",
+        "chat",
+        "chat_turn",
         "household",
         "import_batch",
         "installed_app",
@@ -138,16 +142,16 @@ class RoleSpec:
 def role_specs(packs: Sequence[PackDb]) -> list[RoleSpec]:
     # A pack names its own read role, and that role gets read-only settings. Naming a harness role
     # or another pack's role would break the rule that each read role sees one schema.
-    read_roles = [pack.read_role for pack in packs]
-    if (
-        len(set(read_roles)) != len(read_roles)
-        or {OWNER_ROLE, APP_ROLE, MAINT_ROLE, SUPERUSER} & set(read_roles)
-        or any(role.startswith((PACK_OWNER_PREFIX, "pg_")) for role in read_roles)
-    ):
-        raise BootstrapError(f"each pack needs its own read role, got {read_roles}")
     for pack in packs:
+        if pack.read_role in (OWNER_ROLE, APP_ROLE, MAINT_ROLE, SUPERUSER) or (
+            pack.read_role.startswith((PACK_OWNER_PREFIX, "pg_"))
+        ):
+            raise BootstrapError(
+                f"{pack.name} can't read through the login {pack.read_role}: each app needs its own"
+            )
         if PACK_NAME.fullmatch(pack.name) is None or pack.name == "harness":
             raise BootstrapError(f"a pack can't be called {pack.name!r}")
+    _refuse_shared_names(packs)
     schemas = [
         PUBLIC_SCHEMA,
         "information_schema",
@@ -173,8 +177,31 @@ def role_specs(packs: Sequence[PackDb]) -> list[RoleSpec]:
     ]
 
 
-def bootstrap(settings: DbSettings, packs: Sequence[PackDb]) -> list[str]:
-    """Bring roles and the database to the wanted state. Returns what changed; [] is a no-op."""
+def _refuse_shared_names(packs: Sequence[PackDb]) -> None:
+    """Through one login or schema, a query of one app could read the other's data."""
+    for first, second in combinations(packs, 2):
+        both = [
+            *([f"the login {first.read_role}"] if first.read_role == second.read_role else []),
+            *(
+                [f"the schema {first.read_schema}"]
+                if first.read_schema == second.read_schema
+                else []
+            ),
+        ]
+        if both:
+            raise BootstrapError(
+                f"{first.name} and {second.name} can't be in one Redoubt: both read through"
+                f" {' and '.join(both)}. One of them needs a version with names of its own"
+            )
+
+
+def bootstrap(
+    settings: DbSettings, packs: Sequence[PackDb], save: Callable[[], object] = lambda: None
+) -> list[str]:
+    """Bring roles and the database to the wanted state. Returns what changed; [] is a no-op.
+
+    `save` makes a backup. It is called only if an app is about to read through other names than
+    before, and once the roles can log in."""
     specs = role_specs(packs)
     # Fail on a missing password before touching anything.
     passwords = {spec.name: settings.password_for(spec.name) for spec in specs}
@@ -192,6 +219,13 @@ def bootstrap(settings: DbSettings, packs: Sequence[PackDb]) -> list[str]:
         )
     # Function privileges live inside each database, so this one needs its own connection.
     with settings.connect(SUPERUSER, autocommit=True) as conn:
+        if moves := to_move(conn, packs):
+            save()
+            for one in moves:
+                try:
+                    changes += move(conn, one, {pack.read_role for pack in packs})
+                except MovingError as error:
+                    raise BootstrapError(str(error)) from error
         changes += _ensure_function_privileges(conn)
         changes += _ensure_language_privileges(conn)
         for pack in packs:
@@ -455,6 +489,13 @@ def _ensure_pack_schemas(conn: psycopg.Connection[TupleRow], pack: PackDb) -> li
     # All of it or nothing: a household's tables are never left half moved.
     with conn.transaction():
         read_owner = _schema_owner(conn, pack.read_schema)
+        if read_owner is None and _has_history(conn, pack.name):
+            # A new, empty schema would hide that the views are somewhere else.
+            raise BootstrapError(
+                f"{pack.name} has data here, and its schema {pack.read_schema} is not. This"
+                " database was last set up by an older version of Redoubt than this one can take"
+                " over. Run `redoubt db setup` with the version before this one first"
+            )
         for name in (pack.schema, pack.read_schema):
             if _schema_owner(conn, name) is None:
                 conn.execute(
@@ -590,6 +631,14 @@ def ensure_search_path(
         )
     )
     return [f"{APP_ROLE} looks for tables in {app_search_path(packs)}"]
+
+
+def _has_history(conn: psycopg.Connection[TupleRow], pack: str) -> bool:
+    return _yes(conn, "select to_regclass('public.schema_migrations') is not null") and _yes(
+        conn,
+        "select exists (select from public.schema_migrations where migration_set = %s)",
+        pack,
+    )
 
 
 def _schema_owner(conn: psycopg.Connection[TupleRow], schema: str) -> str | None:
