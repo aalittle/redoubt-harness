@@ -38,7 +38,7 @@ jobs:
     env:
       # The sandbox lets a program read the Python that uv installed. Another Python is refused.
       UV_PYTHON_PREFERENCE: only-managed
-      # Four of the tests need Postgres. Without it they fail here, where they would otherwise skip.
+      # Five of the tests need Postgres. Without it they fail here, where they would otherwise skip.
       REDOUBT_REQUIRE_DB: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
