@@ -21,8 +21,14 @@ _NAMED = (
     r"(?:spring|summer|fall|autumn|winter|january|february|march|april|may|june|july|august"
     r"|september|october|november|december)"
 )
+_SEASON = rf"(?:(?:early|mid|late)[- ])?{_NAMED}"
 _AND = r"(?:, (?:and )?| and )(?:again )?(?:in )?(?:every |each |the )?"
 _START = r"(?<![\w-])"  # not "bi-weekly", which is two things
+# Two seasons, however the words go on between them. A small "may" is seldom the month.
+_TWO_SEASONS = re.compile(
+    rf"\b{_NAMED}\b,? (?:and|&|plus) (?:[\w-]+ ){{0,4}}{_NAMED.replace('|may|', '|(?-i:May)|')}\b",
+    re.IGNORECASE,
+)
 
 
 def _count(text: str) -> int:
@@ -77,7 +83,7 @@ OFTEN: Sequence[tuple[str, Callable[[re.Match[str]], int]]] = (
     (rf"(?:twice|semi|half)[- ]?{_LY}\b", lambda found: _times(2, _unit(found[1]))),
     (r"semi-?annual\b", lambda _: 180),
     (rf"(?:{_N}{_OR})?{_N} times (?={_LY}\b)\w+", _ly_times),
-    (rf"(?:every|each) {_NAMED}(?:{_AND}{_NAMED})*\b", _seasons),
+    (rf"(?:every|each) {_SEASON}(?:{_AND}{_SEASON})*\b", _seasons),
     (rf"(?:every|each) {_UNIT}\b", lambda found: _each(1, found[1])),
     (r"annual\b", lambda _: 365),
     (rf"{_LY}\b", lambda found: _each(1, _unit(found[1]))),
@@ -86,7 +92,7 @@ OFTEN: Sequence[tuple[str, Callable[[re.Match[str]], int]]] = (
 
 def seasons(text: str) -> str:
     """The season or month that work comes back in, such as "spring and fall". Else empty."""
-    found = re.search(rf"\b(?:every|each) ({_NAMED}(?:{_AND}{_NAMED})*)\b", text, re.IGNORECASE)
+    found = re.search(rf"\b(?:every|each) ({_SEASON}(?:{_AND}{_SEASON})*)\b", text, re.IGNORECASE)
     return found[1] if found else ""
 
 
@@ -107,6 +113,8 @@ def often(text: str) -> tuple[int, str] | None:
     said = gaps(text)
     if len({days for days, _, _ in said}) != 1 or said[0][0] < 1:
         return None
+    if said[0][0] > _times(2, "year") and _TWO_SEASONS.search(text):
+        return None  # "every year in spring and fall" is twice a year
     for _, start, end in reversed(said):
         text = text[:start] + " " + text[end:]
     return said[0][0], text
