@@ -53,7 +53,7 @@ class Server:
         # One at a time: there is one model. The last of `looks` is being looked into now.
         self.looking = Background()
         self.looks: dict[tuple[UUID, str], Looked] = {}
-        # Each member's conversation, and whose question the model is on, if it is one of these.
+        # Each member's conversation, and who has the model for it. None: a look has it, or had it.
         self.chats: dict[UUID, list[Turn]] = {}
         self.chatting: UUID | None = None
 

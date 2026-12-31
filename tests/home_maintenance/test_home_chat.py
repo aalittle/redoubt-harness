@@ -4,6 +4,7 @@ import json
 import time
 from collections.abc import Callable
 from dataclasses import replace
+from threading import Event
 from typing import Any
 
 import pytest
@@ -19,6 +20,7 @@ from redoubt.chat import GO_ON, LOOK_WIDER, NOT_CHANGED, TRY_AGAIN, read_skills
 from redoubt.injection import check_data
 from redoubt.loop import NOT_RUN
 from redoubt.messages import AssistantMessage, UserMessage
+from redoubt.providers.base import ChatRequest, ChatResponse
 from redoubt.providers.conversation import check_conversation
 
 
@@ -238,12 +240,42 @@ def test_a_turn_with_two_changes_can_still_be_read_by_a_model(web: World) -> Non
     assert NOT_RUN in str(told) and "awaiting_approval" in str(told)
 
 
+class Slow(FakeProvider):
+    """Waits before each reply until the test lets it go on."""
+
+    def __init__(self, *script: AssistantMessage | Exception) -> None:
+        super().__init__(*script)
+        self.asked, self.go = Event(), Event()
+
+    def chat(self, request: ChatRequest) -> ChatResponse:
+        self.asked.set()
+        assert self.go.wait(20)
+        return super().chat(request)
+
+
 def test_only_the_person_who_asked_can_stop_it(web: World) -> None:
-    viewer = web.add_viewer()
-    tab, _ = browser(web, answer("Hello."))
-    say(tab, "Hello")
+    owner, viewer = str(web.owner()), web.add_viewer()
+    model = Slow(look("SELECT 1 AS a"), answer("Hello."))
+    app = create_app(replace(web.services, local=model, pack=lambda: build_pack(web.settings)))
+    tab = Browser(app)
+    # The viewer had the model last, and may stop that look and no other work.
+    first = {"pick": "first"}
+    tab.become(viewer)
+    assert tab.post("/api/look", first).status_code == 200
+    until(tab, lambda shown: not shown["busy"])
+    assert not model.requests  # the agent only works for an owner
+
+    tab.become(owner)
+    assert tab.post("/api/chat", {"text": "Hello"}).status_code == 200
+    assert model.asked.wait(20)
     tab.become(viewer)
     assert tab.post("/api/chat/stop").status_code == 403
+    assert tab.post("/api/look/stop", first).status_code == 403
+    tab.become(owner)
+    assert tab.post("/api/chat/stop").json() == {"stopping": True}
+    model.go.set()
+    (turn,) = until(tab, lambda shown: not shown["busy"])["turns"]
+    assert turn["problem"] == "You stopped it."
 
 
 def test_a_turn_is_in_the_trace_with_the_turns_it_was_told_of(web: World) -> None:

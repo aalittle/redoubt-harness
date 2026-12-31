@@ -128,6 +128,7 @@ def begin(here: Server, member: UUID, pick: str, this: Looked) -> None:
     while len(here.looks) >= MAX_LOOKS:
         here.looks.pop(next(iter(here.looks)))  # the oldest
     here.looks[member, pick] = this
+    here.chatting = None
 
 
 @routes.post("/api/look/follow")
@@ -185,6 +186,7 @@ def follow_look(here: Here, body: FollowBody, request: Request) -> dict[str, Any
         if here.looks.get((member.id, body.pick)) is this:  # a new look may have come in between
             here.looks.pop((member.id, body.pick))
             here.looks[member.id, body.pick] = this  # the last one is the one that can be stopped
+        here.chatting = None
 
     if not here.looking.start(work, begin_follow):
         raise HTTPException(409, "the agent is still busy with another question; try again soon")
@@ -195,6 +197,9 @@ def follow_look(here: Here, body: FollowBody, request: Request) -> dict[str, Any
 def stop_look(here: Here, body: LookBody, request: Request) -> dict[str, Any]:
     with here.database() as conn:
         member = here.member_of(conn, request)
-    if not here.looking.stop(lambda: next(reversed(here.looks), None) == (member.id, body.pick)):
+    # What runs now can also be somebody's chat, and then no look may stop it.
+    if not here.looking.stop(
+        lambda: here.chatting is None and next(reversed(here.looks), None) == (member.id, body.pick)
+    ):
         raise HTTPException(403, "only the person who asked may stop it")
     return {"stopping": True}
