@@ -24,6 +24,7 @@ from redoubt.surface import (
 WEB = Path(__file__).resolve().parents[1] / "web" / "src"
 NODE = Path(nodejs_wheel.__file__).parent / "bin" / "node"
 GRIDS = (WEB / "Grids.tsx").read_text()
+PARTS = ("Rows", "Cell")
 
 # A waits for a group. B, C and D are in Now, and E is in Next.
 ROWS = [
@@ -148,3 +149,12 @@ def test_a_grid_that_would_lose_a_row_or_its_source_is_refused(
 def test_the_page_knows_nothing_of_the_app_and_draws_data_as_text() -> None:
     assert "dangerouslySetInnerHTML" not in GRIDS
     assert not re.search(r"repair|priorit|house|season", GRIDS + (WEB / "ordering.ts").read_text())
+
+
+def test_what_was_typed_outlives_its_field() -> None:
+    """A row that goes to another group, or is closed, is drawn anew. The field kept what was typed
+    and why it was refused, so both went with it, and the person thought that it was saved."""
+    rows, cell = (GRIDS[GRIDS.index(f"function {name}(") :].split("\n}\n")[0] for name in PARTS)
+    assert "const typed = useTyped();" in rows
+    assert "typed.of(at)" in cell and "useState" not in cell
+    assert "if (spot() !== before) setNote({" in rows  # and it says so where the person can see it
