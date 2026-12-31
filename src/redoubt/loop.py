@@ -68,6 +68,7 @@ from redoubt.trace import (
     clean_text,
 )
 
+NOT_RUN = "not run: one change or one answer at a time. Call it again if it is still needed"
 Became = Literal["awaiting_approval", "saved", "not saved"]
 StopReason = Literal[
     "answered", "awaiting_approval", "budget_exhausted", "limit_reached", "stopped", "error"
@@ -710,6 +711,9 @@ class _Run:
                     self.emit_tool_call(later)
                     detail = f"{later.function.name[:TOOL_NAME_IN_ERRORS]}: after {after}"
                     self.trace.emit(Blocked, what=what, detail=detail)
+                    # Each call needs a result, or no model can read this turn later on. The one
+                    # that ended the run stays last, where `settled` finds it.
+                    messages.insert(-1, self.document(later.id, {"error": NOT_RUN}))
                 raise _Stop("answered" if self.answered else "awaiting_approval")
 
     def question(self, user_input: str) -> UserMessage:

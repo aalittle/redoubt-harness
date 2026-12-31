@@ -17,7 +17,9 @@ from web_world import Browser, World
 from redoubt.api.app import create_app
 from redoubt.chat import GO_ON, LOOK_WIDER, NOT_CHANGED, TRY_AGAIN, read_skills
 from redoubt.injection import check_data
+from redoubt.loop import NOT_RUN
 from redoubt.messages import AssistantMessage, UserMessage
+from redoubt.providers.conversation import check_conversation
 
 
 def look(sql: str) -> AssistantMessage:
@@ -221,6 +223,19 @@ def test_the_model_hears_what_became_of_a_change(web: World, action: str, status
     say(tab, "And now?")
     told = str(model.requests[2].messages)
     assert f"'status': '{status}'" in told and "awaiting_approval" not in told
+
+
+def test_a_turn_with_two_changes_can_still_be_read_by_a_model(web: World) -> None:
+    job = {"item": "Chimney", "name": "Have it swept", "every_days": 365, "risk": "danger"}
+    note = {"item": "Dryer", "noticed_on": "2026-01-02", "said": "It grinds."}
+    both = calls(("propose_job", json.dumps(job)), ("propose_note", json.dumps(note)))
+    tab, model = browser(web, both, answer("The note was not saved."))
+    change = say(tab, "Add a yearly chimney check, and note that the dryer grinds")["change"]
+    assert change["kind"] == "job"
+    assert say(tab, "Both?")["answer"]
+    told = model.requests[1].messages
+    check_conversation(told)  # as each real model does before it reads anything
+    assert NOT_RUN in str(told) and "awaiting_approval" in str(told)
 
 
 def test_only_the_person_who_asked_can_stop_it(web: World) -> None:
