@@ -24,7 +24,7 @@ from redoubt.injection import strip_controls_value
 from redoubt.loop import Became
 
 MAX_TURNS = 50
-NOT_KEPT = "This part of the chat could not be saved, so it is gone once Redoubt stops."
+NOT_KEPT = "This part of the chat could not be saved. It is gone once you leave this chat or Redoubt stops."
 
 routes = APIRouter()
 
