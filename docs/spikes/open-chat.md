@@ -2,7 +2,7 @@
 
 **Result: a small local model can lead, and gets more right than Ask.** Gemma 4 E4B got 35 of 50 questions right when it chose the lookups and wrote its own SQL. Ask got 19 of the same 50, and 14 of those are of a kind it was not built for. On the other 36 it is 26 to 18. The chat can do things that Ask can't: follow-ups, sums that nobody planned, and changes asked for in plain words. But it is sometimes wrong in a sure voice, and only the query shows it. Measured on December 31, 2026, on made-up data ([#104](https://github.com/aalittle/redoubt-harness/issues/104)).
 
-These are the numbers of the prototype. The chat that was built from it is in [ADR 0161](../adr/0161-the-model-leads-the-chat.md), and what these scores settled is in [ADR 0165](../adr/0165-what-is-typed-in-the-chat-goes-to-the-chat.md).
+Except in the section on [the chat that was built](#the-chat-that-was-built), these are the numbers of the prototype. The chat that was built from it scored the same, 35 of 50. It is in [ADR 0161](../adr/0161-the-model-leads-the-chat.md), and what these scores settled is in [ADR 0165](../adr/0165-what-is-typed-in-the-chat-goes-to-the-chat.md).
 
 ## How it works
 
@@ -37,6 +37,28 @@ An answer of the chat took 31 seconds in the middle case, and 138 at most, on 4 
 - Right only the first time: what to tell a plumber, the pattern in what goes wrong, and the three things that cost the most. For the last, it looked in the repairs, which have no costs yet, and named the wrong three.
 
 So the score holds, and a single answer does not. Ask was run once.
+
+## The chat that was built
+
+The same 50 questions, once, on the chat as it was on `main` at commit 1297575, with the same model and way of reading:
+
+| Questions | By words | Read by hand | The prototype, by hand |
+|---|---|---|---|
+| What Ask is made for | 8 of 10 | 8 of 10 | 8 of 10 |
+| Look something up | 13 of 17 | 12 of 17 | 12 of 17 |
+| Open questions | 8 of 9 | 6 of 9 | 6 of 9 |
+| A follow-up | 4 of 7 | 4 of 7 | 5 of 7 |
+| Asks for a change | 4 of 7 | 5 of 7 | 4 of 7 |
+| **All** | **37 of 50** | **35 of 50** | **35 of 50** |
+
+The same total hides changes both ways. Next to both runs of the prototype:
+
+- **Right only now:** what to do with a free Saturday and $200, where it now picks the gutters. The yearly chimney check. The note about the dryer has the same words as before, but saving it no longer depends on the capital letter.
+- **Wrong only now:** when the railing was noticed, because it looked only in what people noticed. The dryer vent that was cleaned today: it asks if it should propose the change, and proposes nothing. What could embarrass us: it lists dangerous jobs, and leaves out the railing and the loud fan.
+
+The worst misses still state something false in a sure voice. The most expensive job is $1097 again. The furnace cost $643, which is the furnace and the water heater together. The smoke alarms are due now, when they are due at the end of January.
+
+Of the 14 questions that the prototype was not improved with, it got 7 right, where the prototype got 10. Of the other 36 it got 28, where the prototype got 25. With one run, neither says much. No question changed the data. The middle answer took 35 seconds, and the longest 129, on the same 4 cores.
 
 ## What helped
 
@@ -95,6 +117,7 @@ It used a skill for 3 of the 50 questions.
 
 ## What was not checked
 
+- **The chat that was built, after commit 1297575.** Since then it can be asked about a row or a page (#108).
 - **On a Mac.** llama.cpp continued plain text that Redoubt wrote and read, with no help for the form of a reply, as in [evals.md](../evals.md). The Mac's file of the model is another one.
 - **A larger local model.** LM Studio and others can serve one (`redoubt model use NAME --port N`). That is the most useful next number, because most misses are about judgment and not about access.
 - **The program that asked the questions** is not in the repository. A real version needs a suite for `redoubt evals`.
