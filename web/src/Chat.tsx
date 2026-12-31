@@ -246,7 +246,14 @@ export function Chat({
                     busy={stopping}
                     onClick={() => {
                       setStopping(true);
-                      void act(async () => void (await post(`${PATH}/stop`, {}, false)));
+                      void act(async () => {
+                        try {
+                          await post(`${PATH}/stop`, {}, false);
+                        } catch (error) {
+                          setStopping(false); // it goes on, so it can be pressed again
+                          throw error;
+                        }
+                      });
                     }}
                   >
                     Stop

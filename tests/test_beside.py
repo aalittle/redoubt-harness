@@ -45,6 +45,11 @@ def test_an_example_leaves_what_was_typed() -> None:
     assert 'setText((now) => (now === typed ? "" : now));' in CHAT and 'setText("")' not in CHAT
 
 
+def test_stop_can_be_pressed_again_when_it_failed() -> None:
+    [failed] = re.findall(r"/stop`.*?catch \(error\) \{(.*?)\}", CHAT, re.DOTALL)
+    assert "setStopping(false);" in failed and "throw error;" in failed
+
+
 def test_a_reply_that_was_given_up_on_halfway_is_no_reply() -> None:
     """It passed for one, as the start of it had said that all was well."""
     script = f"""
