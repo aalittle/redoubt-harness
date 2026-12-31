@@ -22,7 +22,7 @@ Contents:
 
 ## 1. Python stack and why
 
-Each choice favours "few dependencies, easy to read" over "most features". Pin exact versions in `uv.lock`.
+Each choice favours "few dependencies, easy to read" over "most features". Pin exact versions in `uv.lock`. `.github/workflows/dependencies.yml` looks up every pinned package, for Python and for the page, in the public lists of known security problems, each week and when a lock file changes.
 
 | Need | Choice | Why this, not the alternative |
 |---|---|---|
@@ -722,7 +722,7 @@ Test list for `tests/test_query_isolation.py`, every test calling the production
 
 **No pack has such a tool yet.** An agent that wrote programs was tried and removed; ADR 0024 says why.
 
-`tests/test_sandbox.py` holds the hostile programs.
+`tests/test_sandbox.py` holds the hostile programs. They need a Mac, so CI skips them. `.github/workflows/sandbox.yml` runs them on two versions of macOS when a pull request changes the sandbox or what calls it, and each Monday, because GitHub's Macs get updates.
 
 ## 7. Injection defense
 

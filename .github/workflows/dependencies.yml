@@ -1,0 +1,37 @@
+name: Dependencies
+
+# Looks up every pinned package, for Python and for the page, in the public lists of known security
+# problems. A new problem can appear in a package that nobody changed, so this runs each week, and
+# not only when a lock file changes. When it fails, GitHub writes to the maintainer.
+on:
+  schedule:
+    - cron: "41 9 * * 1"   # Mondays, in UTC
+  pull_request:
+    paths: [uv.lock, web/package-lock.json, .github/workflows/dependencies.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependencies-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.12.3"   # `uv audit` is experimental, so look at this job when raising it
+      # Reads the lock file, so it also covers what is installed only on a Mac, such as MLX.
+      - name: Python packages
+        run: uv audit --locked --preview-features audit-command
+      - name: the page's packages
+        if: ${{ !cancelled() }}
+        run: npm audit --package-lock-only
+        working-directory: web

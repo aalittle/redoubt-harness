@@ -1,0 +1,67 @@
+name: Sandbox on a Mac
+
+# The sandbox for generated Python is macOS's own (ADR 0024), so the tests that attack it skip on the
+# Linux machine that CI uses. Here they run, when a change could break them. Once a week they run
+# without a change too, because GitHub updates macOS and Apple calls `sandbox-exec` deprecated.
+on:
+  pull_request:
+    paths:
+      - src/redoubt/sandbox.py
+      - src/redoubt/code_tool.py
+      - src/redoubt/loop.py
+      - src/redoubt/tools.py
+      - tests/test_sandbox.py
+      - tests/test_code_tool.py
+      - tests/conftest.py
+      - scripts/mac_app/build.py   # gets the Postgres below
+      - .python-version
+      - .github/workflows/sandbox.yml
+  schedule:
+    - cron: "23 9 * * 1"   # Mondays, in UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sandbox-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  attack:
+    strategy:
+      fail-fast: false   # which macOS it fails on is worth knowing
+      matrix:
+        mac: [macos-15, macos-26]
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 15
+    env:
+      # The sandbox lets a program read the Python that uv installed. Another Python is refused.
+      UV_PYTHON_PREFERENCE: only-managed
+      # Four of the tests need Postgres. Without it they fail here, where they would otherwise skip.
+      REDOUBT_REQUIRE_DB: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.12.3"
+          enable-cache: true
+      - name: this Mac
+        run: sw_vers
+      # GitHub's Macs have no Docker. This is the Postgres that the Mac app spike fetches, by its hash.
+      - name: start Postgres
+        run: |
+          uv sync --locked --quiet
+          uv run --locked python scripts/mac_app/build.py "$RUNNER_TEMP/out" --postgres-only
+          for name in $(grep -oE '^[A-Z_]+_PASSWORD' .env.example); do echo "$name=$(openssl rand -hex 24)"; done > .env
+          grep '^POSTGRES_PASSWORD' .env | cut -d= -f2 > "$RUNNER_TEMP/first"
+          "$RUNNER_TEMP/out/postgres/bin/initdb" -D "$RUNNER_TEMP/data" -U postgres --pwfile="$RUNNER_TEMP/first" \
+            --auth=scram-sha-256 --encoding=UTF8 --locale=en_US.UTF-8 > /dev/null
+          "$RUNNER_TEMP/out/postgres/bin/pg_ctl" -w -D "$RUNNER_TEMP/data" -l "$RUNNER_TEMP/data.log" \
+            -o "-c listen_addresses=127.0.0.1 -c port=5432 -c unix_socket_directories=''" start
+      # Also when Postgres did not start: most of these need none.
+      - name: attack the sandbox
+        if: ${{ !cancelled() }}
+        run: uv run --locked pytest tests/test_sandbox.py tests/test_code_tool.py
