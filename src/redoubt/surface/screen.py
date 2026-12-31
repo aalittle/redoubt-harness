@@ -160,6 +160,9 @@ def _fits(grid: Grid) -> None:
         raise SurfaceError(f"two rows have the same id: {grid.label}")
     if lost := [row.id for row in grid.rows if groups and row.group not in groups]:
         raise SurfaceError(f"these rows are in no group: {', '.join(lost)}")
+    forms = {one.form for one in grid.forms}
+    if lost := [row.id for row in grid.rows if not forms.issuperset(row.forms)]:
+        raise SurfaceError(f"rows offer a form that the grid doesn't have: {', '.join(lost)}")
     if not grid.questions:
         raise SurfaceError(f"the rows name no question: {grid.label}")
 

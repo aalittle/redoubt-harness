@@ -12,11 +12,13 @@ import pytest
 from garden.screens import GardenScreen
 
 from redoubt.surface import (
+    Adding,
     FormField,
     Grid,
     GridColumn,
     GridGroup,
     GridRow,
+    Opens,
     ScreenView,
     SurfaceError,
     Together,
@@ -28,6 +30,7 @@ NODE = Path(nodejs_wheel.__file__).parent / "bin" / "node"
 GRIDS = (WEB / "Grids.tsx").read_text()
 PARTS = ("Rows", "Cell")
 SEVERAL = ("Rows", "Several")
+FORMS = ("Adder", "Opened")
 CARD = ("Card", "Opened")
 
 # A waits for a group. B, C and D are in Now, and E is in Next.
@@ -152,6 +155,42 @@ def test_only_rows_that_are_shown_are_changed_together() -> None:
     assert "onDone={(ids) => tick(ids, false)}" in rows
 
 
+def test_an_opened_row_offers_forms_and_ways() -> None:
+    parts = Adding("Split it", "split", [FormField("shelf", "Shelf")], "Split", "")
+    rows = [GridRow("P1", "Basil", forms=["split"], ways=[("Its shelf", Opens("shelves", "top"))])]
+    block = json.loads(json.dumps(grid(rows=rows, groups=[], forms=[parts])))
+    assert block["rows"][0]["forms"] == [block["forms"][0]["form"]] == ["split"]
+    assert block["rows"][0]["ways"] == [["Its shelf", {"screen": "shelves", "pick": "top"}]]
+    with pytest.raises(SurfaceError, match="doesn't have: P1"):
+        grid(rows=rows, groups=[])
+
+
+def test_a_form_in_a_row_says_which_row_and_is_saved_in_line() -> None:
+    adder, opened = (GRIDS[GRIDS.index(f"function {n}(") :].split("\n}\n")[0] for n in FORMS)
+    assert "...(row !== undefined && { row })" in adder
+    assert "await inLine(() => ask(adding.form" in adder and "inLine={inLine}" in opened
+
+
+def test_what_is_typed_in_a_row_s_form_outlives_the_row_being_drawn_anew() -> None:
+    rows, adder, opened = (
+        GRIDS[GRIDS.index(f"function {n}(") :].split("\n}\n")[0] for n in ("Rows", *FORMS)
+    )
+    # Pressing another tab takes the rows down, so what is typed is kept outside of them.
+    grids = GRIDS[GRIDS.index("function Grids(") :].split("\n}\n")[0]
+    assert "const [offers, setOffers] = useState" in grids and "offers, setOffers, onLost" in rows
+    assert "useState" not in opened and "offer?.values ?? own" in adder
+    # Its buttons wait while it is saved, and a refusal is said also where the form is gone.
+    assert "busy={offers.now?.sending}" in opened and "&& !formOf(row.id)) (box.current" in rows
+    # The keyboard is taken only from the form that was saved, and not from another row's.
+    assert "formOf(row.id)?.contains(document.activeElement)" in rows
+
+
+def test_a_row_with_only_forms_or_ways_can_be_opened() -> None:
+    assert "row.ways.length > 0 || (owner && row.forms.length > 0)" in GRIDS
+    assert "opens(row, owner) ? (" in GRIDS
+    assert "open: open === row.id && opens(row, owner)," in GRIDS
+
+
 def test_a_grid_with_few_columns_and_no_order_stays_a_table_longer() -> None:
     # Ticks and a last button take room too, so they count.
     assert "const small = (grid: Grid) => !grid.places && across(grid) <= FEW.columns;" in GRIDS
@@ -164,7 +203,7 @@ def test_a_column_says_whether_its_cell_is_on_a_card() -> None:
     assert [one["on_card"] for one in grid(columns=columns)["columns"]] == [False, True]
     card, opened = (GRIDS[GRIDS.index(f"function {n}(") :].split("\n}\n")[0] for n in CARD)
     # On the card or in the opened row, and never in both.
-    assert "column.on_card || row.more.length === 0" in card
+    assert "column.on_card || !opens(row, owner)" in card
     assert "filter((column) => !column.on_card)" in opened
 
 

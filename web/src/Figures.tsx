@@ -347,7 +347,7 @@ function Blocks({
         ) : block.type === "adding" ? (
           owner && <Adding key={index} block={block} />
         ) : block.type === "grid" && block === grids[0] ? (
-          <Grids key={index} grids={grids} owner={owner} />
+          <Grids key={index} grids={grids} owner={owner} onGo={around.onGo} />
         ) : null,
       )}
       <Ending limits={view.limits} about={explains(view.blocks)} />
