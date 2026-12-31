@@ -51,6 +51,9 @@ from redoubt.app import (
 AGENT = "home_agent"
 PACK = "home_maintenance"
 QUESTION = "What should be fixed first in this house?"
+# Why code answers alone, for the trace.
+NOT_ASKED = "no model was asked"
+NONE_ON = "there is no model to ask on this computer"
 LIMITS = Limits(max_steps=8, max_tool_calls_per_step=20, wall_clock_seconds=180.0)
 
 INSTRUCTIONS = """You decide which job in a house should be done first.
@@ -243,14 +246,28 @@ def with_agent(
     return Answer(look, result.run_id, True, proposal, notices=result.notices)
 
 
+# How the harness starts to say it, and what a person reads.
+FAILED = {
+    "the model produced two malformed replies": (
+        "twice, the model did not reply in the form it was asked for"
+    ),
+    "the model's reply was too long": "the model's reply was too long",
+    "the model replied with nothing": "the model's reply was empty",
+    "tool ": "the model used a tool in a wrong way twice, or the tool failed",
+}
+
+
 def why_unfinished(result: RunResult) -> str:
     """Why the agent has no answer, in words of code. The error itself can repeat what the model
     wrote, such as an id that it made up, so that stays in the trace."""
     if result.stop_reason == "error":
-        known = "the model is unavailable"  # and this one says why, from the model's server
-        if result.error and result.error.startswith(known):
-            return result.error
-        return "it made a mistake twice, or its model failed"
+        error = result.error or ""
+        if error.startswith("the model is unavailable"):  # and this one says why
+            return error
+        return next(
+            (said for start, said in FAILED.items() if error.startswith(start)),
+            "something in Redoubt itself failed",
+        )
     return {
         "budget_exhausted": "the token budget is used up",
         "limit_reached": "it ran out of time or steps",
@@ -314,11 +331,12 @@ def fixed_order(
     root: Path,
     *,
     instead_of: Answer | None = None,
+    why: str = NOT_ASKED,
     eval_mode: bool = False,
 ) -> Answer:
-    """The same checks with no model, each in the trace. `instead_of` is what the agent left
-    unfinished. A viewer gets the answer without a proposal, because only an owner may propose."""
-    why = "no model was asked"
+    """The same checks with no model, each in the trace, which says `why`. `instead_of` is what
+    the agent left unfinished. A viewer gets the answer without a proposal, because only an owner
+    may propose."""
     if instead_of is not None:
         why = f"the agent did not finish: {instead_of.unfinished} (its run is {instead_of.run_id})"
     with traced_rules(f"{QUESTION} In a fixed order", AGENT, caller, root, why, eval_mode) as run:

@@ -18,6 +18,17 @@ export function withModel(route: string, provider: unknown): string {
   return `${words}: ${name.join(":") || provider}`;
 }
 
+/** For a person, who opens another run from the page and not by its id. */
+const AN_ID = / \([^()]*[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\)/g;
+
+/** A step that chose what answers. When that is code, also why no model did. */
+export function chosen(event: TraceEvent): string {
+  const words = withModel(String(event.route), event.provider);
+  if (event.route !== "rules" || typeof event.reason !== "string") return words;
+  const why = event.reason.replace(AN_ID, "").replaceAll("_", " ").trim();
+  return why === "" ? words : `${words}: ${why}`;
+}
+
 /** Every step is numbered from 0, so a gap means a line of the file was lost. */
 export const whole = (events: TraceEvent[]) => events.every((event, index) => event.seq === index);
 
@@ -34,5 +45,6 @@ export function answeredBy(events: TraceEvent[]): string {
   if (local) return called ? withModel("local", local.provider) : "Nothing: the model gave no answer";
   if (routes.has("classifier")) return ROUTES.classifier as string;
   if (called) return "Not known: a model was used, and not which";
-  return routes.has("rules") ? (ROUTES.rules as string) : "Nothing: it ended first";
+  const rules = events.findLast((e) => e.type === "route" && e.route === "rules");
+  return rules ? chosen(rules) : "Nothing: it ended first";
 }

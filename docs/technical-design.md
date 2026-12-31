@@ -844,7 +844,7 @@ Common fields on every event:
 | type | Type-specific fields |
 |---|---|
 | `run_start` | `session_id`, `membership_id`, `role`, `surface`, `agent`, `pack`, `user_input`, `harness_version`, `eval_mode`, `kind` (question/job/screen), `corrects` (the run this one corrects, or null) |
-| `route` | `route` (rules/classifier/local/api), `provider`, `reason` |
+| `route` | `route` (rules/classifier/local/api), `provider`, `reason`. The steps page shows the reason when code answered, so it is written for a person |
 | `model_call` | `step`, `provider`, `tokens_in`, `tokens_out`, `latency_ms`, `temperature`, `seed`, `tool_plan`, `raw_output` (local only, truncated) |
 | `capability_check` | `tool`, `effect`, `jti`, `allowed`, `reason` |
 | `capability_token` | `action` (issued/withheld/renewed/revoked), `tool`, `effect`, `jti` (null when withheld). Never the token itself. |

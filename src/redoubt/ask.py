@@ -324,7 +324,9 @@ def run_reading(
                 corrects=corrects,
                 kind=kind,
             )
-            trace.emit(RouteEvent, route="rules", provider="reader", reason="agent has a reader")
+            trace.emit(
+                RouteEvent, route="rules", provider="reader", reason="code read the question"
+            )
             try:
                 corrections = parse_corrections(pairs, reader.fields())
                 outcome.corrections = corrections
