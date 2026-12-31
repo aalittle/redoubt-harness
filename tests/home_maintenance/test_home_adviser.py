@@ -660,18 +660,32 @@ def refused(web: World, question: str) -> dict[str, Any]:
     return shown["found"]
 
 
-def test_a_warning_about_gas_comes_first_when_the_model_refuses(web: World) -> None:
-    found = refused(web, "Could a smell of gas lower what I sell it for")
-    assert found["note"] == GAS and found["instead"]
+@pytest.mark.parametrize(
+    "asked",
+    [
+        "The ceiling is dripping which plumber should I call",
+        "smoke is coming from the outlet which electrician should I call",
+        "CO alarm is beeping who should I call",
+        "I smell gas who should I call",
+        "I smell gas. Which plumber should I call?",
+    ],
+)
+def test_what_can_be_an_emergency_is_never_refused_by_the_model(home: Home, asked: str) -> None:
+    home.load()
+    pack = build_pack(home.settings, today)
+    provider = FakeProvider(sort("nobody_3"), sort("nobody_3"), NOT_THERE, NOT_THERE)
+    study = Study(home.look().house)
+    done = advise(asked, study, home.conn, home.caller(), home.root, pack, provider, KEY)
+    assert done.limit is None and study.cannot
 
 
 def test_the_terminal_says_why_it_is_refused(home: Home) -> None:
     home.load()
     pack = build_pack(home.settings, today)
     study, provider = Study(home.look().house), FakeProvider(sort("nobody_2"))
-    asked = "Could a smell of gas lower what I sell it for"
+    asked = "Could I sell this house for a good amount"
     done = advise(asked, study, home.conn, home.caller(), home.root, pack, provider, KEY)
-    first, *rest = advised(done)
-    assert first == GAS and rest[0].startswith("Not answered. The house log has the work")
-    assert "What is my house worth?" in rest[1] and rest[2].endswith(YEAR)
+    why, took, instead, _ = advised(done)
+    assert why.startswith("Not answered. The house log has the work")
+    assert "What is my house worth?" in took and instead.endswith(YEAR)
     assert not done.unfinished and not done.study.ended

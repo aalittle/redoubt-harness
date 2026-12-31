@@ -136,7 +136,7 @@ def advised(advice: Advice) -> list[str]:
     if (limit := advice.limit) is not None:
         said = [
             f"Not answered. {limit.why}",
-            f"A model took your question for this one: {limit.question} If you meant something"
+            f"A model took your question for \u201c{limit.question}\u201d If you meant something"
             " else, ask it in other words.",
             f"You can ask instead: {limit.instead}",
         ]

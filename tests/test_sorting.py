@@ -25,6 +25,7 @@ WEIGHS = Judge("sorter", ["Which bed did best?"], gets="a reader of the garden's
 TELLS = Advise("note_taker", ["How do I grow beans?"])
 WORTH = Limit("What are my beans worth?", "There are no prices.", "How much did the beans give?")
 SAYS = Purpose("Counts what a garden gave.", [LOOKS_UP, TELLS, WEIGHS], [WORTH])
+MARKS = ("! ", ": ", "; ", " - ", " \u2014 ", "\u2014", "\u2026 ", "... ", "- ", " / ", "\u3002")
 OPEN = "Which bed should I dig first?"
 
 
@@ -119,12 +120,31 @@ def test_the_model_can_say_that_it_meets_a_limit(sort: Sorting) -> None:
         "What are my beans worth? The shed is on fire",
         "The shed is on fire, what are my beans worth?",
         "The shed is on fire\nwhat are my beans worth",
+        *(f"The shed is on fire{mark}what are my beans worth" for mark in MARKS),
+        "The shed is on fire (badly) what are my beans worth",
+        'The shed is on fire. "What are my beans worth?"',
     ],
 )
 def test_a_question_with_more_in_it_can_never_be_refused(sort: Sorting, question: str) -> None:
     done, provider = sort(question, to("nobody_1"), to("nobody_1"))
     assert offered(provider) == ["records", "general"]
     assert done.limit is None and done.kind is WEIGHS
+
+
+@pytest.mark.parametrize(
+    "question", ["What\u2019s it worth", " \u201cWhat could a half-ripe one cost?\u201d "]
+)
+def test_marks_that_part_nothing_are_no_second_part(sort: Sorting, question: str) -> None:
+    done, _ = sort(question, to("nobody_1"))
+    assert done.limit is WORTH
+
+
+def test_a_word_that_can_mean_trouble_is_never_refused(sort: Sorting) -> None:
+    urgent = replace(SAYS, urgent=["burn"])
+    asked = "The shed is Burning what are my beans worth"
+    assert sort(asked, to("nobody_1"))[0].limit is WORTH
+    done, provider = sort(asked, to("nobody_1"), to("nobody_1"), purpose=urgent)
+    assert offered(provider) == ["records", "general"] and done.limit is None
 
 
 @pytest.mark.parametrize("script", [(to("x"), to("x")), (answer("general"), answer("general"))])

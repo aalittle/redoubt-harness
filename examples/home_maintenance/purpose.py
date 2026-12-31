@@ -9,6 +9,13 @@ from redoubt.app import Act, Advise, Judge, Limit, LookUp, Purpose, ToolResult
 
 MATTERS = "What is the most important thing to fix next?"
 YEAR = "How expensive will the maintenance be next year?"
+# How words begin that can mean danger or damage now. "What do I do" comes before "whom do I call".
+URGENT = (
+    *("gas", "smell", "smelt", "odor", "odour", "fume", "rotten", "monoxide", "carbon"),
+    *("fire", "burn", "flame", "smok", "spark", "shock", "electrocut", "hot", "alarm", "beep"),
+    *("leak", "drip", "flood", "burst", "pour", "gush", "puddle", "wet", "sewage", "overflow"),
+    *("collaps", "sag", "fell", "fall", "broke", "emergency", "urgent", "danger", "hurt", "help"),
+)
 LATEST = "SELECT item FROM ask.work ORDER BY done_on DESC, item LIMIT 1"
 
 
@@ -81,4 +88,5 @@ def purpose(run: Callable[[str], ToolResult]) -> Purpose:
             ),
         ],
         names=names,
+        urgent=URGENT,
     )

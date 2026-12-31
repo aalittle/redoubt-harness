@@ -39,7 +39,9 @@ _NOBODY = (
     "{name}: nobody can. Only if the question is just this one, in any words. Never if the person"
     " also says that something is wrong or happening: {question}"
 )
-_PARTS = re.compile(r"[.?!:;,\n]\s*\w")  # something follows, so the text says more than one thing
+# Something follows a mark or a line break, so the text can say more than one thing. An apostrophe,
+# a hyphen in a word and a sign of money are no such marks.
+_PARTS = re.compile(r"[^\w\s'\u2019$€£-]\W*\w|\s-+\W*\w|\w-+\s+\w|\n\W*\w")
 
 
 @dataclass(frozen=True)
@@ -52,8 +54,9 @@ class Sorted:
 def _choices(question: str, pack: PackSpec) -> dict[str, Judge | Advise | Limit]:
     """What the model may say, and what each stands for. The records come first.
 
-    It may refuse only a question of one part. In "I smell gas. Which plumber should I call?" the
-    first part matters more, and a small model passed over it."""
+    It may refuse only a question of one part, with none of the app's urgent words in it. In "I
+    smell gas. Which plumber should I call?" the first part matters more, and a small model passed
+    over it."""
     if pack.purpose is None:
         raise ValueError(f"pack {pack.name} has no purpose, so nothing says who gets a question")
     named: dict[str, Judge | Advise | Limit] = {}
@@ -62,7 +65,8 @@ def _choices(question: str, pack: PackSpec) -> dict[str, Judge | Advise | Limit]
         named |= {name + (f"_{at}" if at > 1 else ""): one for at, one in enumerate(kinds, 1)}
     if not named:
         raise ValueError(f"the purpose of pack {pack.name} names no agent that a model runs")
-    if _PARTS.search(question.strip()):
+    text = re.sub(r"^\W+", "", question)
+    if _PARTS.search(text) or pack.purpose.sounds_urgent(text):
         return named
     return named | {f"nobody_{at}": one for at, one in enumerate(pack.purpose.limits, 1)}
 
@@ -164,7 +168,7 @@ def limited(limit: Limit, run_id: UUID, note: str = "") -> Found:
         "Redoubt can\u2019t answer that",
         [Cause(limit.why, none, "")],
         Cause(
-            f"A model took your question for this one: {limit.question} If you meant something"
+            f"A model took your question for \u201c{limit.question}\u201d If you meant something"
             " else, ask it in other words.",
             none,
             "",

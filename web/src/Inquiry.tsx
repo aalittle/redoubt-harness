@@ -544,15 +544,12 @@ export function Causes({
 function Refused({ found, busy, onAsk }: { found: Found; busy: boolean; onAsk: (text: string) => void }) {
   return (
     <section className="answer-card">
-      {found.note && <p>{found.note}</p>}
-      <div className="heading">
-        <By agent />
-        <h3>{found.headline}</h3>
-      </div>
+      {found.note && <p><strong>{found.note}</strong></p>}
+      <h3>{found.headline}</h3>
       {found.causes.map(({ said }) => (
         <p key={said}>{said}</p>
       ))}
-      <p className="quiet">{found.left.said}</p>
+      <p>{found.left.said}</p>
       <p>You can ask this instead:</p>
       <div className="row">
         <Button className="main" busy={busy} onClick={() => onAsk(found.instead)}>
