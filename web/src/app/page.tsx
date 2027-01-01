@@ -43,7 +43,7 @@ export default function Page() {
   const [bar, setBar] = useBar();
   return (
     <>
-      <Apps apps={apps} here={here} under={under} bar={bar} onOpen={open} />
+      <Apps apps={apps} here={here} between={app === null} under={under} bar={bar} onOpen={open} />
       {app === CHAT && apps.length > 0 && <Alone apps={apps} from={from} draft={draft} onDraft={setDraft} onBar={setBar} onApp={open} />}
       {app !== null && app !== CHAT && <InApp key={app} here={here} draft={draft} onDraft={setDraft} onUnder={setUnder} onBar={setBar} onApp={open} />}
       <p role="status" className="heard">{waits ? "Opening the page." : ""}</p>
@@ -263,8 +263,9 @@ function InApp({
     onUnder(lies);
     return () => onUnder(false);
   }, [lies, onUnder]);
-  const showChat = (open: boolean) => {
+  const showChat = (open: boolean, take = true) => {
     chat.show(open);
+    if (!take) return;
     // The button that was pressed goes away, once this is drawn. A chat that lay over the page leaves
     // the bar out of reach for a moment more.
     const go = (left: number) => {
@@ -274,7 +275,7 @@ function InApp({
     };
     window.setTimeout(() => go(5));
   };
-  useTell({ of: app, session, busy, become: (id) => void become(id), chat: chats ? { open: chat.open, show: showChat } : null, waits: needs, again: `${changes} ${looks} ${sent} ${mended}` }, pack !== null || first === true, onBar);
+  useTell({ of: app, session, busy, become: (id) => void become(id), chat: chats ? { open: chat.open, over: chat.over, show: showChat } : null, waits: needs, again: `${changes} ${looks} ${sent} ${mended}` }, pack !== null || first === true, onBar);
   const askAbout = (is: Subject | null) => setAbout(is && { of: by, is });
   // The page that is open, when the server can read it again.
   const screen = part ?? pack?.letter?.name ?? "";

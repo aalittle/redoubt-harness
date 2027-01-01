@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, Route, expect
 from served import Redoubt, Visit
 from steps import choose, enter, go, loaded, press, said, undo
 
@@ -175,6 +175,160 @@ def test_people_and_notes(both: Redoubt, visit: Visit) -> None:
     go(page, "Work list")
     loaded(page)
     expect(page.get_by_role("button", name=f"Done: {FILTER}")).to_have_count(0)
+
+
+def test_search(both: Redoubt, visit: Visit) -> None:
+    """Every page in every app's menu is in the search. The keyboard alone opens one, in another
+    app too, and what is typed is not sent anywhere."""
+    page = visit(both)
+    enter(page, "Home")
+    loaded(page)
+    places = [
+        f"{name} Home" for name in page.get_by_role("banner").get_by_role("link").all_inner_texts()
+    ]
+    enter(page, "Allotment")
+    loaded(page)
+    bar = page.get_by_role("navigation", name="Chat and apps")
+    bar.get_by_role("link", name="Allotment").last.focus()
+    page.keyboard.press("Control+k")
+    field = page.get_by_role("combobox", name="Search, or go to a page")
+    options = page.get_by_role("listbox", name="Pages and actions").get_by_role("option")
+    expect(field).to_be_focused()
+    expect(options.filter(has_text="Work list")).to_be_visible()  # the other app's pages are here
+    expect(options.first).to_contain_text("Allotment")  # the open app's come first
+    names = [" ".join(text.split()) for text in options.all_inner_texts()]
+    for place in places:
+        label = re.sub(
+            r"\s*\d+ waiting(?= Home$)", "", " ".join(place.split())
+        )  # without how many wait
+        assert label.startswith("Settings") or label in names, (label, names)
+    page.keyboard.press("Escape")
+    expect(field).to_have_count(0)
+    expect(bar.get_by_role("link", name="Allotment").last).to_be_focused()
+
+    page.keyboard.press("Control+k")
+    expect(options.filter(has_text="Work list")).to_be_visible()
+    asked: list[str] = []
+    page.on("request", lambda request: asked.append(request.url))
+    page.keyboard.type("nothing like it")
+    expect(page.get_by_text("No page has that name.")).to_be_visible()
+    field.fill("home cost")
+    expect(page.get_by_role("status").filter(has_text="1 found.")).to_have_count(1)
+    expect(options).to_have_attribute("aria-selected", "true")
+    assert asked == []
+    page.keyboard.press("Enter")
+    expect(page).to_have_url(re.compile("/apps/home_maintenance/#/Letter/costs$"))
+    expect(page.get_by_role("main")).to_be_focused()
+    loaded(page)
+
+    page.get_by_role("button", name="Search, or go to a page").click()
+    field.fill("show the chat")
+    page.keyboard.press("Enter")
+    expect(page.get_by_role("button", name="Hide the chat")).to_be_visible()
+    page.keyboard.press("Control+k")
+    page.evaluate(  # closed and opened again, before the page hears that it closed
+        """() => {
+            document.querySelector("dialog.finder").close();
+            const keys = { key: "k", ctrlKey: true, bubbles: true };
+            document.body.dispatchEvent(new KeyboardEvent("keydown", keys));
+        }"""
+    )
+    page.wait_for_timeout(200)
+    expect(field).to_be_focused()
+    page.keyboard.press("ArrowUp")  # from the first to the last
+    expect(options.last).to_have_attribute("aria-selected", "true")
+
+
+def test_search_closes_a_chat_that_would_hide_the_page(both: Redoubt, visit: Visit) -> None:
+    """Return works too before the pages are read."""
+    page = visit(both)
+    enter(page, "Home")
+    page.set_viewport_size({"width": 1000, "height": 700})
+    page.get_by_role("button", name="Chat panel").click()
+    expect(page.get_by_role("button", name="Hide the chat")).to_be_visible()
+    page.keyboard.press("Control+k")
+    page.keyboard.type("costs")
+    page.keyboard.press("Enter")
+    expect(page.get_by_role("button", name="Hide the chat")).to_have_count(0)
+    expect(page.get_by_role("main")).to_be_focused()
+
+
+def test_search_leads_away_from_an_app_that_does_not_open(both: Redoubt, visit: Visit) -> None:
+    page = visit(both)
+    enter(page, "Home")
+    loaded(page)
+    page.route("**/api/apps/garden/pack", lambda _: None)  # it never answers
+    page.get_by_role("navigation", name="Chat and apps").get_by_role(
+        "link", name="Allotment"
+    ).last.click()
+    expect(page).to_have_url(re.compile("/apps/garden/"))
+    page.keyboard.press("Control+k")
+    page.keyboard.type("costs")
+    options = page.get_by_role("listbox", name="Pages and actions").get_by_role("option")
+    expect(options).to_have_count(1)
+    page.keyboard.press("Enter")
+    expect(page).to_have_url(re.compile("/apps/home_maintenance/#/Letter/costs$"))
+    loaded(page)
+
+
+def test_search_while_the_app_changes(both: Redoubt, visit: Visit) -> None:
+    """A menu that was asked for before the next app is there is dropped when it comes, so it has to
+    be asked for again, or the list would stay empty."""
+    page = visit(both)
+    enter(page, "Home")
+    loaded(page)
+    page.evaluate(  # the search opens right after the press, and each menu takes a while
+        """() => {
+            const ask = window.fetch;
+            const wait = () => new Promise((go) => setTimeout(go, 300));
+            const late = (to, how) => wait().then(() => ask(to, how));
+            window.fetch = (to, how) => (String(to).endsWith("/pack") ? late : ask)(to, how);
+            document.querySelector('#apps a[href="/apps/garden/"]').click();
+            const keys = { key: "k", ctrlKey: true, bubbles: true };
+            document.body.dispatchEvent(new KeyboardEvent("keydown", keys));
+        }"""
+    )
+    expect(page).to_have_url(re.compile("/apps/garden/"))
+    options = page.get_by_role("listbox", name="Pages and actions").get_by_role("option")
+    expect(options.filter(has_text="Work list")).to_be_visible()
+
+
+def test_search_keeps_the_address_of_the_open_chat(both: Redoubt, visit: Visit) -> None:
+    page = visit(both)
+    enter(page, "Home")
+    loaded(page)
+    page.keyboard.press("Control+k")
+    page.keyboard.type("chat")
+    page.keyboard.press("Enter")
+    expect(page).to_have_url(re.compile("/chat/$"))
+    expect(page.get_by_role("main")).to_be_focused()
+    # Only then has the page written its own address, which would take this one's place.
+    expect(page.get_by_role("main").get_by_role("heading", name="Ask anything.")).to_be_visible()
+    page.evaluate("history.replaceState(null, '', '#/a-chat')")  # as the page names an open one
+    page.keyboard.press("Control+k")
+    page.keyboard.type("chat")
+    page.keyboard.press("Enter")
+    expect(page.get_by_role("listbox", name="Pages and actions")).to_have_count(0)
+    expect(page).to_have_url(re.compile("/chat/#/a-chat$"))
+
+
+def test_search_on_a_phone_with_one_app(both: Redoubt, visit: Visit) -> None:
+    """One app that has no chat has no other names in the bar, and still a search."""
+    page = visit(both)
+
+    def one(route: Route) -> None:
+        apps = route.fetch().json()["apps"]
+        route.fulfill(json={"apps": [{**apps[0], "chat": False}]})
+
+    page.route("**/api/apps", one)
+    page.reload()
+    loaded(page)
+    bar = page.get_by_role("navigation", name="Chat and apps")
+    expect(bar.get_by_role("list")).to_have_count(0)  # the brand says which one it is
+    page.set_viewport_size({"width": 390, "height": 700})
+    bar.get_by_role("button", name="Redoubt").click()
+    bar.get_by_role("button", name="Search", exact=True).click()
+    expect(page.get_by_role("combobox", name="Search, or go to a page")).to_be_focused()
 
 
 def as_person(page: Page, who: str) -> None:
