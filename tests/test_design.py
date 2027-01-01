@@ -17,6 +17,7 @@ NAMES = {
     "ri": "side-ink",
     "rq": "side-quiet",
     "ron": "side-open",
+    "rn": "name",
     "rcb": "count",
     "rc": "on-count",
     "ground": "ground",
@@ -44,6 +45,7 @@ READ = {
     "on-error": ("error",),
     "side-ink": ("side", "side-open"),
     "side-quiet": ("side",),
+    "name": ("side", "side-open"),
     "on-count": ("count",),
 }
 SEEN = {"need-bar": ("need", "ground"), "count": ("side",), "side-quiet": ("side-open",)}

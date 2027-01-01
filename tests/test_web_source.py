@@ -82,9 +82,13 @@ def test_every_link_goes_to_our_own_docs_or_stays_on_the_page() -> None:
     # Those, their tabs and the way back are in this page: what `address` returns starts with "#/",
     # whatever the name is.
     here = ["{back.to}>Back", "{to(one)}", "{to(run)}", "{to(views[0]"]
-    # And one to each app here, by the name that the server gave it, under /apps/.
-    app = "{`/apps/${name}/`}"
-    assert sorted(links) == ['"#main"', '"#main"', "{CHAT}", "{REPO", app, *here]
+    # And the brand and the names in the bar, each to the chat or to an app under /apps/, by the
+    # name that the server gave it.
+    bar = ["{to}", "{now?.to", '"#main"', '"#main"', "{REPO"]
+    assert sorted(links) == sorted([*bar, *here])
+    apps = (WEB / "src" / "Apps.tsx").read_text()
+    assert re.findall(r"\bto: ([^,]+),", apps) == ["CHAT", "`/apps/${name}/`"]
+    assert 'href={now?.to ?? "/"}' in apps
     assert 'export const CHAT = "/chat/";' in (WEB / "src" / "places.ts").read_text()
     page = (WEB / "src" / "app" / "page.tsx").read_text()
     assert (
@@ -452,12 +456,12 @@ def test_a_page_that_is_gone_moves_nothing_and_a_new_one_knows_what_is_wrong() -
     assert 'setFirst(all[0]?.name ?? "")' in (WEB / "src" / "Apps.tsx").read_text()
 
 
-def test_the_bar_is_links_and_only_where_there_is_more_than_one() -> None:
+def test_the_bar_is_links_and_names_are_only_where_there_is_more_than_one() -> None:
     bar = (WEB / "src" / "Apps.tsx").read_text()
     page = (WEB / "src" / "app" / "page.tsx").read_text()
-    assert "apps.length > 1 || apps.some(({ chat }) => chat)" in bar
-    assert "if (!hasBar(apps)) return null;" in bar and "several={hasBar(apps)}" in page
-    assert "href={`/apps/${name}/`}" in bar and "event.metaKey || event.ctrlKey" in bar
+    assert "{all.length > 1 && (" in bar and "return null" not in bar
+    assert "to: `/apps/${name}/`" in bar and "<a href={to}" in bar
+    assert "event.metaKey || event.ctrlKey" in bar
     # The last app's page is gone before the page is the next one's.
     assert bar.index("void quiet().then") < bar.index("enter(next &&") < bar.index("setApp(next);")
     assert "{app !== null && app !== CHAT && <InApp key={app}" in page

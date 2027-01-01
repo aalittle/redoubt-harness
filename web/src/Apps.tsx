@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { appOf, enter, getQuietly, quiet } from "./api";
+import { BRAND, short } from "./brand";
+import { Mark } from "./Mark";
+import { Button } from "./parts";
 import { CHAT } from "./places";
+import { useMenu } from "./useMenu";
 
 /** `chat`: it can be asked about there. `changes`: a change can be proposed there too. */
 export type App = { name: string; called: string; theme: string; chat: boolean; changes: boolean };
@@ -37,7 +41,7 @@ export function useApps() {
   useEffect(() => {
     follow();
     window.addEventListener("popstate", follow);
-    // With no answer there is no bar, and the page says what is wrong with the server.
+    // With no answer the bar has the brand alone, and the page says what is wrong with the server.
     const gone = new AbortController();
     getQuietly("/api/apps", gone.signal)
       .then((reply) => {
@@ -61,18 +65,21 @@ export function useApps() {
   }, [theme]);
   /** `place` is one in that app, as `address` in places.ts writes it. */
   const open = useCallback((name: string, place = "") => {
+    const was = placeOf(window.location.pathname);
+    const same = (was || first) === name; // "/" is the first one's too
+    if (same && place === "" && window.location.hash === "") return window.scrollTo(0, 0);
     // The browser's own, as in places.ts: Next.js would look for a page of its own there.
-    History.prototype.pushState.call(window.history, null, "", name === CHAT ? CHAT : `/apps/${name}/${place}`);
+    History.prototype.pushState.call(window.history, null, "", same ? `${window.location.pathname}${place}` : name === CHAT ? CHAT : `/apps/${name}/${place}`);
+    // The app stays as it is, so its page has to be told that it is at its start again.
+    if (same) window.dispatchEvent(new HashChangeEvent("hashchange"));
     follow();
     window.scrollTo(0, 0);
-  }, [follow]);
+  }, [first, follow]);
   return { apps, app, here, from, open };
 }
 
-/** Whether there is more than one place to choose from along the top. */
-export const hasBar = (apps: App[]) => apps.length > 1 || apps.some(({ chat }) => chat);
-
-/** The chat and the installed apps, along the top. */
+/** Along the top: the brand with the name of what is open, and the way to the chat and each app. On a
+ * narrow screen the brand is a button, and the names are a list under it. */
 export function Apps({
   apps,
   here,
@@ -84,30 +91,47 @@ export function Apps({
   under: boolean; // the chat lies over it
   onOpen: (name: string) => void;
 }) {
-  if (!hasBar(apps)) return null;
-  const press = (event: MouseEvent, name: string) => {
+  const { open, setOpen, box, onKeyDown } = useMenu<HTMLElement>();
+  const all = [
+    ...(apps.some(({ chat }) => chat) ? [{ id: CHAT, to: CHAT, name: "Chat" }] : []),
+    ...apps.map(({ name, called }) => ({ id: name, to: `/apps/${name}/`, name: short(called) })),
+  ];
+  const now = all.find(({ id }) => id === here);
+  const press = (event: MouseEvent, id: string) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; // a new tab or window
     event.preventDefault();
-    if (name !== here) onOpen(name);
+    setOpen(false);
+    if (id !== CHAT || here !== CHAT) onOpen(id); // the chat's own address says which one is open
   };
+  const brand = (
+    <>
+      <Mark />
+      <span className="brand-name">
+        <span>{BRAND}</span> {now && <b>{now.name}</b>}
+      </span>
+    </>
+  );
   return (
-    <nav className="apps" aria-label="Chat and apps" inert={under}>
-      <ul>
-        {apps.some(({ chat }) => chat) && (
-          <li>
-            <a href={CHAT} aria-current={here === CHAT ? "page" : undefined} onClick={(event) => press(event, CHAT)}>
-              Chat
-            </a>
-          </li>
-        )}
-        {apps.map(({ name, called }) => (
-          <li key={name}>
-            <a href={`/apps/${name}/`} aria-current={name === here ? "true" : undefined} onClick={(event) => press(event, name)}>
-              {called}
-            </a>
-          </li>
-        ))}
-      </ul>
+    <nav className={open ? "apps open" : "apps"} aria-label="Chat and apps" inert={under} ref={box} onKeyDown={onKeyDown}>
+      <a className="brand" href={now?.to ?? "/"} onClick={(event) => now && press(event, now.id)}>
+        {brand}
+      </a>
+      {all.length > 1 && (
+        <>
+          <Button className="brand" aria-expanded={open} aria-controls="apps" onClick={() => setOpen(!open)}>
+            {brand}
+          </Button>
+          <ul id="apps">
+            {all.map(({ id, to, name }) => (
+              <li key={id}>
+                <a href={to} aria-current={id === here ? (id === CHAT ? "page" : "true") : undefined} onClick={(event) => press(event, id)}>
+                  <span data-t={name}>{name}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </nav>
   );
 }

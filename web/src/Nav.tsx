@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Button } from "./parts";
+import { useMenu } from "./useMenu";
 import type { Spot, View } from "./views";
 
 /** The way to every place: down the side, and on a narrow screen five along the bottom, with the
@@ -19,20 +20,7 @@ export function Nav({
   chat: ReactNode; // the way to open it, where it is closed
   children: ReactNode; // who uses the page
 }) {
-  const [open, setOpen] = useState(false); // the menu of a narrow screen
-  const menu = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const outside = (event: Event) => {
-      if (!menu.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("focusin", outside);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("focusin", outside);
-    };
-  }, [open]);
+  const { open, setOpen, box, onKeyDown } = useMenu<HTMLDivElement>(); // of a narrow screen
 
   const link = ({ id, title, views }: Spot) => (
     <li key={id}>
@@ -54,13 +42,9 @@ export function Nav({
         <ul>{spots.filter(({ five }) => five).map(link)}</ul>
       </nav>
       <div
-        ref={menu}
+        ref={box}
         className={open ? "rest open" : "rest"}
-        onKeyDown={(event) => {
-          if (event.key !== "Escape" || !open) return;
-          setOpen(false);
-          menu.current?.querySelector<HTMLElement>(".menu")?.focus();
-        }}
+        onKeyDown={onKeyDown}
       >
         <nav aria-label="More places">
           <ul>{others.filter(({ id }) => id === "ask").map(link)}</ul>

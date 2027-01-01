@@ -21,7 +21,7 @@ import { usePlace } from "../usePlace";
 import { Banner, useTrouble } from "../Banner";
 import { useBeside } from "../beside";
 import { Alone } from "../Alone";
-import { Apps, hasBar, useApps } from "../Apps";
+import { Apps, useApps } from "../Apps";
 import { Chat } from "../Chat";
 import { AsksAbout, type Subject } from "../subject";
 import { FILES, LIMITS, lookAt, looksAt, REVIEW, spots, STEPS, TAUGHT, titleOf, viewOf, within, type View } from "../views";
@@ -43,7 +43,7 @@ export default function Page() {
     <>
       <Apps apps={apps} here={here} under={under} onOpen={open} />
       {app === CHAT && apps.length > 0 && <Alone apps={apps} from={from} draft={draft} onDraft={setDraft} onApp={open} />}
-      {app !== null && app !== CHAT && <InApp key={app} several={hasBar(apps)} draft={draft} onDraft={setDraft} onUnder={setUnder} onApp={open} />}
+      {app !== null && app !== CHAT && <InApp key={app} draft={draft} onDraft={setDraft} onUnder={setUnder} onApp={open} />}
     </>
   );
 }
@@ -51,13 +51,11 @@ export default function Page() {
 export type Draft = { of: string; text: string }; // whose it is, so that nobody else finds it
 
 function InApp({
-  several,
   draft,
   onDraft,
   onUnder,
   onApp,
 }: {
-  several: boolean; // the bar says which app this is
   draft: Draft;
   onDraft: Dispatch<SetStateAction<Draft>>;
   onUnder: (under: boolean) => void;
@@ -318,13 +316,7 @@ function InApp({
         Skip to the page
       </a>
       <header className="side" inert={lies}>
-        <h1 className={several ? "heard" : undefined}>
-          <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
-            <path d="M3 24V10l11-7 11 7v14H3z" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
-            <circle cx="14" cy="15" r="4" />
-          </svg>
-          {called}
-        </h1>
+        <h1 className="heard">{called}</h1>
         {session && member && all.length > 0 && (
           <Nav spots={all} here={spot?.id ?? ""} waiting={counted(needs)} to={way} chat={chats && !chat.open && (
             <Button id="show-chat" className="link" aria-expanded={false} aria-controls="chat" onClick={() => showChat(true)}>

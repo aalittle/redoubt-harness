@@ -38,6 +38,7 @@ An app picks one of the themes that the page has ([ADR 0147](../adr/0147-a-name-
 | Empty | What goes here, and the one way to start |
 | Error | What happened, what is safe, and what to do |
 | Chart | Its name on the line itself, and its numbers as a table |
+| Bar along the top | In the color of the side, as one surface. The brand, the name of what is open in `--name`, and the apps. One row on a phone ([ADR 0175](../adr/0175-the-brand-and-the-color-in-the-bar.md)) |
 | Places | Down the side on a computer, and five along the bottom of a phone. |
 
 ## The seven moments

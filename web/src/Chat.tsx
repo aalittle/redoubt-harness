@@ -544,7 +544,7 @@ export function Chat({
     return (
       <>
         <header className="side chats">
-          <h1>Chat</h1>
+          <h1 className="heard">Chat</h1>
           {another}
           <Latest open={kept && !listing ? id : null} fresh={`${id} ${turns.length} ${working} ${fresh} ${listing}`} busy={busy || working} onOpen={(id) => void other("open", { id })} />
           {all}
