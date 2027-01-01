@@ -7,7 +7,8 @@
 <meta property="og:url" content="https://aalittle.github.io/redoubt-harness/">
 <meta property="og:image" content="https://aalittle.github.io/redoubt-harness/img/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ff4a1c' d='M16 3 29 14v15H3V14z'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="logo/tab.svg">
+<link rel="apple-touch-icon" href="logo/touch.png">
 <style>
 @font-face{font-family:"Mona Sans";src:url(fonts/mona-sans.woff2) format("woff2");font-weight:300 800;font-display:swap}
 :root{--bg:#e8eaec;--ink:#121416;--soft:#565c62;--hot:#ff4a1c;--hott:#c22f08;--line:#c5cacf}
@@ -17,7 +18,7 @@ h1,h2,h3{font-weight:600;letter-spacing:-.035em;line-height:1.02;margin:0;text-w
 p{margin:0;text-wrap:pretty}a{color:inherit;text-underline-offset:.22em;text-decoration-thickness:1px}a:hover{color:var(--hott)}
 :focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
 nav{position:sticky;top:0;z-index:9;background:var(--bg)}nav div{max-width:1360px;margin:auto;padding:0 28px;height:58px;display:flex;align-items:center;gap:clamp(18px,2.4vw,34px);overflow-x:auto;scrollbar-width:none}
-nav a{flex:none;text-decoration:none;font-size:15px;padding:12px 0}nav a:first-child{font-weight:600;font-size:19px;letter-spacing:-.03em;margin-right:auto}
+nav a{flex:none;text-decoration:none;font-size:15px;padding:12px 0}nav a:first-child{font-weight:600;font-size:19px;letter-spacing:-.03em;margin-right:auto;display:flex;align-items:center;gap:9px}
 .w{max-width:1360px;margin:auto;padding:0 28px}
 .stage{position:relative}.pin{position:sticky;top:58px;height:calc(100vh - 58px);height:calc(100svh - 58px);overflow:hidden}
 .pin canvas,.pin img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -75,7 +76,7 @@ figure{margin:0}.duo{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-
 .quotes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:end;height:400px;margin-top:64px}.quotes div{height:var(--h);background:var(--bg);border-radius:10px;padding:24px 28px;display:flex;flex-direction:column;justify-content:space-between}.quotes div:nth-child(2){background:var(--hot);color:#1c0600}.quotes b{font-size:clamp(28px,4.6vw,68px);font-weight:600;letter-spacing:-.045em;line-height:1}.quotes span{line-height:1.3}
 @media(max-width:900px){.quotes{height:340px;margin-top:44px;gap:6px}.quotes div{padding:16px 12px}.quotes b{font-size:clamp(21px,6.4vw,40px)}.quotes span{font-size:15px}.shots figure{max-width:390px;width:100%;margin:auto}}
 </style></head><body>
-<nav aria-label="Main"><div><a href="#top">Redoubt</a><a href="#try">Try the walls</a><a href="#hub">One place</a><a href="#why">Why</a><a href="#home">An example</a><a href="#yours">Your data</a><a href="#made">How it was built</a><a href="#builders">For developers</a><a href="https://github.com/aalittle/redoubt-harness">GitHub</a></div></nav>
+<nav aria-label="Main"><div><a href="#top"><img src="logo/redoubt-logo-small.svg" alt="" width="30" height="30">Redoubt</a><a href="#try">Try the walls</a><a href="#hub">One place</a><a href="#why">Why</a><a href="#home">An example</a><a href="#yours">Your data</a><a href="#made">How it was built</a><a href="#builders">For developers</a><a href="https://github.com/aalittle/redoubt-harness">GitHub</a></div></nav>
 <main id="top">
 <div class="stage" id="stage"><div class="pin" id="pin"><img src="img/fort.webp" alt="" id="still"><canvas id="c" role="img" aria-label="A white model of the fort on Citadel Hill in Halifax, with a star-shaped wall inside another and an orange building in the yard"></canvas><span class="tag">Your computer</span><span class="tag">Read only</span><span class="tag">Your approval</span><span class="tag">Your data</span></div>
 <div class="over"><div class="w hero o1"><h1>Use AI on your private data without sending it to the cloud.</h1><div class="b"><p>I'm building Redoubt to be one place, on your own computer, where you can chat with your private data. You plug in apps for things like your house and your money, and the AI comes along into each one. It changes nothing until you say yes.</p><div class="btns"><a class="btn" href="#hub">See how it works</a><a href="#home">See it with a house</a></div><p class="fine">The app for your house works today, and it takes a developer to set it up. The one for your finances is coming soon. Built by <a href="#why">Andrew Little</a>.</p></div></div>
