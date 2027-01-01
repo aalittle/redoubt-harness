@@ -59,8 +59,19 @@ def test_the_bar_and_the_places_are_one_surface_and_no_name_moves() -> None:
 
 
 def test_both_menus_of_a_phone_close_the_same_way() -> None:
+    # The button that is open, because the one of the chat stands before Menu.
     menu = (SRC / "useMenu.ts").read_text()
     for name in ("Apps", "Nav"):
         assert "useMenu<" in (SRC / f"{name}.tsx").read_text(), name
-    assert 'event.key !== "Escape"' in menu and '"button[aria-controls]"' in menu
+    assert (
+        'event.key !== "Escape"' in menu
+        and "'button[aria-controls][aria-expanded=\"true\"]'" in menu
+    )
     assert menu.count('"pointerdown", outside') == menu.count('"focusin", outside') == 2
+
+
+def test_on_the_page_of_the_chat_a_phone_shows_what_has_the_keyboard_and_what_is_off() -> None:
+    assert ".chats > .who :focus-visible { outline-color: var(--ink); }" in STYLES
+    off = ".chats > button[data-off] { color: var(--side-quiet); text-decoration: none; }"
+    plain = STYLES.index("  .chats > button { min-height: 44px;")
+    assert STYLES.index(off) > plain  # the later of the two counts

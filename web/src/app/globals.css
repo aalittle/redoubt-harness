@@ -461,8 +461,10 @@ body:has(> .alone) { display: flex; flex-direction: column; height: 100dvh; }
   :root:has(.alone) { --under: 0px; }
   .chats { gap: 0 16px; }
   .chats > button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font-weight: 400; text-decoration: underline; text-decoration-color: var(--name); text-underline-offset: 0.17em; }
+  .chats > button[data-off] { color: var(--side-quiet); text-decoration: none; }
   .chats-latest { display: none; }
   .chats > .who { position: absolute; top: 100%; right: 16px; padding-top: 8px; }
+  .chats > .who :focus-visible { outline-color: var(--ink); } /* it stands on the page */
   .chats:has([aria-expanded="true"]) { margin-bottom: var(--bar); } /* room for it */
   .chats:not(:has([aria-expanded="true"])) > .who { display: none; }
 }

@@ -20,7 +20,7 @@ export function useMenu<Box extends HTMLElement>() {
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== "Escape" || !open) return;
     setOpen(false);
-    box.current?.querySelector<HTMLElement>("button[aria-controls]")?.focus();
+    box.current?.querySelector<HTMLElement>('button[aria-controls][aria-expanded="true"]')?.focus();
   };
   return { open, setOpen, box, onKeyDown };
 }
