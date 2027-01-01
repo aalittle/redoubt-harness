@@ -40,7 +40,9 @@ def test_what_a_question_is_about_is_what_stands_there() -> None:
 def test_the_styles_and_the_script_agree_on_where_it_has_room() -> None:
     [width] = re.findall(r"max-width: (\d+)px", (SRC / "beside.ts").read_text())
     over = f"@media (max-width: {width}px) {{\n  .talk {{ position: fixed;"
-    beside = f"@media (min-width: {int(width) + 1}px) {{\n  :root:has(.talk:not([hidden]))"
+    beside = (
+        f"@media (min-width: {int(width) + 1}px) {{\n  :root:has(body > .desk .talk:not([hidden]))"
+    )
     assert over in STYLES and beside in STYLES
 
 
