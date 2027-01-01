@@ -33,7 +33,7 @@ class Page(HTMLParser):
 
 def test_the_site_loads_only_its_own_files() -> None:
     loads = {one for one in Page().loads if not one.startswith("data:")}
-    assert {"three.min.js", "fonts/host-grotesk.woff2", "img/fort.webp"} <= loads
+    assert {"three.min.js", "fonts/mona-sans.woff2", "img/fort.webp"} <= loads
     assert [one for one in loads if not (SITE / one).is_file()] == []
 
 
@@ -47,7 +47,7 @@ def test_links_lead_somewhere() -> None:
     inside = {link[1:] for link in page.links if link.startswith("#")}
     assert "why" in inside
     assert inside - page.ids == set()
-    files = [re.match(rf"{REPOSITORY}/(?:blob|tree)/main/(.+)", link) for link in page.links]
+    files = [re.match(rf"{REPOSITORY}/(?:blob|tree)/main/([^#]+)", link) for link in page.links]
     paths = {found[1] for found in files if found}
     assert "SECURITY.md" in paths
     assert [path for path in paths if not (ROOT / path).exists()] == []
