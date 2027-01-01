@@ -167,8 +167,23 @@ export type Block =
         above_value: string;
         unfinished: boolean;
         opens: Opens | null; // the page of it
+        under: number; // a column of its own under zero
+        under_value: string;
+        line: number | null; // drawn across the column
+        line_value: string;
+        line_over: string; // rounded, for on the line
       }[];
       above: string; // what that is
+      question: string;
+      note: string;
+      columns: string; // what a column is, where there is more to tell apart
+      under: string;
+      line: string;
+    }
+  | {
+      type: "bars";
+      label: string;
+      bars: { label: string; value: string; parts: { label: string; size: number; value: string; rest: boolean }[] }[];
       question: string;
       note: string;
     }

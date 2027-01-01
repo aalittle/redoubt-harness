@@ -4,11 +4,10 @@ The last part needs the model's own chat template, and skips where the model is 
 """
 
 import json
-import os
-from pathlib import Path
 from typing import Any
 
 import pytest
+from model_files import GEMMA_DIR, tokenizer_in
 
 from redoubt.memory import SuggestArgs
 from redoubt.messages import (
@@ -26,12 +25,10 @@ from redoubt.messages import (
     UserMessage,
 )
 from redoubt.providers.base import ModelOutputError
-from redoubt.providers.built_in import GEMMA_4_E4B
 from redoubt.providers.conversation import TranslationError
-from redoubt.providers.gemma_template import gemma_input, parse_gemma_output
+from redoubt.providers.gemma_template import CONTROL_TOKEN, gemma_input, parse_gemma_output
 
 Q = '<|"|>'
-GEMMA_DIR = Path(os.environ.get("REDOUBT_GEMMA_DIR", GEMMA_4_E4B.path))
 
 
 def call(arguments: str, name: str = "lookup") -> str:
@@ -161,9 +158,14 @@ def test_a_conversation_that_makes_no_sense_is_refused() -> None:
 
 @pytest.fixture(scope="module")
 def tokenizer() -> Any:
-    if not (GEMMA_DIR / "tokenizer.json").exists():
-        pytest.skip(f"Gemma's tokenizer files not found at {GEMMA_DIR}; set REDOUBT_GEMMA_DIR")
-    return pytest.importorskip("transformers").AutoTokenizer.from_pretrained(str(GEMMA_DIR))
+    return tokenizer_in(GEMMA_DIR)
+
+
+def test_control_token_pattern_covers_every_added_token(tokenizer: Any) -> None:
+    added = [token.content for token in tokenizer.added_tokens_decoder.values()]
+    assert added
+    missed = [token for token in added if not CONTROL_TOKEN.fullmatch(token)]
+    assert not missed, f"tokens the parser would not recognise: {missed}"
 
 
 def prompt(tokenizer: Any, messages: list[Message], tools: list[ToolSpec]) -> str:

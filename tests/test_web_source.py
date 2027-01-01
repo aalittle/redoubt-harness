@@ -275,6 +275,7 @@ def test_the_page_uses_the_links_between_traces() -> None:
 
 def test_a_chart_has_its_numbers_in_a_table() -> None:
     assert "<Numbers" in (ROOT / "web/src/Past.tsx").read_text()
+    assert "<Numbers" in (ROOT / "web/src/Bars.tsx").read_text()
     flow = (ROOT / "web/src/Flow.tsx").read_text()
     assert "<Numbers" in flow and "block.size > 0 &&" in flow  # nothing is no band, and no post
 
