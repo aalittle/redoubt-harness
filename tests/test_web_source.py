@@ -280,11 +280,18 @@ def test_a_row_with_a_closer_look_opens_it_on_every_page() -> None:
     """It goes as to another screen, so that the page has a way back to the row."""
     figures = " ".join((WEB / "src" / "Figures.tsx").read_text().split())
     assert "onCloser={around.onGo && " in figures
-    assert "around.onGo?.({ screen: around.name, pick: to }, question)" in figures
+    assert "around.onGo?.({ screen: around.name, pick: to }, place)" in figures
     # A list where only some rows have one is drawn with room for the button.
     assert "row.details.length > 0 || row.pick !== null" in figures
     assert "item.pick !== null && onCloser ? ( <Look " in figures
-    assert "data-question={question}" in figures.split("function Look(")[1].split("function ")[0]
+    # The way back finds the row by its list and pick, because rows can share a question.
+    look = figures.split("function Look(")[1].split("function ")[0]
+    assert "const place = `${list}: ${pick}`" in look
+    assert "data-question={place} onClick={() => onCloser(pick, place)}" in look
+    # The rows behind the list stay one press away, and so does the part of a bar that isn't settled.
+    described = figures.split("<Described")[1].split("</section>")[0]
+    assert "<SeeRows question={block.question} wide />" in described
+    assert figures.count('className="maybe"') == 2
 
 
 def test_the_letter_outlives_a_look_at_another_view() -> None:

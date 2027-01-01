@@ -338,7 +338,7 @@ function Blocks({
           <Parts
             key={index}
             block={block}
-            onCloser={around.onGo && ((to, question) => around.onGo?.({ screen: around.name, pick: to }, question))}
+            onCloser={around.onGo && ((to, place) => around.onGo?.({ screen: around.name, pick: to }, place))}
           />
         ) : block.type === "notices" ? (
           <Looks
@@ -429,12 +429,14 @@ function Tile({ block }: { block: Of<"figure"> }) {
 /** How long a bar is, from 0 to 100. Money coming back can be more than money out: that is no bar. */
 export const share = (size: number, most: number) => (most > 0 ? Math.max(0, (size / most) * 100) : 0);
 
-type Closer = (pick: string, question: string) => void;
+type Closer = (pick: string, place: string) => void;
 
 /** The button of a row with a closer look. It opens as another screen does, with a way back to the row. */
-function Look({ of, pick, question, onCloser }: { of: string; pick: string; question: string; onCloser: Closer }) {
+function Look({ of, list, pick, onCloser }: { of: string; list: string; pick: string; onCloser: Closer }) {
+  // Not the question: rows can share it, and the way back leads to this one.
+  const place = `${list}: ${pick}`;
   return (
-    <Button className="small" data-question={question} onClick={() => onCloser(pick, question)}>
+    <Button className="small" data-question={place} onClick={() => onCloser(pick, place)}>
       Look closer<span className="heard"> at {of}</span>
     </Button>
   );
@@ -447,11 +449,13 @@ function Parts({ block, onCloser }: { block: Of<"listing">; onCloser?: Closer })
       <section>
         <h3>{block.label}</h3>
         <Described
+          list={block.label}
           items={block.rows.map((row) => ({ ...row, question: row.question ?? block.question }))}
           top={most}
           onCloser={onCloser}
         />
         <p className="quiet">{block.note}</p>
+        {onCloser && block.rows.some((row) => row.pick !== null) && <SeeRows question={block.question} wide />}
       </section>
     );
   }
@@ -486,11 +490,13 @@ function Parts({ block, onCloser }: { block: Of<"listing">; onCloser?: Closer })
 
 /** Parts with something to say about each one: too much to fit beside its bar. */
 function Described({
+  list,
   items,
   top,
   onCloser,
 }: {
-  items: { label: string; size: number; value: string; question: string; details: string[]; pick: string | null }[];
+  list: string;
+  items: (Of<"listing">["rows"][number] & { question: string })[];
   top: number;
   onCloser?: Closer;
 }) {
@@ -505,6 +511,9 @@ function Described({
             </div>
             <span className="bar" aria-hidden="true">
               <span style={{ width: `${share(item.size, top)}%` }} />
+              {item.high !== null && (
+                <span className="maybe" style={{ width: `${share(item.high, top) - share(item.size, top)}%` }} />
+              )}
             </span>
             {item.details.map((detail, index) => (
               <p key={index} className="quiet">
@@ -513,7 +522,7 @@ function Described({
             ))}
           </div>
           {item.pick !== null && onCloser ? (
-            <Look of={item.label} pick={item.pick} question={item.question} onCloser={onCloser} />
+            <Look of={item.label} list={list} pick={item.pick} onCloser={onCloser} />
           ) : (
             <SeeRows of={item.label} question={item.question} />
           )}
