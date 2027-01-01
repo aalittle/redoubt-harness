@@ -61,3 +61,6 @@ def test_links_lead_somewhere() -> None:
     paths = {found[1] for found in files if found}
     assert "SECURITY.md" in paths
     assert [path for path in paths if not (ROOT / path).exists()] == []
+    others = {link for link in page.links if not link.startswith(("#", "https://"))}
+    assert others == {"demo/"}  # made from this folder when the site is published
+    assert (ROOT / "web" / "demo" / "index.html").is_file()
