@@ -36,7 +36,7 @@ export function useKeep(app: string | null, onShown: () => void) {
     for (const name of LOOK) box.style.setProperty(name, drawn.getPropertyValue(name));
     const copy = desk.cloneNode(true) as Element;
     box.replaceChildren(copy);
-    box.className = "last";
+    box.className = window.scrollY > 0 ? "last moved" : "last";
     box.scrollTop = window.scrollY;
     const copies = copy.querySelectorAll("*");
     desk.querySelectorAll("*").forEach((one, at) => {
@@ -60,6 +60,10 @@ export function useKeep(app: string | null, onShown: () => void) {
       const desk = box.firstChild && document.querySelector("body > .desk");
       desk?.setAttribute("data-kept", "");
       window.setTimeout(() => desk?.removeAttribute("data-kept"), LONGEST);
+      // Nor does the page itself: it would start at nothing, just as the picture goes.
+      for (const one of desk?.getAnimations({ subtree: true }) ?? []) {
+        if (one.effect?.getComputedTiming().endTime !== Infinity) one.finish();
+      }
       shown.current();
       if (fades.current && box.firstChild && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) box.classList.add("fades");
       else clear();

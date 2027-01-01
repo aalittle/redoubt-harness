@@ -332,12 +332,15 @@ a.brand:hover { color: var(--side-ink); }
 .last .desk > .page { opacity: 0.5; transition: opacity 0.2s 0.2s; }
 @starting-style { .last .desk > .page { opacity: 1; } }
 .desk[data-kept] .going { display: none; }
+/* A press goes through the picture, and would land on a page that nobody can see yet. */
+body:has(> .last:not(:empty, .fades)) > .desk { pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
   .last.fades { animation: leave 0.12s forwards; pointer-events: none; }
   @keyframes leave { to { opacity: 0; } }
 }
 @media (max-width: 959px) { /* what stands beside the brand is a part of the page */
   .last { z-index: 13; display: flow-root; }
+  .last.moved { clip-path: inset(var(--bar) 0 0); } /* the bar is in view again, and the picture was scrolled past it */
 }
 
 /* The places: down the side, and on a narrow screen five along the bottom with the rest behind Menu. */
@@ -461,7 +464,7 @@ body:has(> .alone) { display: flex; flex-direction: column; height: 100dvh; }
 .chats-latest h2 { margin: 0; padding: 4px 12px; color: var(--side-quiet); font: 400 15px/1.47 var(--plain); }
 .chats-latest button > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (min-width: 960px) {
-  :root:has(.alone) { --beside: 280px; }
+  :root:has(body > .alone) { --beside: 280px; }
   .desk.alone { grid-template: minmax(0, 1fr) / var(--beside) minmax(0, 1fr); }
   .alone > .side { height: auto; min-height: 0; overflow: hidden; }
   .chats > .chats-new { margin: 0 12px 16px; border-color: var(--side-quiet); background: none; color: var(--side-ink); }
@@ -476,7 +479,7 @@ body:has(> .alone) { display: flex; flex-direction: column; height: 100dvh; }
 }
 @media (max-width: 959px) {
   .alone { display: flex; flex-direction: column; }
-  :root:has(.alone) { --under: 0px; }
+  :root:has(body > .alone) { --under: 0px; }
   .chats { gap: 0 16px; }
   .chats > button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font-weight: 400; text-decoration: underline; text-decoration-color: var(--name); text-underline-offset: 0.17em; }
   .chats > button[data-off] { color: var(--side-quiet); text-decoration: none; }
@@ -495,12 +498,12 @@ body:has(> .alone) { display: flex; flex-direction: column; height: 100dvh; }
 .talk p > .link { min-height: 24px; }
 @media (min-width: 960px) { #show-chat { width: 100%; padding: 0 12px; } }
 @media (min-width: 1280px) {
-  :root:has(.talk:not([hidden])) { --chat: 400px; }
+  :root:has(body > .desk .talk:not([hidden])) { --chat: 400px; }
   .desk { grid-template-columns: var(--beside) minmax(0, 1fr) var(--chat); }
   .talk { position: sticky; top: var(--top); height: calc(100vh - var(--top)); border-left: 1px solid var(--line); }
 }
 @media (min-width: 1280px) and (max-width: 1499px) { /* the page has one column less */
-  :root:has(.talk:not([hidden])) :is(.read-as, .went-in, .asking, .kinds, .beside-adding, .pair) { grid-template-columns: minmax(0, 1fr); }
+  .desk:has(.talk:not([hidden])) :is(.read-as, .went-in, .asking, .kinds, .beside-adding, .pair) { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 1279px) {
   .talk { position: fixed; z-index: 30; inset: 0 0 0 auto; width: min(480px, 100%); border-left: 1px solid var(--quiet); }

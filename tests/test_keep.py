@@ -49,3 +49,27 @@ def test_the_fade_is_short_and_not_for_a_keyboard_or_less_motion() -> None:
 def test_nothing_of_the_chats_own_page_lies_over_the_list_of_apps() -> None:
     """A part of a flex box has its z-index without a position too, and the panel has 30."""
     assert ".whole > .talk { position: static; z-index: auto;" in STYLES
+
+
+def test_a_press_on_the_picture_reaches_nothing() -> None:
+    """The picture is inert, so a press goes through it, to a page that nobody can see yet."""
+    assert (
+        "body:has(> .last:not(:empty, .fades)) > .desk { pointer-events: none; }" in STYLES
+    )  # and not while it fades: the page can be seen then
+
+
+def test_the_next_page_does_not_start_at_nothing() -> None:
+    show = KEEP.split("const show = ")[1].split("else clear();")[0]
+    assert show.index("one.finish();") < show.index("shown.current();")
+
+
+def test_the_picture_does_not_change_the_size_of_the_page() -> None:
+    """A copy is in the same document, so a rule on `:root` has to ask for the page's own parts."""
+    asked = re.findall(r":root:has\((.*?)\) \{", STYLES)
+    about_page = [one for one in asked if ".alone" in one or ".talk" in one]
+    assert len(about_page) == 3 and all(one.startswith("body > ") for one in about_page)
+
+
+def test_a_picture_that_was_scrolled_is_not_drawn_over_the_bar() -> None:
+    assert 'window.scrollY > 0 ? "last moved" : "last"' in KEEP
+    assert ".last.moved { clip-path: inset(var(--bar) 0 0); }" in STYLES

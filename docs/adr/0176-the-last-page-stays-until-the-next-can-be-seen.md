@@ -10,11 +10,11 @@ Two apps can't be live at once. The page is in one app, and a late reply to the 
 
 ## Decision
 
-1. **A picture of the last page stands there,** a copy of its elements, made just before it goes. The app itself is as gone as before. The copy is `inert` and hidden from a screen reader, and it asks for nothing.
+1. **A picture of the last page stands there,** a copy of its elements, made just before it goes. The app itself is as gone as before. The copy is `inert` and hidden from a screen reader, and it asks for nothing. A press on it does nothing: while it stands, the page under it takes no press from a mouse or a finger, because nobody can see what they would press. A keyboard still reaches that page.
 2. **The next page is drawn under it.** The picture goes when that page has its places and something to read, and nothing in it waits. After 1.5 seconds it goes anyway, and the page shows its own sign that it waits.
 3. **The bar names the next app at once.** The colors change with the page, all together. The copy keeps the last ones.
 4. **After 0.2 seconds the copy gets paler,** so that nobody takes it for the page. A screen reader hears that the page is being opened.
-5. **Then it fades out over 120 ms,** when a mouse or a finger asked for it. With a keyboard, with Back, and where the person asked for less motion, it goes at once.
+5. **Then it fades out over 120 ms,** when a mouse or a finger asked for it. With a keyboard, with Back, and where the person asked for less motion, it goes at once. The page's own first movements are ended at that moment, or it would start at nothing.
 
 ## Rejected
 
