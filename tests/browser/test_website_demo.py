@@ -158,6 +158,42 @@ def test_late_work_is_done(demo: Page) -> None:
     expect(app.get_by_role("heading", name="2 jobs are late")).to_be_visible()
 
 
+def test_each_decision_opens_its_own_steps(demo: Page) -> None:
+    """A change that is rejected, asked for again, saved and undone is three decisions in the
+    record, and each keeps the steps of what was decided then."""
+    app = app_of(demo)
+    tap = re.compile("^The kitchen tap drips")
+    for answer in ("Don.t save it", "Save it"):
+        press(demo, app, tap)
+        press(demo, app, re.compile(f"^{answer}"))
+        if answer != "Save it":
+            press(demo, app, "New chat")
+    press(demo, app, re.compile("^Undo"))
+    said = ("taken_back approved, written", "repair approved, written", "repair rejected, nothing")
+    for entry, words in enumerate(said):  # the newest first
+        go(app, "Overview")
+        press(demo, app, "See the proof")
+        app.get_by_text("No reminder changes without approval").first.click()
+        app.get_by_role("button", name="Show the steps").nth(entry).click()
+        kind, decision = words.split(" ", 1)
+        expect(app.get_by_role("main")).to_contain_text(re.compile(f"{kind}.*{decision}", re.S))
+
+
+def test_stop_stops_it(demo: Page) -> None:
+    """And what it would have proposed doesn't come."""
+    app = app_of(demo)
+    press(demo, app, re.compile("^The kitchen tap drips"))
+    press(demo, app, "Stop")
+    expect(app.get_by_text("You stopped it.", exact=True)).to_be_visible()
+    go(app, "Overview")
+    press(demo, app, "Find out")
+    press(demo, app, "Stop")
+    expect(app.get_by_text("You stopped it, so there is no answer.").first).to_be_visible()
+    demo.wait_for_timeout(8000)  # longer than either would have taken
+    go(app, "To do")
+    expect(app.get_by_role("heading", name="3 things need you.")).to_be_visible()
+
+
 def test_it_does_not_say_where_it_was_made(website: str) -> None:
     said = httpx.get(f"{website}app/recorded.js", trust_env=False).text
     assert "~/redoubt-harness" in said

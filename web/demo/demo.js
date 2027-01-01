@@ -37,9 +37,11 @@
   // --- what a visitor did ---
   const names = Object.keys(changes);
   const is = Object.fromEntries(names.map((name) => [name, "not asked"])); // or waiting, saved
+  const asks = Object.fromEntries(names.map((name) => [name, 0])); // how often it was asked for
+  const ended = {}; // rejected or saved, by the proposal's id
   const decided = []; // the newest first
   const ran = []; // the questions asked in Ask, the newest first
-  const looks = {}; // by what is looked into: when it began
+  const looks = {}; // by what is looked into: when it began, and where it was stopped
   let talk = newTalk();
 
   function newTalk() {
@@ -52,9 +54,32 @@
   };
   const waiting = () => names.filter((name) => is[name] === "waiting");
 
+  // A change can be asked for again after a no or an Undo. Each time is a proposal with its own id.
+  const nth = (id, count) => (count < 2 ? id : count.toString(16).padStart(8, "0") + id.slice(8));
+  const change = (name, count = asks[name]) => {
+    const ids = [changes[name].proposal.id, changes[name].undo.proposal];
+    return JSON.parse(ids.reduce((text, id) => text.replaceAll(id, nth(id, count)), JSON.stringify(changes[name])));
+  };
+  /** The change that has this id, or whose Undo has it. */
+  const withId = (id) => {
+    for (const name of names) {
+      for (let count = 1; count <= asks[name]; count += 1) {
+        if (nth(changes[name].proposal.id, count) === id) return { name, count, back: false };
+        if (nth(changes[name].undo.proposal, count) === id) return { name, count, back: true };
+      }
+    }
+    return null;
+  };
+  const isNow = (found, how) => found !== null && found.count === asks[found.name] && is[found.name] === how;
+  const ask = (name) => {
+    asks[name] += 1;
+    is[name] = "waiting";
+  };
+
   const refuse = (error, status = 409) => ({ status, body: { error } });
   const settle = (name, how) => {
-    const { rejected, saved, decided: record } = changes[name];
+    const { proposal, rejected, saved, decided: record } = change(name);
+    ended[proposal.id] = how === "approve" ? "saved" : "rejected";
     is[name] = how === "approve" ? "saved" : "not asked";
     decided.unshift({ ...record, decision: how === "approve" ? "approved" : "rejected", decided_at: now(), changes: how === "approve" ? record.changes : 0 });
     for (const turn of talk.turns) if (turn.name === name && !turn.became) turn.became = how === "approve" ? "saved" : "not saved";
@@ -62,9 +87,10 @@
   };
   const undo = (name) => {
     is[name] = "not asked";
-    decided.unshift({ ...changes[name].decided, id: changes[name].undo.proposal, kind: "taken_back", decision: "approved", decided_at: now() });
+    const { decided: record, undo: back, undone } = change(name);
+    decided.unshift({ ...record, id: back.proposal, kind: "taken_back", decision: "approved", decided_at: now() });
     for (const turn of talk.turns) if (turn.name === name && turn.became === "saved") turn.became = "undone";
-    return changes[name].undone;
+    return undone;
   };
 
   // --- the parts of the server that depend on it ---
@@ -95,13 +121,13 @@
       if (stopped) return { ...shown, steps: turn.steps.slice(0, stopped.seen), answer: "", opens: [], run_id: null, working: false, problem: "You stopped it." };
       if (!ended) return { ...shown, steps: turn.steps.slice(0, seen), answer: "", opens: [], run_id: null, working: true };
       if (name) {
-        if (!became && is[name] === "waiting") shown.change = changes[name].proposal;
+        if (!became && is[name] === "waiting") shown.change = change(name).proposal;
         shown.decided = became ?? null;
-        if (became === "saved") shown.undo = { form: "taken_back", change: changes[name].proposal.id };
+        if (became === "saved") shown.undo = { form: "taken_back", change: change(name).proposal.id };
       }
       return shown;
     });
-    const left = Object.keys(answers.chat).filter((question) => !talk.turns.some(({ asked }) => asked === question) && can(question));
+    const left = Object.keys(answers.chat).filter((question) => !talk.turns.some(({ asked, stopped }) => asked === question && !stopped) && can(question));
     const last = turns.at(-1);
     if (last && !last.working) last.next = left;
     return { ...always["/api/chat"], id: talk.id, turns, busy: last?.working ?? false, examples: left };
@@ -114,7 +140,7 @@
   const madeBy = (question) => names.find((name) => answers.changes[name]?.from === question);
   /** The model proposes it once the answer is there. */
   const propose = (name, began, steps) => setTimeout(() => {
-    if (is[name] === "not asked") is[name] = "waiting";
+    if (is[name] === "not asked") ask(name);
   }, began + STEP * (steps + 1) - Real.now());
 
   const looked = (pick) => {
@@ -122,14 +148,15 @@
     if (!one) return refuse("that can't be looked into", 404);
     const has = new Set(Object.values(answers.looks).map((look) => look.pick));
     const full = { ...one.look, suggests: [], follows: [], follow_ups: false, ways: one.look.ways.filter((way) => has.has(way.pick)) };
-    const began = looks[pick];
+    const { began, stopped } = looks[pick] ?? {};
+    if (stopped) return { ...full, at: new Real(began - ahead).toISOString(), working: false, stopped: true, found: null, steps: full.steps.slice(0, stopped.seen) };
     const { seen, ended } = began ? along(began, full.steps.length) : { seen: 0, ended: true };
     if (began && ended) return { ...full, at: new Real(began - ahead).toISOString(), found: { ...full.found, drafts: [] } };
     return { ...full, at: began ? new Real(began - ahead).toISOString() : null, working: Boolean(began), found: null, steps: full.steps.slice(0, seen) };
   };
   const run = (id) => {
-    const name = names.find((one) => changes[one].proposal.id === id);
-    if (name) return changes[name].steps[{ waiting: "waiting", saved: "saved" }[is[name]] ?? "rejected"];
+    const found = withId(id);
+    if (found) return change(found.name, found.count).steps[found.back ? "undone" : (ended[id] ?? "waiting")];
     const told = [
       ...Object.values(answers.chat).map((one) => [one.turn.run_id, one]),
       ...Object.values(answers.looks).flatMap((one) => [[one.look.found.run_id, one], [one.look.found.tried, one.tried]]),
@@ -141,7 +168,7 @@
   const get = (path, query, address) => {
     if (path === "/api/needs") return needs();
     if (path === "/api/promises") return promises();
-    if (path === "/api/proposals") return { proposals: waiting().map((name) => changes[name].proposal) };
+    if (path === "/api/proposals") return { proposals: waiting().map((name) => change(name).proposal) };
     if (path === "/api/chat") return chat();
     if (path === "/api/chats") return { chats: [], total: 0 };
     if (path === "/api/runs") return { runs: ran };
@@ -153,8 +180,8 @@
   const post = (path, body) => {
     const form = /^\/api\/forms\/(.+)$/.exec(path)?.[1];
     if (form === "taken_back") {
-      const name = names.find((one) => changes[one].proposal.id === body.values.change && is[one] === "saved");
-      return name ? changes[name].undo : refuse("This was undone already, or it can’t be undone.");
+      const found = withId(body.values.change);
+      return isNow(found, "saved") && !found.back ? change(found.name).undo : refuse("This was undone already, or it can’t be undone.");
     }
     if (form) {
       for (const name of names) {
@@ -163,26 +190,42 @@
         const quick = one.at_once?.form === form && same(one.at_once.values, body.values);
         if (!late && !quick) continue;
         if (is[name] !== "not asked") return refuse(is[name] === "saved" ? "This is done already." : "This waits in To do already.");
-        is[name] = "waiting";
-        return quick ? one.at_once.asked : one.asked;
+        ask(name);
+        return quick ? change(name).at_once.asked : change(name).asked;
       }
       return refuse(NOT_HERE);
     }
     const [, id, how] = /^\/api\/proposals\/([^/]+)\/(approve|reject)$/.exec(path) ?? [];
     if (id) {
-      const back = names.find((name) => changes[name].undo.proposal === id);
-      if (back) return undo(back);
-      const name = names.find((one) => changes[one].proposal.id === id);
-      return name && is[name] === "waiting" ? settle(name, how) : refuse("This was decided already.");
+      const found = withId(id);
+      if (found?.back && isNow(found, "saved")) return undo(found.name);
+      return isNow(found, "waiting") && !found.back ? settle(found.name, how) : refuse("This was decided already.");
     }
     if (path === "/api/visit") return always[path];
     if (path === "/api/chat") {
       if (!(body.text in answers.chat)) return refuse(NO_ANSWER);
       const began = Real.now();
       const name = madeBy(body.text);
-      talk.turns.push({ asked: body.text, name, began });
-      if (name) propose(name, began, answers.chat[body.text].turn.steps.length);
+      const { length } = answers.chat[body.text].turn.steps;
+      talk.turns.push({ asked: body.text, name, began, timer: name && propose(name, began, length) });
       return { started: true };
+    }
+    if (path === "/api/chat/stop") {
+      const last = talk.turns.at(-1);
+      const { seen, ended: over } = last ? along(last.began, answers.chat[last.asked].turn.steps.length) : { ended: true };
+      if (over || last.stopped) return refuse("It has ended already.");
+      clearTimeout(last.timer);
+      last.stopped = { seen };
+      return { stopping: true };
+    }
+    if (path === "/api/look/stop") {
+      const look = looks[body.pick];
+      const found = Object.values(answers.looks).find((known) => known.pick === body.pick);
+      const { seen, ended: over } = look ? along(look.began, found.look.steps.length) : { ended: true };
+      if (over || look.stopped) return refuse("It has ended already.");
+      clearTimeout(look.timer);
+      look.stopped = { seen };
+      return { stopping: true };
     }
     if (path === "/api/chat/new") {
       talk = newTalk();
@@ -201,9 +244,10 @@
     if (path === "/api/look") {
       const one = Object.entries(answers.looks).find(([, look]) => look.pick === body.pick);
       if (!one) return refuse(NO_ANSWER);
-      looks[body.pick] = Real.now();
+      const began = Real.now();
       const name = names.find((known) => answers.changes[known]?.from === one[0]);
-      if (name) propose(name, looks[body.pick], one[1].look.steps.length);
+      clearTimeout(looks[body.pick]?.timer);
+      looks[body.pick] = { began, timer: name && propose(name, began, one[1].look.steps.length) };
       return { started: true, opens: null };
     }
     return refuse(NOT_HERE);

@@ -320,6 +320,7 @@ class Recorder:
         ]
         undo = self.undo(again)
         undone = self.decide(undo)
+        steps["undone"] = self._as(again, waiting, get(f"/api/runs/{undo['proposal']}"))
         found: Json = {
             "form": None if late is None else late["form"],
             "values": None if late is None else late["values"],
