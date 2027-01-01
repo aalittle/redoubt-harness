@@ -1,6 +1,6 @@
 # ADR 0180: The tests run at least 80% of the Python
 
-Status: accepted, Jan 1, 2027 (#175)
+Status: accepted, Jan 1, 2027 (#175). Point 5 is replaced by [ADR 0181](0181-page-tests-in-a-browser.md)
 
 ## Context
 

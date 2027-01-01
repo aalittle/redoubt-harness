@@ -9,8 +9,10 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@jridgewell/trace-mapping": "0.3.31",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
+    "monocart-coverage-reports": "3.3.3",
     "typescript": "7.1.2"
   }
 }

@@ -87,6 +87,7 @@ export function Chat({
   onHide,
   onPlace,
   onChanged,
+  onWaiting,
   alone,
 }: {
   open: boolean;
@@ -102,6 +103,7 @@ export function Chat({
   onHide: () => void;
   onPlace: (app: string | null, screen: string, pick: string | null) => void; // null: in the app that is open
   onChanged: () => void;
+  onWaiting: () => void; // a turn ended with a change that waits
   alone?: Alone;
 }) {
   const [shown, setShown] = useState<Shown | null>(null);
@@ -203,7 +205,10 @@ export function Chat({
   const asked = useRef<Subject | null>(null); // what the last question was about
   const back = useRef<Subject | null>(null); // put above the field again, and not by a press
   useEffect(() => {
-    if (worked.current && !working && last) setTold(heard(last));
+    if (worked.current && !working && last) {
+      setTold(heard(last));
+      if (last.change) onWaiting();
+    }
     if (!working && last && asked.current) {
       // A turn that came to nothing is not in the conversation, so the next question needs this again.
       if (last.problem && !about) {

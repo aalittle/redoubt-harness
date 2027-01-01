@@ -25,7 +25,10 @@ scripts/check.sh --fast            # lint, format, types and screens, in a few s
 ```bash
 uv run python scripts/test_harness.py      # the harness's tests, where no app is installed
 uv run pytest tests/home_maintenance       # the sample app's tests
+uv run pytest tests/browser                # the page in a browser, after the two commands below
 ```
+
+The browser tests need the built page and a browser: `uv run python web/build.py --maps`, and once `uv run playwright install --only-shell chromium`. With `REDOUBT_BROWSER_RESULTS=FOLDER`, a test that fails leaves a picture and a recording there.
 
 The tests that use the database skip without Postgres. `REDOUBT_REQUIRE_DB=1` makes that a failure. To run the tests in two halves at once, start a second Postgres with `REDOUBT_DB_PORT=5433 docker compose -p redoubt-5433 up -d --wait`, then add `-n 2` to a test command.
 
