@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from playwright.sync_api import Page, Route, expect
+from playwright.sync_api import Route, expect
 from served import Redoubt, Visit
 from steps import as_person, choose, enter, go, loaded, press, said, undo
 
