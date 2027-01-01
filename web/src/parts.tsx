@@ -8,8 +8,11 @@ import { found, moved } from "./picking";
 /** A key that is held down is one press, or it would also press what has the keyboard next. */
 const held = ({ repeat, key }: { repeat: boolean; key: string }) => repeat && (key === "Enter" || key === " ");
 
+const SOON = 200; // milliseconds from a press to the wait that it starts
+
 /** A button that can't be used yet keeps its words and its place for the keyboard, and `off` says why
- * beside it, or is "" where the page says it there already. While something is being saved (`busy`) it looks the same and does nothing. */
+ * beside it, or is "" where the page says it there already. While something is being saved (`busy`) it
+ * does nothing. All the buttons of a view wait together, and only the one that was pressed shows it. */
 export function Button({
   off = false,
   busy = false,
@@ -19,6 +22,11 @@ export function Button({
   ...rest
 }: Omit<ComponentProps<"button">, "disabled"> & { off?: string | false; busy?: boolean }) {
   const why = useId();
+  const pressed = useRef(-Infinity);
+  const [started, setStarted] = useState(false);
+  useEffect(() => {
+    setStarted(busy && performance.now() - pressed.current < SOON);
+  }, [busy]);
   const stopped = busy || off !== false;
   return (
     <>
@@ -27,8 +35,13 @@ export function Button({
         aria-disabled={stopped || undefined}
         aria-describedby={off ? why : rest["aria-describedby"]}
         data-off={off !== false || undefined}
+        data-busy={(busy && started) || undefined}
         // Stopping the press also stops the form from being sent, by the button or by Enter.
-        onClick={(event) => (stopped ? event.preventDefault() : onClick?.(event))}
+        onClick={(event) => {
+          if (stopped) return event.preventDefault();
+          pressed.current = performance.now(); // also where Enter in a field sends the form
+          onClick?.(event);
+        }}
         onKeyDown={(event) => {
           if (held(event)) event.preventDefault();
           onKeyDown?.(event);

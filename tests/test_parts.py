@@ -69,9 +69,19 @@ def test_no_view_has_a_button_a_list_or_a_tick_box_of_its_own() -> None:
 def test_a_part_that_is_off_or_busy_keeps_the_keyboard_and_does_nothing() -> None:
     """The browser takes the keyboard away from a control with `disabled`."""
     assert not re.search(r"(?<![\w-])disabled[=:]", PARTS)
-    assert "(stopped ? event.preventDefault() : onClick?.(event))" in PARTS
+    assert "if (stopped) return event.preventDefault();" in PARTS
     assert "!busy && onTick(event.target.checked)" in PARTS
     assert PARTS.count("if (busy") == 2  # a key and a press, in a list
+
+
+def test_only_the_button_that_was_pressed_shows_the_wait() -> None:
+    """All of a view wait together. The words stay, so the button keeps its size."""
+    assert "setStarted(busy && performance.now() - pressed.current < SOON);" in PARTS
+    assert "data-busy={(busy && started) || undefined}" in PARTS
+    for name, source in VIEWS.items():
+        for button in re.findall(r"<Button\b.*?</Button>", source, re.DOTALL):
+            changing = re.search(r">\s*\{(?:busy|checking|saving|sending|stopping)\s*\?", button)
+            assert changing is None, (name, button)
 
 
 def test_a_list_has_a_name_of_its_own() -> None:
