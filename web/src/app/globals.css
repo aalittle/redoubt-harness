@@ -189,9 +189,9 @@ button[data-off] { border-color: var(--quiet); border-style: dashed; background:
 }
 /* What was pressed, while it is on its way: a line under its words, once that takes 0.2 seconds. The
    words stay, so the button keeps its size. What waits with it has no line. */
-button[aria-disabled]:not([data-off]) { cursor: progress; }
+button[aria-disabled]:not([data-off], [role="combobox"]) { cursor: progress; }
 button[data-busy] { position: relative; }
-button[data-busy]::after { content: ""; position: absolute; inset: auto 16px 4px; height: 3px; border-radius: 4px; background: currentColor; transition: opacity 0.1s 0.2s; }
+button[data-busy]::after { content: ""; position: absolute; inset: auto 16px 4px; border-top: 3px solid; transition: opacity 0.1s 0.2s; }
 button.small[data-busy]::after { inset-inline: 12px; }
 button:is(.link, .part)[data-busy]::after { inset-inline: 0; }
 @starting-style { button[data-busy]::after { opacity: 0; } }
@@ -369,7 +369,8 @@ body:has(> .last:not(:empty, .fades)) > .desk { pointer-events: none; }
 .tabs { padding: 24px var(--sides) 0; }
 .tabs ul { display: flex; gap: 0 32px; margin: 0; padding: 0; border-bottom: 1px solid var(--line); list-style: none; }
 .tabs a { display: flex; align-items: center; min-height: 40px; padding: 4px 0; border-bottom: 3px solid transparent; color: var(--quiet); text-decoration: none; }
-.tabs a:hover { border-bottom-color: var(--line); color: var(--ink); }
+.tabs a:hover { color: var(--ink); }
+.tabs a:not([aria-current]):hover { border-bottom-color: var(--line); }
 .tabs a:active { background: var(--tick); }
 .tabs [aria-current] { border-bottom-color: var(--act); color: var(--ink); -webkit-text-stroke: 0.5px currentColor; } /* bold, but no wider, so that nothing moves */
 .side [aria-current] { -webkit-text-stroke: 0.5px currentColor; }

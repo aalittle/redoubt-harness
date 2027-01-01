@@ -92,6 +92,19 @@ def test_a_wait_is_shown_after_a_moment_and_changes_no_size() -> None:
     rule = CSS.split("button[data-busy]::after {")[1].split("}")[0]
     assert "position: absolute;" in rule and "transition: opacity 0.1s 0.2s;" in rule
     assert "@starting-style { button[data-busy]::after { opacity: 0; } }" in CSS
+    # A system's high contrast takes an author's background away, and keeps a border.
+    assert "border-top: 3px solid;" in rule and "background" not in rule
+
+
+def test_an_open_tab_keeps_its_line_under_the_pointer() -> None:
+    assert ".tabs a:not([aria-current]):hover { border-bottom-color: var(--line); }" in CSS
+    for rule in re.findall(r"\.tabs a:(?:hover|active) \{[^}]*\}", CSS):
+        assert "border" not in rule
+
+
+def test_a_list_that_is_off_does_not_look_as_if_it_works() -> None:
+    (waits,) = re.findall(r"([^\n]*) \{ cursor: progress; \}", CSS)
+    assert waits == 'button[aria-disabled]:not([data-off], [role="combobox"])'
 
 
 def test_safari_can_follow_the_color_of_the_open_app() -> None:
