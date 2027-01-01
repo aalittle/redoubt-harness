@@ -114,7 +114,7 @@ def test_a_file_is_asked_about_and_then_added_once(world: World, folder: Path) -
     assert world.value("select count(*) from import_batch") == 0
 
     again = owner.post("/api/import", {**body, "sure": True, "seal": "0" * 64}).json()
-    assert again["added"] is None and "has changed since" in again["question"]["note"]
+    assert again["added"] is None and "has changed since" in again["question"]["changed"]
     assert again["question"]["preview"]["seal"] == seen["seal"]
     assert world.value("select count(*) from import_batch") == 0
     done = owner.post("/api/import", {**body, "sure": True, "seal": seen["seal"]}).json()
@@ -172,7 +172,7 @@ def test_a_file_that_is_chosen_by_hand_is_shown_first_too(world: World) -> None:
     assert seen["title"] == "2 new harvests" and len(seen["rows"]) == 2
     for seal in ({}, {"seal": "0" * 64}):
         reply = owner.post("/api/import", {**body, "sure": True, **seal}).json()
-        assert reply["added"] is None and "has changed since" in reply["question"]["note"]
+        assert reply["added"] is None and "has changed since" in reply["question"]["changed"]
         assert reply["question"]["preview"]["seal"] == seen["seal"]
     assert world.value("select count(*) from import_batch") == 0
     done = owner.post("/api/import", {**body, "sure": True, "seal": seen["seal"]}).json()

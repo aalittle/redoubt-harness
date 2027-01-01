@@ -49,6 +49,7 @@ export type FileQuestion = {
   saves: boolean; // its button adds the rows
   button: string;
   preview: FilePreview | null; // with the last question, where the pack can tell
+  changed: string; // why the press that was to add it added nothing, and it is asked again
 };
 /** What adding a file would do. Nothing has been saved yet. */
 export type FilePreview = {
