@@ -33,6 +33,14 @@ def sample(monkeypatch: pytest.MonkeyPatch) -> Any:
     return importlib.import_module("sample_app")
 
 
+def test_what_runs_an_app_has_no_package_that_only_a_check_needs(
+    sample: Any, tmp_path: Path
+) -> None:
+    sample.harness_alone(tmp_path, dict(os.environ))
+    packages = (tmp_path / "requirements.txt").read_text()
+    assert "httpx==" in packages and "cohere-melody==" not in packages
+
+
 def test_each_password_is_its_own_and_only_this_account_can_read_them(
     demo: Any, tmp_path: Path
 ) -> None:
