@@ -39,7 +39,7 @@ An app picks one of the themes that the page has ([ADR 0147](../adr/0147-a-name-
 | Empty | What goes here, and the one way to start |
 | Error | What happened, what is safe, and what to do |
 | Chart | Its name on the line itself, and its numbers as a table |
-| Bar along the top | In the color of the side, as one surface. The brand, the name of what is open in `--name`, and the apps. One row on a phone ([ADR 0175](../adr/0175-the-brand-and-the-color-in-the-bar.md)). Safari's own bar has the same color ([ADR 0178](../adr/0178-safaris-bar-has-the-color-of-the-open-app.md)) |
+| Bar along the top | In the color of the side, as one surface. The logo at 24 px in its own colors, the same in every app and in the browser's tab, then "Redoubt", the name of what is open in `--name`, and the apps. One row on a phone ([ADR 0175](../adr/0175-the-brand-and-the-color-in-the-bar.md)). Safari's own bar has the same color ([ADR 0178](../adr/0178-safaris-bar-has-the-color-of-the-open-app.md)) |
 | Places | Down the side on a computer, and five along the bottom of a phone. The open one has its own color, bold words and a bar at its left |
 | Under the pointer, pressed, busy | One step of color each, at once. The button that was pressed gets a line under its words after 0.2 seconds, and keeps its size ([ADR 0177](../adr/0177-what-a-control-looks-like-in-each-state.md)) |
 

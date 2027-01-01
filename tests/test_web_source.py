@@ -479,6 +479,15 @@ console.log(JSON.stringify(given.map(([marks, of]) => timeLeft(marks, of))));
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_the_bar_and_the_tab_have_the_same_logo() -> None:
+    """Next.js puts `icon.svg` and `apple-icon.png` into the page's head by their names."""
+    bar, tab = ((WEB / "src" / name).read_text() for name in ("Mark.tsx", "app/icon.svg"))
+    shapes = re.findall(r'\bd="([^"]+)"', bar)
+    assert len(shapes) == 4 and shapes == re.findall(r'\bd="([^"]+)"', tab)
+    assert "prefers-color-scheme:dark" in tab  # black walls are lost on a dark tab
+    assert (WEB / "src/app/apple-icon.png").read_bytes().startswith(b"\x89PNG")
+
+
 def test_the_time_left_goes_by_the_rounds_and_not_by_the_loading() -> None:
     first = {"asked": 10, "at": 60_000}  # it loaded for most of that minute
     given = json.dumps(
