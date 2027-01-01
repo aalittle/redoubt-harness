@@ -6,11 +6,13 @@ name: Prompts
 on:
   pull_request:
     paths:
+      - src/redoubt/injection.py   # control tokens in data, against the real tokenizers
       - src/redoubt/messages.py
       - src/redoubt/tools.py
       - src/redoubt/providers/**
       - tests/model_files.py
       - tests/test_gemma_template.py
+      - tests/test_injection.py
       - tests/test_makers_templates.py
       - tests/test_r7b_golden.py
       - scripts/get_templates.py
@@ -50,4 +52,5 @@ jobs:
       - name: compare the prompts
         run: |
           uv run --locked --group templates pytest \
-            tests/test_makers_templates.py tests/test_gemma_template.py tests/test_r7b_golden.py
+            tests/test_makers_templates.py tests/test_gemma_template.py tests/test_r7b_golden.py \
+            tests/test_injection.py
