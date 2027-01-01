@@ -36,7 +36,7 @@ const MOVED: Record<string, string> = { Ask: STEPS, Review: REVIEW, Memory: TAUG
 
 /** What stays when the app changes: the bar with the apps, and what is typed in the chat. */
 export default function Page() {
-  const { apps, app, here, from, open } = useApps();
+  const { apps, app, here, from, open, stage, waits } = useApps();
   const [draft, setDraft] = useState({ of: "", text: "" });
   const [under, setUnder] = useState(false);
   return (
@@ -44,6 +44,9 @@ export default function Page() {
       <Apps apps={apps} here={here} under={under} onOpen={open} />
       {app === CHAT && apps.length > 0 && <Alone apps={apps} from={from} draft={draft} onDraft={setDraft} onApp={open} />}
       {app !== null && app !== CHAT && <InApp key={app} draft={draft} onDraft={setDraft} onUnder={setUnder} onApp={open} />}
+      <p role="status" className="heard">{waits ? "Opening the page." : ""}</p>
+      {/* Filled by useKeep.ts, and last, so that what looks for a part of the page finds the real one. */}
+      <div ref={stage} className="last" aria-hidden="true" inert />
     </>
   );
 }
