@@ -1,0 +1,3617 @@
+{
+ "day": "2027-01-01",
+ "chat": {
+  "The kitchen tap drips. Add it to the repairs, about 150 dollars.": {
+   "turn": {
+    "asked": "The kitchen tap drips. Add it to the repairs, about 150 dollars.",
+    "app": {
+     "name": "home_maintenance",
+     "called": "Redoubt Home"
+    },
+    "about": "",
+    "at": "2027-01-01T19:58:05.130861+00:00",
+    "steps": [
+     {
+      "kind": "change",
+      "label": "repair",
+      "sql": "",
+      "table": null,
+      "truncated": false,
+      "error": "",
+      "app": ""
+     }
+    ],
+    "answer": "",
+    "change": {
+     "id": "338fb55e-6e8b-4452-a1d2-62e6bbdac9b6",
+     "kind": "repair",
+     "payload": {
+      "item": "Kitchen tap",
+      "name": "drips",
+      "details": "The kitchen tap drips.",
+      "priority": "minor",
+      "noticed_on": "2027-01-01",
+      "estimate_cents": 15000
+     },
+     "summary": [
+      [
+       "About",
+       "Kitchen tap, new in the log"
+      ],
+      [
+       "What is wrong",
+       "drips"
+      ],
+      [
+       "More about it",
+       "The kitchen tap drips."
+      ],
+      [
+       "Noticed",
+       "January 1, 2027"
+      ],
+      [
+       "Estimate",
+       "$150.00"
+      ],
+      [
+       "Priority",
+       "Minor"
+      ]
+     ],
+     "reason": "Asked for in the chat.",
+     "by_model": true,
+     "personal": false,
+     "source": "chat",
+     "proposed_by": "Sam",
+     "affected_rows": null,
+     "expires_at": "2027-01-02T19:59:12.645002+00:00"
+    },
+    "decided": null,
+    "undo": null,
+    "was": "Kitchen tap, new in the log: drips",
+    "problem": "",
+    "notices": [],
+    "opens": [],
+    "next": [],
+    "run_id": "adaeb05c-7312-42e5-b524-db950d28a3f9",
+    "working": false
+   },
+   "sections": [
+    {
+     "title": "Run",
+     "events": [
+      {
+       "seq": 0,
+       "ts": "2027-01-01T19:58:05.148126Z",
+       "type": "run_start",
+       "session_id": "c7406b4a-3e9b-4166-a1b6-2cc1d6c5141b",
+       "membership_id": "aa69689b-2e28-48ff-a636-1aeec5cce02a",
+       "role": "owner",
+       "surface": "web",
+       "agent": "chat",
+       "pack": "home_maintenance",
+       "user_input": "The kitchen tap drips. Add it to the repairs, about 150 dollars.",
+       "harness_version": "0.8.0",
+       "eval_mode": false,
+       "kind": "question",
+       "corrects": null
+      },
+      {
+       "seq": 1,
+       "ts": "2027-01-01T19:58:05.152948Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "run_query",
+       "effect": "read",
+       "jti": "65e2eb1e-66b9-4a8b-bc31-75280a2ba160"
+      },
+      {
+       "seq": 2,
+       "ts": "2027-01-01T19:58:05.154480Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "what_is_due",
+       "effect": "read",
+       "jti": "1de9ad8d-ea73-4f8a-9f5b-8c81781e950e"
+      },
+      {
+       "seq": 3,
+       "ts": "2027-01-01T19:58:05.155793Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "about_item",
+       "effect": "read",
+       "jti": "6679bcdf-d7be-4dae-add9-e72cb9bb2747"
+      },
+      {
+       "seq": 4,
+       "ts": "2027-01-01T19:58:05.157015Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "what_it_costs",
+       "effect": "read",
+       "jti": "a39d6b3e-7a49-4585-80f1-de8c7466fe53"
+      },
+      {
+       "seq": 5,
+       "ts": "2027-01-01T19:58:05.158186Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "read_skill",
+       "effect": "read",
+       "jti": "6dd30348-aaa3-43c4-baf5-1c8fa446e10a"
+      },
+      {
+       "seq": 6,
+       "ts": "2027-01-01T19:58:05.159664Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_job",
+       "effect": "propose_write",
+       "jti": "43127a69-5d41-4c65-8ba7-1903d9af6daf"
+      },
+      {
+       "seq": 7,
+       "ts": "2027-01-01T19:58:05.160779Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_repair",
+       "effect": "propose_write",
+       "jti": "37137e4c-843a-4702-b388-a44d34bb8eed"
+      },
+      {
+       "seq": 8,
+       "ts": "2027-01-01T19:58:05.161985Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_note",
+       "effect": "propose_write",
+       "jti": "4a4c4ae7-8fa0-40b3-88e5-e025b36263f7"
+      },
+      {
+       "seq": 9,
+       "ts": "2027-01-01T19:58:05.163117Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_work_done",
+       "effect": "propose_write",
+       "jti": "eea935b4-981e-42b5-a582-8373da2ecc1d"
+      },
+      {
+       "seq": 10,
+       "ts": "2027-01-01T19:58:05.164526Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_repair_fixed",
+       "effect": "propose_write",
+       "jti": "76c7657f-0be5-4c1c-8f2f-5bd76dcee9fa"
+      },
+      {
+       "seq": 11,
+       "ts": "2027-01-01T19:58:05.165884Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_remind",
+       "effect": "propose_write",
+       "jti": "d751f51f-9829-49ce-be52-9e0d2678c043"
+      },
+      {
+       "seq": 12,
+       "ts": "2027-01-01T19:58:05.168179Z",
+       "type": "route",
+       "route": "local",
+       "provider": "server:gemma-4-e4b",
+       "reason": "agent_default"
+      },
+      {
+       "seq": 13,
+       "ts": "2027-01-01T19:59:12.639747Z",
+       "type": "model_call",
+       "step": 1,
+       "provider": "server:gemma-4-e4b",
+       "tokens_in": 2134,
+       "tokens_out": 357,
+       "latency_ms": 67464,
+       "temperature": 0.0,
+       "seed": null,
+       "tool_plan": "The user wants to add a new repair item: \"The kitchen tap drips\" with an estimated cost of $150.\nI need to use the propose_repair tool.\n\nThe required parameters for propose_repair are:\n1. item: The thing that needs repair (Kitchen tap).\n2. name: What is wrong (drips).\n3. priority: (Not specified, I can leave it null or choose a default if appropriate, but since it's a drip, 'minor' seems reasonable, or I can leave it out if the tool allows).\n4. details: (Not specified, I can use the description).\n5. noticed_on: (Not specified, I can use today's date).\n6. estimate_cents: The estimated cost in cents.\n\nThe user provided:\n- Item: Kitchen tap\n- Repair description/name: drips\n- Estimate: $150\n\nToday's date is Friday, January 1, 2027.\n\nI will set:\n- item: \"Kitchen tap\"\n- name: \"drips\"\n- estimate_cents: 150 * 100 = 15000\n- noticed_on: \"2027-01-01\" (or CURRENT_DATE)\n\nI will call propose_repair.",
+       "raw_output": "The user wants to add a new repair item: \"The kitchen tap drips\" with an estimated cost of $150.\nI need to use the propose_repair tool.\n\nThe required parameters for propose_repair are:\n1. item: The thing that needs repair (Kitchen tap).\n2. name: What is wrong (drips).\n3. priority: (Not specified, I can leave it null or choose a default if appropriate, but since it's a drip, 'minor' seems reasonable, or I can leave it out if the tool allows).\n4. details: (Not specified, I can use the description).\n5. noticed_on: (Not specified, I can use today's date).\n6. estimate_cents: The estimated cost in cents.\n\nThe user provided:\n- Item: Kitchen tap\n- Repair description/name: drips\n- Estimate: $150\n\nToday's date is Friday, January 1, 2027.\n\nI will set:\n- item: \"Kitchen tap\"\n- name: \"drips\"\n- estimate_cents: 150 * 100 = 15000\n- noticed_on: \"2027-01-01\" (or CURRENT_DATE)\n\nI will call propose_repair."
+      },
+      {
+       "seq": 14,
+       "ts": "2027-01-01T19:59:12.640539Z",
+       "type": "tool_call",
+       "call_id": "call_c642e80628de_0",
+       "tool": "propose_repair",
+       "arguments": "{\"details\":\"The kitchen tap drips.\",\"estimate_cents\":15000,\"item\":\"Kitchen tap\",\"name\":\"drips\",\"noticed_on\":\"2027-01-01\",\"priority\":\"minor\"}",
+       "effect": "propose_write"
+      },
+      {
+       "seq": 15,
+       "ts": "2027-01-01T19:59:12.642944Z",
+       "type": "capability_check",
+       "tool": "propose_repair",
+       "effect": "propose_write",
+       "jti": "37137e4c-843a-4702-b388-a44d34bb8eed",
+       "allowed": true,
+       "reason": "valid token"
+      },
+      {
+       "seq": 16,
+       "ts": "2027-01-01T19:59:12.647094Z",
+       "type": "capability_check",
+       "tool": "propose_repair",
+       "effect": "propose_write",
+       "jti": "37137e4c-843a-4702-b388-a44d34bb8eed",
+       "allowed": true,
+       "reason": "to store the proposal: valid token"
+      },
+      {
+       "seq": 17,
+       "ts": "2027-01-01T19:59:12.649080Z",
+       "type": "proposal",
+       "proposal_id": "338fb55e-6e8b-4452-a1d2-62e6bbdac9b6",
+       "kind": "repair",
+       "payload": {
+        "item": "Kitchen tap",
+        "name": "drips",
+        "details": "The kitchen tap drips.",
+        "noticed_on": "2027-01-01",
+        "estimate_cents": 15000,
+        "priority": "minor"
+       },
+       "reason": "Asked for in the chat."
+      },
+      {
+       "seq": 18,
+       "ts": "2027-01-01T19:59:12.650331Z",
+       "type": "tool_result",
+       "call_id": "call_c642e80628de_0",
+       "ok": true,
+       "summary": "proposed repair",
+       "row_count": null,
+       "truncated": false,
+       "duration_ms": 0,
+       "error": null
+      },
+      {
+       "seq": 19,
+       "ts": "2027-01-01T19:59:12.651007Z",
+       "type": "injection_check",
+       "call_id": "call_c642e80628de_0",
+       "fields_checked": 2,
+       "neutralized": 0,
+       "flagged": []
+      },
+      {
+       "seq": 20,
+       "ts": "2027-01-01T19:59:12.652564Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "run_query",
+       "effect": "read",
+       "jti": "65e2eb1e-66b9-4a8b-bc31-75280a2ba160"
+      },
+      {
+       "seq": 21,
+       "ts": "2027-01-01T19:59:12.652660Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "what_is_due",
+       "effect": "read",
+       "jti": "1de9ad8d-ea73-4f8a-9f5b-8c81781e950e"
+      },
+      {
+       "seq": 22,
+       "ts": "2027-01-01T19:59:12.652686Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "about_item",
+       "effect": "read",
+       "jti": "6679bcdf-d7be-4dae-add9-e72cb9bb2747"
+      },
+      {
+       "seq": 23,
+       "ts": "2027-01-01T19:59:12.652705Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "what_it_costs",
+       "effect": "read",
+       "jti": "a39d6b3e-7a49-4585-80f1-de8c7466fe53"
+      },
+      {
+       "seq": 24,
+       "ts": "2027-01-01T19:59:12.652722Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "read_skill",
+       "effect": "read",
+       "jti": "6dd30348-aaa3-43c4-baf5-1c8fa446e10a"
+      },
+      {
+       "seq": 25,
+       "ts": "2027-01-01T19:59:12.652752Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_job",
+       "effect": "propose_write",
+       "jti": "43127a69-5d41-4c65-8ba7-1903d9af6daf"
+      },
+      {
+       "seq": 26,
+       "ts": "2027-01-01T19:59:12.652770Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_repair",
+       "effect": "propose_write",
+       "jti": "37137e4c-843a-4702-b388-a44d34bb8eed"
+      },
+      {
+       "seq": 27,
+       "ts": "2027-01-01T19:59:12.652787Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_note",
+       "effect": "propose_write",
+       "jti": "4a4c4ae7-8fa0-40b3-88e5-e025b36263f7"
+      },
+      {
+       "seq": 28,
+       "ts": "2027-01-01T19:59:12.652804Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_work_done",
+       "effect": "propose_write",
+       "jti": "eea935b4-981e-42b5-a582-8373da2ecc1d"
+      },
+      {
+       "seq": 29,
+       "ts": "2027-01-01T19:59:12.652821Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_repair_fixed",
+       "effect": "propose_write",
+       "jti": "76c7657f-0be5-4c1c-8f2f-5bd76dcee9fa"
+      },
+      {
+       "seq": 30,
+       "ts": "2027-01-01T19:59:12.652839Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_remind",
+       "effect": "propose_write",
+       "jti": "d751f51f-9829-49ce-be52-9e0d2678c043"
+      },
+      {
+       "seq": 31,
+       "ts": "2027-01-01T19:59:12.653904Z",
+       "type": "run_end",
+       "stop_reason": "awaiting_approval",
+       "error": null,
+       "answer": null,
+       "steps": 1,
+       "tool_calls": 1,
+       "tokens_in": 2134,
+       "tokens_out": 357,
+       "latency_ms": 67505
+      }
+     ]
+    }
+   ],
+   "run": {
+    "id": "adaeb05c-7312-42e5-b524-db950d28a3f9",
+    "at": "2027-01-01T19:58:05.148126+00:00",
+    "agent": "chat",
+    "app": "home_maintenance",
+    "surface": "web",
+    "input": "The kitchen tap drips. Add it to the repairs, about 150 dollars.",
+    "stop_reason": "awaiting_approval",
+    "corrections": {},
+    "kind": "question",
+    "corrects": null,
+    "opens": null,
+    "missing": [],
+    "instead": null,
+    "again": false
+   }
+  },
+  "What should we do first, and why?": {
+   "turn": {
+    "asked": "What should we do first, and why?",
+    "app": {
+     "name": "home_maintenance",
+     "called": "Redoubt Home"
+    },
+    "about": "",
+    "at": "2027-01-01T19:59:13.116035+00:00",
+    "steps": [
+     {
+      "kind": "skill",
+      "label": "what-to-do-first",
+      "sql": "",
+      "table": null,
+      "truncated": false,
+      "error": "",
+      "app": ""
+     },
+     {
+      "kind": "query",
+      "label": "late or due regular jobs",
+      "sql": "SELECT item, job, risk, details, (CURRENT_DATE - last_done - every_days) AS days_late FROM home.jobs WHERE last_done IS NULL OR last_done + every_days < CURRENT_DATE",
+      "table": {
+       "columns": [
+        "item",
+        "job",
+        "risk",
+        "details",
+        "days_late"
+       ],
+       "rows": [
+        [
+         "Furnace",
+         "Change the filter",
+         "cost",
+         "",
+         "35"
+        ],
+        [
+         "Gutters",
+         "Clear the leaves",
+         "damage",
+         "",
+         "35"
+        ],
+        [
+         "Front door",
+         "Oil the hinges",
+         "comfort",
+         "",
+         "105"
+        ]
+       ]
+      },
+      "truncated": false,
+      "error": "",
+      "app": ""
+     },
+     {
+      "kind": "query",
+      "label": "unfixed repairs",
+      "sql": "SELECT item, repair, details, noticed_on, priority FROM home.repairs WHERE fixed = false",
+      "table": {
+       "columns": [
+        "item",
+        "repair",
+        "details",
+        "noticed_on",
+        "priority"
+       ],
+       "rows": [
+        [
+         "Deck",
+         "The railing moves when you lean on it",
+         "Second post from the stairs.",
+         "2026-10-05",
+         "now"
+        ],
+        [
+         "Bathroom fan",
+         "It is loud and barely pulls air",
+         "The mirror stays wet for an hour after a shower.",
+         null,
+         "soon"
+        ],
+        [
+         "Fence",
+         "One panel leans",
+         "",
+         "2026-05-03",
+         "minor"
+        ],
+        [
+         "Hall light",
+         "It flickers",
+         "A new bulb did not help.",
+         "2026-12-21",
+         null
+        ],
+        [
+         "Shed",
+         "The lock sticks",
+         "",
+         "2026-12-28",
+         null
+        ]
+       ]
+      },
+      "truncated": false,
+      "error": "",
+      "app": ""
+     },
+     {
+      "kind": "query",
+      "label": "most recent noticed items",
+      "sql": "SELECT item, noticed_on, said FROM home.noticed ORDER BY noticed_on DESC",
+      "table": {
+       "columns": [
+        "item",
+        "noticed_on",
+        "said"
+       ],
+       "rows": [
+        [
+         "Water heater",
+         "2026-12-26",
+         "The puddle is back, and there is rust on the valve."
+        ],
+        [
+         "Front door",
+         "2026-12-20",
+         "It squeaks a little."
+        ],
+        [
+         "Dryer",
+         "2026-12-12",
+         "Towels took one cycle, as usual."
+        ],
+        [
+         "Water heater",
+         "2026-11-22",
+         "Small puddle on the floor beside it. Wiped it up."
+        ],
+        [
+         "Smoke alarms",
+         "2026-08-05",
+         "All four alarms work."
+        ]
+       ]
+      },
+      "truncated": false,
+      "error": "",
+      "app": ""
+     }
+    ],
+    "answer": "The Deck railing should be addressed first because it is marked with 'now' priority and the railing moves when you lean on it. Other items, such as the Furnace filter change, Gutters clearing, and the Water heater puddle, should be addressed soon, but the deck repair is the most urgent.",
+    "change": null,
+    "decided": null,
+    "undo": null,
+    "was": "",
+    "problem": "",
+    "notices": [],
+    "opens": [
+     {
+      "app": {
+       "name": "home_maintenance",
+       "called": "Redoubt Home"
+      },
+      "screen": "work",
+      "pick": null,
+      "button": "Open the work list"
+     }
+    ],
+    "next": [
+     "What is late now?",
+     "Which regular jobs has nobody written down as done?",
+     "Which repair should come first?"
+    ],
+    "run_id": "777f7e53-78d7-421a-be72-e184387a3016",
+    "working": false
+   },
+   "sections": [
+    {
+     "title": "Run",
+     "events": [
+      {
+       "seq": 0,
+       "ts": "2027-01-01T19:59:13.132659Z",
+       "type": "run_start",
+       "session_id": "c7406b4a-3e9b-4166-a1b6-2cc1d6c5141b",
+       "membership_id": "aa69689b-2e28-48ff-a636-1aeec5cce02a",
+       "role": "owner",
+       "surface": "web",
+       "agent": "chat",
+       "pack": "home_maintenance",
+       "user_input": "What should we do first, and why?",
+       "harness_version": "0.8.0",
+       "eval_mode": false,
+       "kind": "question",
+       "corrects": null
+      },
+      {
+       "seq": 1,
+       "ts": "2027-01-01T19:59:13.139104Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "run_query",
+       "effect": "read",
+       "jti": "ce0b8b71-cb2a-4304-8c83-7dbefa025794"
+      },
+      {
+       "seq": 2,
+       "ts": "2027-01-01T19:59:13.141021Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "what_is_due",
+       "effect": "read",
+       "jti": "c4b439bd-9490-4992-864b-f44cff9d73ad"
+      },
+      {
+       "seq": 3,
+       "ts": "2027-01-01T19:59:13.143034Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "about_item",
+       "effect": "read",
+       "jti": "f35883c1-2f5b-44a0-a924-5ec26c8a0759"
+      },
+      {
+       "seq": 4,
+       "ts": "2027-01-01T19:59:13.145056Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "what_it_costs",
+       "effect": "read",
+       "jti": "39429158-1614-4e34-a597-f16acb2c68e9"
+      },
+      {
+       "seq": 5,
+       "ts": "2027-01-01T19:59:13.147099Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "read_skill",
+       "effect": "read",
+       "jti": "800e99f4-c1b1-4117-ae7f-1e3fdac84b80"
+      },
+      {
+       "seq": 6,
+       "ts": "2027-01-01T19:59:13.149914Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_job",
+       "effect": "propose_write",
+       "jti": "d9a4623a-59e9-4f62-ba7d-2a4e674514c0"
+      },
+      {
+       "seq": 7,
+       "ts": "2027-01-01T19:59:13.151868Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_repair",
+       "effect": "propose_write",
+       "jti": "cfe976eb-d1ba-4048-926d-c0525d0ac4cf"
+      },
+      {
+       "seq": 8,
+       "ts": "2027-01-01T19:59:13.153609Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_note",
+       "effect": "propose_write",
+       "jti": "56a94832-7c21-4b65-b626-21caec9c93a6"
+      },
+      {
+       "seq": 9,
+       "ts": "2027-01-01T19:59:13.155349Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_work_done",
+       "effect": "propose_write",
+       "jti": "e0d113cc-eb07-4ab1-a7db-a464eb63f27a"
+      },
+      {
+       "seq": 10,
+       "ts": "2027-01-01T19:59:13.156611Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_repair_fixed",
+       "effect": "propose_write",
+       "jti": "2cda8a4d-8846-43a0-8ca2-c907e3d21336"
+      },
+      {
+       "seq": 11,
+       "ts": "2027-01-01T19:59:13.158490Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_remind",
+       "effect": "propose_write",
+       "jti": "6bd6495c-556c-44aa-b8f7-abe008978581"
+      },
+      {
+       "seq": 12,
+       "ts": "2027-01-01T19:59:13.161192Z",
+       "type": "route",
+       "route": "local",
+       "provider": "server:gemma-4-e4b",
+       "reason": "agent_default"
+      },
+      {
+       "seq": 13,
+       "ts": "2027-01-01T19:59:27.849983Z",
+       "type": "model_call",
+       "step": 1,
+       "provider": "server:gemma-4-e4b",
+       "tokens_in": 2125,
+       "tokens_out": 77,
+       "latency_ms": 14679,
+       "temperature": 0.0,
+       "seed": null,
+       "tool_plan": "The user is asking for advice on what should be done first and the reasoning behind it. This aligns perfectly with the 'what-to-do-first' skill. I should use the read_skill tool to understand how to apply this skill before answering.",
+       "raw_output": "The user is asking for advice on what should be done first and the reasoning behind it. This aligns perfectly with the 'what-to-do-first' skill. I should use the read_skill tool to understand how to apply this skill before answering."
+      },
+      {
+       "seq": 14,
+       "ts": "2027-01-01T19:59:27.850445Z",
+       "type": "tool_call",
+       "call_id": "call_67229ab18d3e_0",
+       "tool": "read_skill",
+       "arguments": "{\"name\":\"what-to-do-first\"}",
+       "effect": "read"
+      },
+      {
+       "seq": 15,
+       "ts": "2027-01-01T19:59:27.852190Z",
+       "type": "capability_check",
+       "tool": "read_skill",
+       "effect": "read",
+       "jti": "800e99f4-c1b1-4117-ae7f-1e3fdac84b80",
+       "allowed": true,
+       "reason": "valid token"
+      },
+      {
+       "seq": 16,
+       "ts": "2027-01-01T19:59:27.853198Z",
+       "type": "injection_check",
+       "call_id": "call_67229ab18d3e_0",
+       "fields_checked": 4,
+       "neutralized": 0,
+       "flagged": []
+      },
+      {
+       "seq": 17,
+       "ts": "2027-01-01T19:59:27.853278Z",
+       "type": "tool_result",
+       "call_id": "call_67229ab18d3e_0",
+       "ok": true,
+       "summary": "read what-to-do-first",
+       "row_count": null,
+       "truncated": false,
+       "duration_ms": 0,
+       "error": null
+      },
+      {
+       "seq": 18,
+       "ts": "2027-01-01T20:01:17.152075Z",
+       "type": "model_call",
+       "step": 2,
+       "provider": "server:gemma-4-e4b",
+       "tokens_in": 2446,
+       "tokens_out": 580,
+       "latency_ms": 109289,
+       "temperature": 0.0,
+       "seed": null,
+       "tool_plan": null,
+       "raw_output": null
+      },
+      {
+       "seq": 19,
+       "ts": "2027-01-01T20:01:17.152818Z",
+       "type": "tool_call",
+       "call_id": "call_815422f5e4b7_0",
+       "tool": "run_query",
+       "arguments": "{\"looking_for\":\"late or due regular jobs\",\"sql\":\"SELECT item, job, risk, details, (CURRENT_DATE - last_done - every_days) AS days_late FROM home.jobs WHERE last_done IS NULL OR last_done + every_days < CURRENT_DATE\"}",
+       "effect": "read"
+      },
+      {
+       "seq": 20,
+       "ts": "2027-01-01T20:01:17.154790Z",
+       "type": "capability_check",
+       "tool": "run_query",
+       "effect": "read",
+       "jti": "ce0b8b71-cb2a-4304-8c83-7dbefa025794",
+       "allowed": true,
+       "reason": "valid token"
+      },
+      {
+       "seq": 21,
+       "ts": "2027-01-01T20:01:17.172934Z",
+       "type": "injection_check",
+       "call_id": "call_815422f5e4b7_0",
+       "fields_checked": 22,
+       "neutralized": 0,
+       "flagged": []
+      },
+      {
+       "seq": 22,
+       "ts": "2027-01-01T20:01:17.173073Z",
+       "type": "tool_result",
+       "call_id": "call_815422f5e4b7_0",
+       "ok": true,
+       "summary": "SELECT item, job, risk, details, (CURRENT_DATE - last_done - every_days) AS days_late FROM home.jobs WHERE last_done IS NULL OR last_done + every_days < CURRENT_DATE",
+       "row_count": 3,
+       "truncated": false,
+       "duration_ms": 16,
+       "error": null
+      },
+      {
+       "seq": 23,
+       "ts": "2027-01-01T20:01:17.173177Z",
+       "type": "tool_call",
+       "call_id": "call_815422f5e4b7_1",
+       "tool": "run_query",
+       "arguments": "{\"looking_for\":\"unfixed repairs\",\"sql\":\"SELECT item, repair, details, noticed_on, priority FROM home.repairs WHERE fixed = false\"}",
+       "effect": "read"
+      },
+      {
+       "seq": 24,
+       "ts": "2027-01-01T20:01:17.175546Z",
+       "type": "capability_check",
+       "tool": "run_query",
+       "effect": "read",
+       "jti": "ce0b8b71-cb2a-4304-8c83-7dbefa025794",
+       "allowed": true,
+       "reason": "valid token"
+      },
+      {
+       "seq": 25,
+       "ts": "2027-01-01T20:01:17.191244Z",
+       "type": "injection_check",
+       "call_id": "call_815422f5e4b7_1",
+       "fields_checked": 29,
+       "neutralized": 0,
+       "flagged": []
+      },
+      {
+       "seq": 26,
+       "ts": "2027-01-01T20:01:17.191376Z",
+       "type": "tool_result",
+       "call_id": "call_815422f5e4b7_1",
+       "ok": true,
+       "summary": "SELECT item, repair, details, noticed_on, priority FROM home.repairs WHERE fixed = false",
+       "row_count": 5,
+       "truncated": false,
+       "duration_ms": 14,
+       "error": null
+      },
+      {
+       "seq": 27,
+       "ts": "2027-01-01T20:01:17.191450Z",
+       "type": "tool_call",
+       "call_id": "call_815422f5e4b7_2",
+       "tool": "run_query",
+       "arguments": "{\"looking_for\":\"most recent noticed items\",\"sql\":\"SELECT item, noticed_on, said FROM home.noticed ORDER BY noticed_on DESC\"}",
+       "effect": "read"
+      },
+      {
+       "seq": 28,
+       "ts": "2027-01-01T20:01:17.193367Z",
+       "type": "capability_check",
+       "tool": "run_query",
+       "effect": "read",
+       "jti": "ce0b8b71-cb2a-4304-8c83-7dbefa025794",
+       "allowed": true,
+       "reason": "valid token"
+      },
+      {
+       "seq": 29,
+       "ts": "2027-01-01T20:01:17.211225Z",
+       "type": "injection_check",
+       "call_id": "call_815422f5e4b7_2",
+       "fields_checked": 20,
+       "neutralized": 0,
+       "flagged": []
+      },
+      {
+       "seq": 30,
+       "ts": "2027-01-01T20:01:17.211371Z",
+       "type": "tool_result",
+       "call_id": "call_815422f5e4b7_2",
+       "ok": true,
+       "summary": "SELECT item, noticed_on, said FROM home.noticed ORDER BY noticed_on DESC",
+       "row_count": 5,
+       "truncated": false,
+       "duration_ms": 16,
+       "error": null
+      },
+      {
+       "seq": 31,
+       "ts": "2027-01-01T20:07:35.410157Z",
+       "type": "model_call",
+       "step": 3,
+       "provider": "server:gemma-4-e4b",
+       "tokens_in": 3039,
+       "tokens_out": 1038,
+       "latency_ms": 378189,
+       "temperature": 0.0,
+       "seed": null,
+       "tool_plan": null,
+       "raw_output": "The Deck railing should be addressed first because it is marked with 'now' priority and the railing moves when you lean on it. Other items, such as the Furnace filter change, Gutters clearing, and the Water heater puddle, should be addressed soon, but the deck repair is the most urgent."
+      },
+      {
+       "seq": 32,
+       "ts": "2027-01-01T20:07:35.412244Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "run_query",
+       "effect": "read",
+       "jti": "ce0b8b71-cb2a-4304-8c83-7dbefa025794"
+      },
+      {
+       "seq": 33,
+       "ts": "2027-01-01T20:07:35.412395Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "what_is_due",
+       "effect": "read",
+       "jti": "c4b439bd-9490-4992-864b-f44cff9d73ad"
+      },
+      {
+       "seq": 34,
+       "ts": "2027-01-01T20:07:35.412463Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "about_item",
+       "effect": "read",
+       "jti": "f35883c1-2f5b-44a0-a924-5ec26c8a0759"
+      },
+      {
+       "seq": 35,
+       "ts": "2027-01-01T20:07:35.412485Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "what_it_costs",
+       "effect": "read",
+       "jti": "39429158-1614-4e34-a597-f16acb2c68e9"
+      },
+      {
+       "seq": 36,
+       "ts": "2027-01-01T20:07:35.412505Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "read_skill",
+       "effect": "read",
+       "jti": "800e99f4-c1b1-4117-ae7f-1e3fdac84b80"
+      },
+      {
+       "seq": 37,
+       "ts": "2027-01-01T20:07:35.412526Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_job",
+       "effect": "propose_write",
+       "jti": "d9a4623a-59e9-4f62-ba7d-2a4e674514c0"
+      },
+      {
+       "seq": 38,
+       "ts": "2027-01-01T20:07:35.412545Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_repair",
+       "effect": "propose_write",
+       "jti": "cfe976eb-d1ba-4048-926d-c0525d0ac4cf"
+      },
+      {
+       "seq": 39,
+       "ts": "2027-01-01T20:07:35.412565Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_note",
+       "effect": "propose_write",
+       "jti": "56a94832-7c21-4b65-b626-21caec9c93a6"
+      },
+      {
+       "seq": 40,
+       "ts": "2027-01-01T20:07:35.412583Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_work_done",
+       "effect": "propose_write",
+       "jti": "e0d113cc-eb07-4ab1-a7db-a464eb63f27a"
+      },
+      {
+       "seq": 41,
+       "ts": "2027-01-01T20:07:35.412601Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_repair_fixed",
+       "effect": "propose_write",
+       "jti": "2cda8a4d-8846-43a0-8ca2-c907e3d21336"
+      },
+      {
+       "seq": 42,
+       "ts": "2027-01-01T20:07:35.412618Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_remind",
+       "effect": "propose_write",
+       "jti": "6bd6495c-556c-44aa-b8f7-abe008978581"
+      },
+      {
+       "seq": 43,
+       "ts": "2027-01-01T20:07:35.413976Z",
+       "type": "run_end",
+       "stop_reason": "answered",
+       "error": null,
+       "answer": "The Deck railing should be addressed first because it is marked with 'now' priority and the railing moves when you lean on it. Other items, such as the Furnace filter change, Gutters clearing, and the Water heater puddle, should be addressed soon, but the deck repair is the most urgent.",
+       "steps": 3,
+       "tool_calls": 4,
+       "tokens_in": 7610,
+       "tokens_out": 1695,
+       "latency_ms": 502281
+      }
+     ]
+    }
+   ],
+   "run": {
+    "id": "777f7e53-78d7-421a-be72-e184387a3016",
+    "at": "2027-01-01T19:59:13.132659+00:00",
+    "agent": "chat",
+    "app": "home_maintenance",
+    "surface": "web",
+    "input": "What should we do first, and why?",
+    "stop_reason": "answered",
+    "corrections": {},
+    "kind": "question",
+    "corrects": null,
+    "opens": null,
+    "missing": [],
+    "instead": null,
+    "again": false
+   }
+  },
+  "What have we spent on each thing in the house?": {
+   "turn": {
+    "asked": "What have we spent on each thing in the house?",
+    "app": {
+     "name": "home_maintenance",
+     "called": "Redoubt Home"
+    },
+    "about": "",
+    "at": "2027-01-01T20:07:36.249931+00:00",
+    "steps": [
+     {
+      "kind": "query",
+      "label": "total cost spent on each item",
+      "sql": "SELECT t.item, SUM(t.cost) FROM home.work t WHERE t.cost IS NOT NULL GROUP BY t.item",
+      "table": {
+       "columns": [
+        "item",
+        "sum"
+       ],
+       "rows": [
+        [
+         "Gutters",
+         "335.00"
+        ],
+        [
+         "Water heater",
+         "145.00"
+        ],
+        [
+         "Smoke alarms",
+         "24.00"
+        ],
+        [
+         "Furnace",
+         "498.00"
+        ],
+        [
+         "Dryer",
+         "95.00"
+        ],
+        [
+         "Front door",
+         "0.00"
+        ]
+       ]
+      },
+      "truncated": false,
+      "error": "",
+      "app": ""
+     }
+    ],
+    "answer": "We have spent the following amounts on each item in the house: Furnace at 498.00, Gutters at 335.00, Water heater at 145.00, Dryer at 95.00, Smoke alarms at 24.00, and Front door at 0.00. These totals were calculated by summing the costs recorded in the home.work table for each item.",
+    "change": null,
+    "decided": null,
+    "undo": null,
+    "was": "",
+    "problem": "",
+    "notices": [],
+    "opens": [
+     {
+      "app": {
+       "name": "home_maintenance",
+       "called": "Redoubt Home"
+      },
+      "screen": "costs",
+      "pick": null,
+      "button": "Open the costs"
+     }
+    ],
+    "next": [],
+    "run_id": "8ac1ff3c-f24e-4f44-8fc7-74dccbab49d7",
+    "working": false
+   },
+   "sections": [
+    {
+     "title": "Run",
+     "events": [
+      {
+       "seq": 0,
+       "ts": "2027-01-01T20:07:36.265163Z",
+       "type": "run_start",
+       "session_id": "c7406b4a-3e9b-4166-a1b6-2cc1d6c5141b",
+       "membership_id": "aa69689b-2e28-48ff-a636-1aeec5cce02a",
+       "role": "owner",
+       "surface": "web",
+       "agent": "chat",
+       "pack": "home_maintenance",
+       "user_input": "What have we spent on each thing in the house?",
+       "harness_version": "0.8.0",
+       "eval_mode": false,
+       "kind": "question",
+       "corrects": null
+      },
+      {
+       "seq": 1,
+       "ts": "2027-01-01T20:07:36.270401Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "run_query",
+       "effect": "read",
+       "jti": "9a2bff67-b4ce-4aa5-9658-c31b8be742a3"
+      },
+      {
+       "seq": 2,
+       "ts": "2027-01-01T20:07:36.272855Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "what_is_due",
+       "effect": "read",
+       "jti": "af9255a9-968b-4b1e-8bf9-6bf7947e1041"
+      },
+      {
+       "seq": 3,
+       "ts": "2027-01-01T20:07:36.274894Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "about_item",
+       "effect": "read",
+       "jti": "b60be0c9-e231-4ab0-ac34-ee7b860a2026"
+      },
+      {
+       "seq": 4,
+       "ts": "2027-01-01T20:07:36.276902Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "what_it_costs",
+       "effect": "read",
+       "jti": "e717045e-ff77-4e48-9361-5f23f33f5c48"
+      },
+      {
+       "seq": 5,
+       "ts": "2027-01-01T20:07:36.278207Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "read_skill",
+       "effect": "read",
+       "jti": "35b8bdc7-01e7-484d-ad24-5e120367a636"
+      },
+      {
+       "seq": 6,
+       "ts": "2027-01-01T20:07:36.280949Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_job",
+       "effect": "propose_write",
+       "jti": "4e0d66c5-8426-4cb9-af17-9381aea91c70"
+      },
+      {
+       "seq": 7,
+       "ts": "2027-01-01T20:07:36.282362Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_repair",
+       "effect": "propose_write",
+       "jti": "442f04f2-d4b2-4737-a770-7c8ebd06c2c8"
+      },
+      {
+       "seq": 8,
+       "ts": "2027-01-01T20:07:36.285477Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_note",
+       "effect": "propose_write",
+       "jti": "a11981ec-4a4a-465d-9a10-f4eef4bbf910"
+      },
+      {
+       "seq": 9,
+       "ts": "2027-01-01T20:07:36.291208Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_work_done",
+       "effect": "propose_write",
+       "jti": "7b66bb53-e24b-406c-8d84-9a9f9ed9eb72"
+      },
+      {
+       "seq": 10,
+       "ts": "2027-01-01T20:07:36.295644Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_repair_fixed",
+       "effect": "propose_write",
+       "jti": "43a93bee-50ba-49a5-bdb8-522de932b8d7"
+      },
+      {
+       "seq": 11,
+       "ts": "2027-01-01T20:07:36.297178Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_remind",
+       "effect": "propose_write",
+       "jti": "9b7c489c-eedd-452a-8176-ff9baf686b1f"
+      },
+      {
+       "seq": 12,
+       "ts": "2027-01-01T20:07:36.301731Z",
+       "type": "route",
+       "route": "local",
+       "provider": "server:gemma-4-e4b",
+       "reason": "agent_default"
+      },
+      {
+       "seq": 13,
+       "ts": "2027-01-01T20:09:18.670849Z",
+       "type": "model_call",
+       "step": 1,
+       "provider": "server:gemma-4-e4b",
+       "tokens_in": 2127,
+       "tokens_out": 382,
+       "latency_ms": 102360,
+       "temperature": 0.0,
+       "seed": null,
+       "tool_plan": "The user is asking for the total amount spent on each item in the house.\nThe available tool for cost information is `what_it_costs`.\nThis tool allows specifying an item and a period. If the item is empty, it covers all of it.\n\nSince the user asked \"What have we spent on each thing in the house?\", they are asking for a breakdown by item, and they haven't specified a time period.\n\nThe `what_it_costs` tool requires a `period`. I should probably ask the user for a time period, or check if there is a way to get all-time costs.\n\nLooking at the description of `what_it_costs`: \"Works out what the work will cost, from what each job cost the last time: the rest of this year, next year, or the next 12 months, for the house or for one thing. Also the total of last year. Not for an average, for what was paid in some months, or for for all that was ever paid: write a query for those.\"\n\nThe description suggests that for \"all that was ever paid\", I need to write a query.\n\nI will use `run_query` to get the total cost for each item from the `home.work` table.\n\nThe SQL query should group by item and sum the cost.\n\nSQL: SELECT t.item, SUM(t.cost) FROM home.work t WHERE t.cost IS NOT NULL GROUP BY t.item\n\nI will use the `run_query` tool.",
+       "raw_output": "The user is asking for the total amount spent on each item in the house.\nThe available tool for cost information is `what_it_costs`.\nThis tool allows specifying an item and a period. If the item is empty, it covers all of it.\n\nSince the user asked \"What have we spent on each thing in the house?\", they are asking for a breakdown by item, and they haven't specified a time period.\n\nThe `what_it_costs` tool requires a `period`. I should probably ask the user for a time period, or check if there is a way to get all-time costs.\n\nLooking at the description of `what_it_costs`: \"Works out what the work will cost, from what each job cost the last time: the rest of this year, next year, or the next 12 months, for the house or for one thing. Also the total of last year. Not for an average, for what was paid in some months, or for for all that was ever paid: write a query for those.\"\n\nThe description suggests that for \"all that was ever paid\", I need to write a query.\n\nI will use `run_query` to get the total cost for each item from the `home.work` table.\n\nThe SQL query should group by item and sum the cost.\n\nSQL: SELECT t.item, SUM(t.cost) FROM home.work t WHERE t.cost IS NOT NULL GROUP BY t.item\n\nI will use the `run_query` tool."
+      },
+      {
+       "seq": 14,
+       "ts": "2027-01-01T20:09:18.671471Z",
+       "type": "tool_call",
+       "call_id": "call_1f225388f111_0",
+       "tool": "run_query",
+       "arguments": "{\"looking_for\":\"total cost spent on each item\",\"sql\":\"SELECT t.item, SUM(t.cost) FROM home.work t WHERE t.cost IS NOT NULL GROUP BY t.item\"}",
+       "effect": "read"
+      },
+      {
+       "seq": 15,
+       "ts": "2027-01-01T20:09:18.674002Z",
+       "type": "capability_check",
+       "tool": "run_query",
+       "effect": "read",
+       "jti": "9a2bff67-b4ce-4aa5-9658-c31b8be742a3",
+       "allowed": true,
+       "reason": "valid token"
+      },
+      {
+       "seq": 16,
+       "ts": "2027-01-01T20:09:18.692449Z",
+       "type": "injection_check",
+       "call_id": "call_1f225388f111_0",
+       "fields_checked": 16,
+       "neutralized": 0,
+       "flagged": []
+      },
+      {
+       "seq": 17,
+       "ts": "2027-01-01T20:09:18.692557Z",
+       "type": "tool_result",
+       "call_id": "call_1f225388f111_0",
+       "ok": true,
+       "summary": "SELECT t.item, SUM(t.cost) FROM home.work t WHERE t.cost IS NOT NULL GROUP BY t.item",
+       "row_count": 6,
+       "truncated": false,
+       "duration_ms": 17,
+       "error": null
+      },
+      {
+       "seq": 18,
+       "ts": "2027-01-01T20:11:09.253564Z",
+       "type": "model_call",
+       "step": 2,
+       "provider": "server:gemma-4-e4b",
+       "tokens_in": 2604,
+       "tokens_out": 328,
+       "latency_ms": 110497,
+       "temperature": 0.0,
+       "seed": null,
+       "tool_plan": null,
+       "raw_output": "We have spent the following amounts on each item in the house: Furnace at 498.00, Gutters at 335.00, Water heater at 145.00, Dryer at 95.00, Smoke alarms at 24.00, and Front door at 0.00. These totals were calculated by summing the costs recorded in the home.work table for each item."
+      },
+      {
+       "seq": 19,
+       "ts": "2027-01-01T20:11:09.255349Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "run_query",
+       "effect": "read",
+       "jti": "9a2bff67-b4ce-4aa5-9658-c31b8be742a3"
+      },
+      {
+       "seq": 20,
+       "ts": "2027-01-01T20:11:09.255462Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "what_is_due",
+       "effect": "read",
+       "jti": "af9255a9-968b-4b1e-8bf9-6bf7947e1041"
+      },
+      {
+       "seq": 21,
+       "ts": "2027-01-01T20:11:09.255490Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "about_item",
+       "effect": "read",
+       "jti": "b60be0c9-e231-4ab0-ac34-ee7b860a2026"
+      },
+      {
+       "seq": 22,
+       "ts": "2027-01-01T20:11:09.255519Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "what_it_costs",
+       "effect": "read",
+       "jti": "e717045e-ff77-4e48-9361-5f23f33f5c48"
+      },
+      {
+       "seq": 23,
+       "ts": "2027-01-01T20:11:09.255537Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "read_skill",
+       "effect": "read",
+       "jti": "35b8bdc7-01e7-484d-ad24-5e120367a636"
+      },
+      {
+       "seq": 24,
+       "ts": "2027-01-01T20:11:09.255555Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_job",
+       "effect": "propose_write",
+       "jti": "4e0d66c5-8426-4cb9-af17-9381aea91c70"
+      },
+      {
+       "seq": 25,
+       "ts": "2027-01-01T20:11:09.255574Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_repair",
+       "effect": "propose_write",
+       "jti": "442f04f2-d4b2-4737-a770-7c8ebd06c2c8"
+      },
+      {
+       "seq": 26,
+       "ts": "2027-01-01T20:11:09.255592Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_note",
+       "effect": "propose_write",
+       "jti": "a11981ec-4a4a-465d-9a10-f4eef4bbf910"
+      },
+      {
+       "seq": 27,
+       "ts": "2027-01-01T20:11:09.255609Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_work_done",
+       "effect": "propose_write",
+       "jti": "7b66bb53-e24b-406c-8d84-9a9f9ed9eb72"
+      },
+      {
+       "seq": 28,
+       "ts": "2027-01-01T20:11:09.255626Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_repair_fixed",
+       "effect": "propose_write",
+       "jti": "43a93bee-50ba-49a5-bdb8-522de932b8d7"
+      },
+      {
+       "seq": 29,
+       "ts": "2027-01-01T20:11:09.255644Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_remind",
+       "effect": "propose_write",
+       "jti": "9b7c489c-eedd-452a-8176-ff9baf686b1f"
+      },
+      {
+       "seq": 30,
+       "ts": "2027-01-01T20:11:09.257171Z",
+       "type": "run_end",
+       "stop_reason": "answered",
+       "error": null,
+       "answer": "We have spent the following amounts on each item in the house: Furnace at 498.00, Gutters at 335.00, Water heater at 145.00, Dryer at 95.00, Smoke alarms at 24.00, and Front door at 0.00. These totals were calculated by summing the costs recorded in the home.work table for each item.",
+       "steps": 2,
+       "tool_calls": 1,
+       "tokens_in": 4731,
+       "tokens_out": 710,
+       "latency_ms": 212992
+      }
+     ]
+    }
+   ],
+   "run": {
+    "id": "8ac1ff3c-f24e-4f44-8fc7-74dccbab49d7",
+    "at": "2027-01-01T20:07:36.265163+00:00",
+    "agent": "chat",
+    "app": "home_maintenance",
+    "surface": "web",
+    "input": "What have we spent on each thing in the house?",
+    "stop_reason": "answered",
+    "corrections": {},
+    "kind": "question",
+    "corrects": null,
+    "opens": null,
+    "missing": [],
+    "instead": null,
+    "again": false
+   }
+  },
+  "What did we notice about the water heater?": {
+   "turn": {
+    "asked": "What did we notice about the water heater?",
+    "app": {
+     "name": "home_maintenance",
+     "called": "Redoubt Home"
+    },
+    "about": "",
+    "at": "2027-01-01T20:33:01.405735+00:00",
+    "steps": [
+     {
+      "kind": "query",
+      "label": "noticed items about water heater",
+      "sql": "SELECT * FROM home.noticed t WHERE t.item ILIKE '%water heater%'",
+      "table": {
+       "columns": [
+        "id",
+        "item",
+        "noticed_on",
+        "said"
+       ],
+       "rows": [
+        [
+         "2",
+         "Water heater",
+         "2026-11-22",
+         "Small puddle on the floor beside it. Wiped it up."
+        ],
+        [
+         "3",
+         "Water heater",
+         "2026-12-26",
+         "The puddle is back, and there is rust on the valve."
+        ]
+       ]
+      },
+      "truncated": false,
+      "error": "",
+      "app": ""
+     }
+    ],
+    "answer": "We noticed two things about the water heater. On 2026-11-22, it was noted that there was a \"Small puddle on the floor beside it. Wiped it up.\", and on 2026-12-26, it was noted that \"The puddle is back, and there is rust on the valve.\"",
+    "change": null,
+    "decided": null,
+    "undo": null,
+    "was": "",
+    "problem": "",
+    "notices": [],
+    "opens": [],
+    "next": [],
+    "run_id": "f3eb820c-c5ed-46b1-9911-e74b84e9f990",
+    "working": false
+   },
+   "sections": [
+    {
+     "title": "Run",
+     "events": [
+      {
+       "seq": 0,
+       "ts": "2027-01-01T20:33:01.420915Z",
+       "type": "run_start",
+       "session_id": "c7406b4a-3e9b-4166-a1b6-2cc1d6c5141b",
+       "membership_id": "aa69689b-2e28-48ff-a636-1aeec5cce02a",
+       "role": "owner",
+       "surface": "web",
+       "agent": "chat",
+       "pack": "home_maintenance",
+       "user_input": "What did we notice about the water heater?",
+       "harness_version": "0.8.0",
+       "eval_mode": false,
+       "kind": "question",
+       "corrects": null
+      },
+      {
+       "seq": 1,
+       "ts": "2027-01-01T20:33:01.425774Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "run_query",
+       "effect": "read",
+       "jti": "b42ecbee-ef84-4b52-abb3-f2fa09ed9069"
+      },
+      {
+       "seq": 2,
+       "ts": "2027-01-01T20:33:01.427187Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "what_is_due",
+       "effect": "read",
+       "jti": "4a65c7cb-35b7-4e28-b315-c4481418c31c"
+      },
+      {
+       "seq": 3,
+       "ts": "2027-01-01T20:33:01.428758Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "about_item",
+       "effect": "read",
+       "jti": "1ef8c4f3-054d-4b9a-b92f-7436fad8f009"
+      },
+      {
+       "seq": 4,
+       "ts": "2027-01-01T20:33:01.430134Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "what_it_costs",
+       "effect": "read",
+       "jti": "5493ebba-2850-42ba-b47f-5286535a5153"
+      },
+      {
+       "seq": 5,
+       "ts": "2027-01-01T20:33:01.431601Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "read_skill",
+       "effect": "read",
+       "jti": "e1e244d9-14bd-4858-9300-81c6c0b174a7"
+      },
+      {
+       "seq": 6,
+       "ts": "2027-01-01T20:33:01.433405Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_job",
+       "effect": "propose_write",
+       "jti": "ea219c1b-2ca8-447c-82a3-fe764ae5d93a"
+      },
+      {
+       "seq": 7,
+       "ts": "2027-01-01T20:33:01.435337Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_repair",
+       "effect": "propose_write",
+       "jti": "60988f29-1de5-4376-baa0-8864c20a03be"
+      },
+      {
+       "seq": 8,
+       "ts": "2027-01-01T20:33:01.436671Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_note",
+       "effect": "propose_write",
+       "jti": "8f1cc626-eed5-4980-b71b-82df13709ee6"
+      },
+      {
+       "seq": 9,
+       "ts": "2027-01-01T20:33:01.437824Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_work_done",
+       "effect": "propose_write",
+       "jti": "054c9b8f-b669-4689-8d8c-8c7c85f679f2"
+      },
+      {
+       "seq": 10,
+       "ts": "2027-01-01T20:33:01.439071Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_repair_fixed",
+       "effect": "propose_write",
+       "jti": "4ef9fba4-73fe-47a0-a874-83f9679ed4d6"
+      },
+      {
+       "seq": 11,
+       "ts": "2027-01-01T20:33:01.440210Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_remind",
+       "effect": "propose_write",
+       "jti": "cfcadc7b-1f7b-498a-b25a-ed1b28fcf070"
+      },
+      {
+       "seq": 12,
+       "ts": "2027-01-01T20:33:01.442562Z",
+       "type": "route",
+       "route": "local",
+       "provider": "server:gemma-4-e4b",
+       "reason": "agent_default"
+      },
+      {
+       "seq": 13,
+       "ts": "2027-01-01T20:33:17.430067Z",
+       "type": "model_call",
+       "step": 1,
+       "provider": "server:gemma-4-e4b",
+       "tokens_in": 2125,
+       "tokens_out": 92,
+       "latency_ms": 15980,
+       "temperature": 0.0,
+       "seed": null,
+       "tool_plan": "The user is asking for observations made about the \"water heater\". I need to check the `home.noticed` table for entries related to this item. I will use the `run_query` tool for this.",
+       "raw_output": "The user is asking for observations made about the \"water heater\". I need to check the `home.noticed` table for entries related to this item. I will use the `run_query` tool for this."
+      },
+      {
+       "seq": 14,
+       "ts": "2027-01-01T20:33:17.430551Z",
+       "type": "tool_call",
+       "call_id": "call_3b506a63cc7f_0",
+       "tool": "run_query",
+       "arguments": "{\"looking_for\":\"noticed items about water heater\",\"sql\":\"SELECT * FROM home.noticed t WHERE t.item ILIKE '%water heater%'\"}",
+       "effect": "read"
+      },
+      {
+       "seq": 15,
+       "ts": "2027-01-01T20:33:17.432623Z",
+       "type": "capability_check",
+       "tool": "run_query",
+       "effect": "read",
+       "jti": "b42ecbee-ef84-4b52-abb3-f2fa09ed9069",
+       "allowed": true,
+       "reason": "valid token"
+      },
+      {
+       "seq": 16,
+       "ts": "2027-01-01T20:33:17.448038Z",
+       "type": "injection_check",
+       "call_id": "call_3b506a63cc7f_0",
+       "fields_checked": 14,
+       "neutralized": 0,
+       "flagged": []
+      },
+      {
+       "seq": 17,
+       "ts": "2027-01-01T20:33:17.448142Z",
+       "type": "tool_result",
+       "call_id": "call_3b506a63cc7f_0",
+       "ok": true,
+       "summary": "SELECT * FROM home.noticed t WHERE t.item ILIKE '%water heater%'",
+       "row_count": 2,
+       "truncated": false,
+       "duration_ms": 14,
+       "error": null
+      },
+      {
+       "seq": 18,
+       "ts": "2027-01-01T20:33:54.467226Z",
+       "type": "model_call",
+       "step": 2,
+       "provider": "server:gemma-4-e4b",
+       "tokens_in": 2319,
+       "tokens_out": 213,
+       "latency_ms": 37009,
+       "temperature": 0.0,
+       "seed": null,
+       "tool_plan": null,
+       "raw_output": "We noticed two things about the water heater. On 2026-11-22, it was noted that there was a \"Small puddle on the floor beside it. Wiped it up.\", and on 2026-12-26, it was noted that \"The puddle is back, and there is rust on the valve.\""
+      },
+      {
+       "seq": 19,
+       "ts": "2027-01-01T20:33:54.469330Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "run_query",
+       "effect": "read",
+       "jti": "b42ecbee-ef84-4b52-abb3-f2fa09ed9069"
+      },
+      {
+       "seq": 20,
+       "ts": "2027-01-01T20:33:54.469423Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "what_is_due",
+       "effect": "read",
+       "jti": "4a65c7cb-35b7-4e28-b315-c4481418c31c"
+      },
+      {
+       "seq": 21,
+       "ts": "2027-01-01T20:33:54.469485Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "about_item",
+       "effect": "read",
+       "jti": "1ef8c4f3-054d-4b9a-b92f-7436fad8f009"
+      },
+      {
+       "seq": 22,
+       "ts": "2027-01-01T20:33:54.469510Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "what_it_costs",
+       "effect": "read",
+       "jti": "5493ebba-2850-42ba-b47f-5286535a5153"
+      },
+      {
+       "seq": 23,
+       "ts": "2027-01-01T20:33:54.469529Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "read_skill",
+       "effect": "read",
+       "jti": "e1e244d9-14bd-4858-9300-81c6c0b174a7"
+      },
+      {
+       "seq": 24,
+       "ts": "2027-01-01T20:33:54.469549Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_job",
+       "effect": "propose_write",
+       "jti": "ea219c1b-2ca8-447c-82a3-fe764ae5d93a"
+      },
+      {
+       "seq": 25,
+       "ts": "2027-01-01T20:33:54.469569Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_repair",
+       "effect": "propose_write",
+       "jti": "60988f29-1de5-4376-baa0-8864c20a03be"
+      },
+      {
+       "seq": 26,
+       "ts": "2027-01-01T20:33:54.469588Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_note",
+       "effect": "propose_write",
+       "jti": "8f1cc626-eed5-4980-b71b-82df13709ee6"
+      },
+      {
+       "seq": 27,
+       "ts": "2027-01-01T20:33:54.469605Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_work_done",
+       "effect": "propose_write",
+       "jti": "054c9b8f-b669-4689-8d8c-8c7c85f679f2"
+      },
+      {
+       "seq": 28,
+       "ts": "2027-01-01T20:33:54.469622Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_repair_fixed",
+       "effect": "propose_write",
+       "jti": "4ef9fba4-73fe-47a0-a874-83f9679ed4d6"
+      },
+      {
+       "seq": 29,
+       "ts": "2027-01-01T20:33:54.469638Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_remind",
+       "effect": "propose_write",
+       "jti": "cfcadc7b-1f7b-498a-b25a-ed1b28fcf070"
+      },
+      {
+       "seq": 30,
+       "ts": "2027-01-01T20:33:54.470834Z",
+       "type": "run_end",
+       "stop_reason": "answered",
+       "error": null,
+       "answer": "We noticed two things about the water heater. On 2026-11-22, it was noted that there was a \"Small puddle on the floor beside it. Wiped it up.\", and on 2026-12-26, it was noted that \"The puddle is back, and there is rust on the valve.\"",
+       "steps": 2,
+       "tool_calls": 1,
+       "tokens_in": 4444,
+       "tokens_out": 305,
+       "latency_ms": 53049
+      }
+     ]
+    }
+   ],
+   "run": {
+    "id": "f3eb820c-c5ed-46b1-9911-e74b84e9f990",
+    "at": "2027-01-01T20:33:01.420915+00:00",
+    "agent": "chat",
+    "app": "home_maintenance",
+    "surface": "web",
+    "input": "What did we notice about the water heater?",
+    "stop_reason": "answered",
+    "corrections": {},
+    "kind": "question",
+    "corrects": null,
+    "opens": null,
+    "missing": [],
+    "instead": null,
+    "again": false
+   }
+  }
+ },
+ "looks": {
+  "What should be fixed first in this house?": {
+   "pick": "first",
+   "look": {
+    "question": "What should be fixed first in this house?",
+    "ways": [],
+    "model": true,
+    "working": false,
+    "at": "2027-01-01T20:40:42.595608+00:00",
+    "steps": [
+     {
+      "check": "Notes: Smoke alarms",
+      "found": "1 note about the smoke alarms",
+      "chosen": false,
+      "guess": false
+     },
+     {
+      "check": "Notes: Water heater",
+      "found": "2 notes about the water heater",
+      "chosen": false,
+      "guess": false
+     },
+     {
+      "check": "Notes: Dryer",
+      "found": "1 note about the dryer",
+      "chosen": false,
+      "guess": false
+     },
+     {
+      "check": "Notes: Front door",
+      "found": "1 note about the front door",
+      "chosen": false,
+      "guess": false
+     }
+    ],
+    "found": {
+     "run_id": "5418b386-dd3a-4baf-8fe8-cc9248a93cd8",
+     "headline": "Water heater: Check and flush the tank, first",
+     "causes": [
+      {
+       "said": "It is due in 15 days. If it waits: damage.",
+       "size": 0.0,
+       "value": "",
+       "guess": false,
+       "rows": []
+      },
+      {
+       "said": "2 notes about the water heater",
+       "size": 0.0,
+       "value": "",
+       "guess": false,
+       "rows": [
+        "November 22, 2026: Small puddle on the floor beside it. Wiped it up.",
+        "December 26, 2026: The puddle is back, and there is rust on the valve."
+       ]
+      }
+     ],
+     "left": {
+      "said": "Other late jobs",
+      "size": 0.0,
+      "value": "",
+      "guess": false,
+      "rows": [
+       "Front door: Oil the hinges, 105 days late",
+       "Furnace: Change the filter, 35 days late",
+       "Gutters: Clear the leaves, 35 days late"
+      ]
+     },
+     "sums": [
+      [
+       "Late jobs",
+       "3"
+      ],
+      [
+       "Open repairs",
+       "5"
+      ],
+      [
+       "Reminder",
+       "January 2, 2027"
+      ]
+     ],
+     "by_agent": true,
+     "basis": "Code worked out every date from the house log.",
+     "note": "",
+     "tried": null,
+     "rest": [],
+     "summary": "A reminder for January 2, 2027 waits in To do. It is saved only if you approve it.",
+     "covers": [],
+     "general": [],
+     "missing": "",
+     "instead": "",
+     "drafts": [],
+     "records_first": false
+    },
+    "stopped": false,
+    "problem": "",
+    "suggests": [],
+    "follows": [],
+    "follow_ups": false,
+    "detail": "detail",
+    "guess": "In its own words. Code did not check it."
+   },
+   "sections": [
+    {
+     "title": "Run",
+     "events": [
+      {
+       "seq": 0,
+       "ts": "2027-01-01T20:40:42.687207Z",
+       "type": "run_start",
+       "session_id": "c7406b4a-3e9b-4166-a1b6-2cc1d6c5141b",
+       "membership_id": "aa69689b-2e28-48ff-a636-1aeec5cce02a",
+       "role": "owner",
+       "surface": "web",
+       "agent": "home_agent",
+       "pack": "home_maintenance",
+       "user_input": "What should be fixed first in this house?",
+       "harness_version": "0.8.0",
+       "eval_mode": false,
+       "kind": "job",
+       "corrects": null
+      },
+      {
+       "seq": 1,
+       "ts": "2027-01-01T20:40:42.691925Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "past_work",
+       "effect": "read",
+       "jti": "2542cb0d-b91c-49f4-90aa-d0adcb61cbeb"
+      },
+      {
+       "seq": 2,
+       "ts": "2027-01-01T20:40:42.695020Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "noticed_again",
+       "effect": "read",
+       "jti": "67977776-14cf-46ee-b669-9c23514cac90"
+      },
+      {
+       "seq": 3,
+       "ts": "2027-01-01T20:40:42.697525Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "propose_reminder",
+       "effect": "propose_write",
+       "jti": "58d03fdb-52a7-465b-9f5b-3bf411c36f6d"
+      },
+      {
+       "seq": 4,
+       "ts": "2027-01-01T20:40:42.699632Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "nothing_to_fix",
+       "effect": "read",
+       "jti": "5dd852c2-7178-4fcd-9f94-fad08ffb8419"
+      },
+      {
+       "seq": 5,
+       "ts": "2027-01-01T20:40:42.704267Z",
+       "type": "injection_check",
+       "call_id": "job_data",
+       "fields_checked": 160,
+       "neutralized": 0,
+       "flagged": []
+      },
+      {
+       "seq": 6,
+       "ts": "2027-01-01T20:40:42.707397Z",
+       "type": "budget",
+       "scope": "session",
+       "route": "local",
+       "used": 90110,
+       "cap": 100000,
+       "pct": 90.1,
+       "action": "warn"
+      },
+      {
+       "seq": 7,
+       "ts": "2027-01-01T20:40:42.707538Z",
+       "type": "route",
+       "route": "local",
+       "provider": "server:gemma-4-e4b",
+       "reason": "agent_default"
+      },
+      {
+       "seq": 8,
+       "ts": "2027-01-01T20:44:32.818317Z",
+       "type": "model_call",
+       "step": 1,
+       "provider": "server:gemma-4-e4b",
+       "tokens_in": 1452,
+       "tokens_out": 1397,
+       "latency_ms": 230105,
+       "temperature": 0.0,
+       "seed": null,
+       "tool_plan": null,
+       "raw_output": null
+      },
+      {
+       "seq": 9,
+       "ts": "2027-01-01T20:44:32.818725Z",
+       "type": "tool_call",
+       "call_id": "call_da8404ecd173_0",
+       "tool": "propose_reminder",
+       "arguments": "{\"because\":[\"F2\"],\"job\":\"J4\"}",
+       "effect": "propose_write"
+      },
+      {
+       "seq": 10,
+       "ts": "2027-01-01T20:44:32.820940Z",
+       "type": "capability_check",
+       "tool": "propose_reminder",
+       "effect": "propose_write",
+       "jti": "58d03fdb-52a7-465b-9f5b-3bf411c36f6d",
+       "allowed": true,
+       "reason": "valid token"
+      },
+      {
+       "seq": 11,
+       "ts": "2027-01-01T20:44:32.823972Z",
+       "type": "capability_check",
+       "tool": "propose_reminder",
+       "effect": "propose_write",
+       "jti": "58d03fdb-52a7-465b-9f5b-3bf411c36f6d",
+       "allowed": true,
+       "reason": "to store the proposal: valid token"
+      },
+      {
+       "seq": 12,
+       "ts": "2027-01-01T20:44:32.825659Z",
+       "type": "proposal",
+       "proposal_id": "02c14569-1284-493e-99f1-f316f43a8a26",
+       "kind": "remind",
+       "payload": {
+        "job_id": 4,
+        "repair_id": null,
+        "remind_on": "2027-01-02"
+       },
+       "reason": "Chosen first. What it rests on: notes."
+      },
+      {
+       "seq": 13,
+       "ts": "2027-01-01T20:44:32.827039Z",
+       "type": "tool_result",
+       "call_id": "call_da8404ecd173_0",
+       "ok": true,
+       "summary": "proposed remind",
+       "row_count": null,
+       "truncated": false,
+       "duration_ms": 0,
+       "error": null
+      },
+      {
+       "seq": 14,
+       "ts": "2027-01-01T20:44:32.827289Z",
+       "type": "injection_check",
+       "call_id": "call_da8404ecd173_0",
+       "fields_checked": 2,
+       "neutralized": 0,
+       "flagged": []
+      },
+      {
+       "seq": 15,
+       "ts": "2027-01-01T20:44:32.828662Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "past_work",
+       "effect": "read",
+       "jti": "2542cb0d-b91c-49f4-90aa-d0adcb61cbeb"
+      },
+      {
+       "seq": 16,
+       "ts": "2027-01-01T20:44:32.828743Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "noticed_again",
+       "effect": "read",
+       "jti": "67977776-14cf-46ee-b669-9c23514cac90"
+      },
+      {
+       "seq": 17,
+       "ts": "2027-01-01T20:44:32.828780Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "propose_reminder",
+       "effect": "propose_write",
+       "jti": "58d03fdb-52a7-465b-9f5b-3bf411c36f6d"
+      },
+      {
+       "seq": 18,
+       "ts": "2027-01-01T20:44:32.828798Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "nothing_to_fix",
+       "effect": "read",
+       "jti": "5dd852c2-7178-4fcd-9f94-fad08ffb8419"
+      },
+      {
+       "seq": 19,
+       "ts": "2027-01-01T20:44:32.830100Z",
+       "type": "run_end",
+       "stop_reason": "awaiting_approval",
+       "error": null,
+       "answer": null,
+       "steps": 1,
+       "tool_calls": 1,
+       "tokens_in": 1452,
+       "tokens_out": 1397,
+       "latency_ms": 230142
+      }
+     ]
+    }
+   ],
+   "run": {
+    "id": "5418b386-dd3a-4baf-8fe8-cc9248a93cd8",
+    "at": "2027-01-01T20:40:42.687207+00:00",
+    "agent": "home_agent",
+    "app": "home_maintenance",
+    "surface": "web",
+    "input": "What should be fixed first in this house?",
+    "stop_reason": "awaiting_approval",
+    "corrections": {},
+    "kind": "job",
+    "corrects": null,
+    "opens": null,
+    "missing": [],
+    "instead": null,
+    "again": false
+   },
+   "tried": null
+  },
+  "What is the most important thing to fix next?": {
+   "pick": "ask:What is the most important thing to fix next?",
+   "look": {
+    "question": "What is the most important thing to fix next?",
+    "ways": [],
+    "model": true,
+    "working": false,
+    "at": "2027-01-01T20:21:13.944484+00:00",
+    "steps": [
+     {
+      "check": "Notes: Smoke alarms",
+      "found": "1 note about the smoke alarms",
+      "chosen": false,
+      "guess": false
+     },
+     {
+      "check": "Notes: Water heater",
+      "found": "2 notes about the water heater",
+      "chosen": false,
+      "guess": false
+     },
+     {
+      "check": "Notes: Dryer",
+      "found": "1 note about the dryer",
+      "chosen": false,
+      "guess": false
+     },
+     {
+      "check": "Notes: Front door",
+      "found": "1 note about the front door",
+      "chosen": false,
+      "guess": false
+     },
+     {
+      "check": "Repairs",
+      "found": "5 repairs are open. 2 of them have an estimate, $430.00 in all",
+      "chosen": false,
+      "guess": false
+     }
+    ],
+    "found": {
+     "run_id": "23d794f3-bed0-4b98-b004-cbc53b3eaf61",
+     "headline": "Deck: The railing moves when you lean on it",
+     "causes": [
+      {
+       "said": "Second post from the stairs. Not fixed yet: noticed October 5, 2026, no estimate.",
+       "size": 0.0,
+       "value": "",
+       "guess": false,
+       "rows": []
+      },
+      {
+       "said": "5 repairs are open. 2 of them have an estimate, $430.00 in all",
+       "size": 0.0,
+       "value": "",
+       "guess": false,
+       "rows": [
+        "Bathroom fan: It is loud and barely pulls air: $180.00",
+        "Fence: One panel leans: $250.00"
+       ]
+      },
+      {
+       "said": "The railing moving suggests an immediate safety hazard that needs to be addressed.",
+       "size": 0.0,
+       "value": "",
+       "guess": true,
+       "rows": []
+      }
+     ],
+     "left": {
+      "said": "Late or open, and not chosen",
+      "size": 0.0,
+      "value": "",
+      "guess": false,
+      "rows": [
+       "Front door: Oil the hinges, 105 days late",
+       "Furnace: Change the filter, 35 days late",
+       "Gutters: Clear the leaves, 35 days late",
+       "Bathroom fan: It is loud and barely pulls air, open",
+       "Fence: One panel leans, open",
+       "Hall light: It flickers, open",
+       "Shed: The lock sticks, open"
+      ]
+     },
+     "sums": [],
+     "by_agent": true,
+     "basis": "Code looked up every fact and added up every amount, from the house log.",
+     "note": "",
+     "tried": "a09bef77-4506-45ee-bd4a-c0c8621e5e4e",
+     "rest": [],
+     "summary": "",
+     "covers": [],
+     "general": [],
+     "missing": "",
+     "instead": "",
+     "drafts": [],
+     "records_first": false
+    },
+    "stopped": false,
+    "problem": "",
+    "suggests": [],
+    "follows": [],
+    "follow_ups": false,
+    "detail": "detail",
+    "guess": "In its own words. Code did not check it."
+   },
+   "sections": [
+    {
+     "title": "Run",
+     "events": [
+      {
+       "seq": 0,
+       "ts": "2027-01-01T20:22:04.780572Z",
+       "type": "run_start",
+       "session_id": "c7406b4a-3e9b-4166-a1b6-2cc1d6c5141b",
+       "membership_id": "aa69689b-2e28-48ff-a636-1aeec5cce02a",
+       "role": "owner",
+       "surface": "web",
+       "agent": "house_adviser",
+       "pack": "home_maintenance",
+       "user_input": "What is the most important thing to fix next?",
+       "harness_version": "0.8.0",
+       "eval_mode": false,
+       "kind": "job",
+       "corrects": null
+      },
+      {
+       "seq": 1,
+       "ts": "2027-01-01T20:22:04.782933Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "past_work",
+       "effect": "read",
+       "jti": "9397e231-5802-4c17-a44b-922de9f542df"
+      },
+      {
+       "seq": 2,
+       "ts": "2027-01-01T20:22:04.784892Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "noticed_again",
+       "effect": "read",
+       "jti": "50665cc2-0683-48ba-8f5a-9aab314b7d75"
+      },
+      {
+       "seq": 3,
+       "ts": "2027-01-01T20:22:04.786534Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "add_up_costs",
+       "effect": "read",
+       "jti": "7c679587-d71d-4277-9c3d-6ca0c5b65b53"
+      },
+      {
+       "seq": 4,
+       "ts": "2027-01-01T20:22:04.787797Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "answer",
+       "effect": "read",
+       "jti": "3c27a145-82f2-4668-a4d3-b43a714459dd"
+      },
+      {
+       "seq": 5,
+       "ts": "2027-01-01T20:22:04.790534Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "cannot_answer",
+       "effect": "read",
+       "jti": "4fcb4d97-3c07-437e-a93b-5a1f3ef77524"
+      },
+      {
+       "seq": 6,
+       "ts": "2027-01-01T20:22:04.795281Z",
+       "type": "injection_check",
+       "call_id": "job_data",
+       "fields_checked": 179,
+       "neutralized": 0,
+       "flagged": []
+      },
+      {
+       "seq": 7,
+       "ts": "2027-01-01T20:22:04.798012Z",
+       "type": "route",
+       "route": "local",
+       "provider": "server:gemma-4-e4b",
+       "reason": "agent_default"
+      },
+      {
+       "seq": 8,
+       "ts": "2027-01-01T20:27:20.764331Z",
+       "type": "model_call",
+       "step": 1,
+       "provider": "server:gemma-4-e4b",
+       "tokens_in": 1894,
+       "tokens_out": 1637,
+       "latency_ms": 315962,
+       "temperature": 0.0,
+       "seed": null,
+       "tool_plan": null,
+       "raw_output": null
+      },
+      {
+       "seq": 9,
+       "ts": "2027-01-01T20:27:20.764741Z",
+       "type": "tool_call",
+       "call_id": "call_1df7164fbc20_0",
+       "tool": "answer",
+       "arguments": "{\"facts\":[\"F5\"],\"jobs\":[\"R1\"],\"why\":\"The railing moving suggests an immediate safety hazard that needs to be addressed.\"}",
+       "effect": "read"
+      },
+      {
+       "seq": 10,
+       "ts": "2027-01-01T20:27:20.767238Z",
+       "type": "capability_check",
+       "tool": "answer",
+       "effect": "read",
+       "jti": "3c27a145-82f2-4668-a4d3-b43a714459dd",
+       "allowed": true,
+       "reason": "valid token"
+      },
+      {
+       "seq": 11,
+       "ts": "2027-01-01T20:27:20.767691Z",
+       "type": "injection_check",
+       "call_id": "call_1df7164fbc20_0",
+       "fields_checked": 1,
+       "neutralized": 0,
+       "flagged": []
+      },
+      {
+       "seq": 12,
+       "ts": "2027-01-01T20:27:20.767750Z",
+       "type": "tool_result",
+       "call_id": "call_1df7164fbc20_0",
+       "ok": true,
+       "summary": "answered",
+       "row_count": null,
+       "truncated": false,
+       "duration_ms": 0,
+       "error": null
+      },
+      {
+       "seq": 13,
+       "ts": "2027-01-01T20:27:20.769897Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "past_work",
+       "effect": "read",
+       "jti": "9397e231-5802-4c17-a44b-922de9f542df"
+      },
+      {
+       "seq": 14,
+       "ts": "2027-01-01T20:27:20.769987Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "noticed_again",
+       "effect": "read",
+       "jti": "50665cc2-0683-48ba-8f5a-9aab314b7d75"
+      },
+      {
+       "seq": 15,
+       "ts": "2027-01-01T20:27:20.770013Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "add_up_costs",
+       "effect": "read",
+       "jti": "7c679587-d71d-4277-9c3d-6ca0c5b65b53"
+      },
+      {
+       "seq": 16,
+       "ts": "2027-01-01T20:27:20.770032Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "answer",
+       "effect": "read",
+       "jti": "3c27a145-82f2-4668-a4d3-b43a714459dd"
+      },
+      {
+       "seq": 17,
+       "ts": "2027-01-01T20:27:20.770065Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "cannot_answer",
+       "effect": "read",
+       "jti": "4fcb4d97-3c07-437e-a93b-5a1f3ef77524"
+      },
+      {
+       "seq": 18,
+       "ts": "2027-01-01T20:27:20.771539Z",
+       "type": "run_end",
+       "stop_reason": "answered",
+       "error": null,
+       "answer": null,
+       "steps": 1,
+       "tool_calls": 1,
+       "tokens_in": 1894,
+       "tokens_out": 1637,
+       "latency_ms": 315990
+      }
+     ]
+    }
+   ],
+   "run": {
+    "id": "23d794f3-bed0-4b98-b004-cbc53b3eaf61",
+    "at": "2027-01-01T20:22:04.780572+00:00",
+    "agent": "house_adviser",
+    "app": "home_maintenance",
+    "surface": "web",
+    "input": "What is the most important thing to fix next?",
+    "stop_reason": "answered",
+    "corrections": {},
+    "kind": "job",
+    "corrects": null,
+    "opens": null,
+    "missing": [],
+    "instead": null,
+    "again": false
+   },
+   "tried": {
+    "sections": [
+     {
+      "title": "Run",
+      "events": [
+       {
+        "seq": 0,
+        "ts": "2027-01-01T20:21:14.030869Z",
+        "type": "run_start",
+        "session_id": "c7406b4a-3e9b-4166-a1b6-2cc1d6c5141b",
+        "membership_id": "aa69689b-2e28-48ff-a636-1aeec5cce02a",
+        "role": "owner",
+        "surface": "web",
+        "agent": "question_sorter",
+        "pack": "home_maintenance",
+        "user_input": "What is the most important thing to fix next?",
+        "harness_version": "0.8.0",
+        "eval_mode": false,
+        "kind": "job",
+        "corrects": null
+       },
+       {
+        "seq": 1,
+        "ts": "2027-01-01T20:21:14.036441Z",
+        "type": "capability_token",
+        "action": "issued",
+        "tool": "sort",
+        "effect": "read",
+        "jti": "0b0bf603-fccb-411f-8354-95b4fbc306ff"
+       },
+       {
+        "seq": 2,
+        "ts": "2027-01-01T20:21:14.036870Z",
+        "type": "injection_check",
+        "call_id": "job_data",
+        "fields_checked": 12,
+        "neutralized": 0,
+        "flagged": []
+       },
+       {
+        "seq": 3,
+        "ts": "2027-01-01T20:21:14.038835Z",
+        "type": "route",
+        "route": "local",
+        "provider": "server:gemma-4-e4b",
+        "reason": "agent_default"
+       },
+       {
+        "seq": 4,
+        "ts": "2027-01-01T20:22:04.767911Z",
+        "type": "model_call",
+        "step": 1,
+        "provider": "server:gemma-4-e4b",
+        "tokens_in": 491,
+        "tokens_out": 291,
+        "latency_ms": 50726,
+        "temperature": 0.0,
+        "seed": null,
+        "tool_plan": null,
+        "raw_output": null
+       },
+       {
+        "seq": 5,
+        "ts": "2027-01-01T20:22:04.768230Z",
+        "type": "tool_call",
+        "call_id": "call_e3343ed0d197_0",
+        "tool": "sort",
+        "arguments": "{\"to\":\"records\"}",
+        "effect": "read"
+       },
+       {
+        "seq": 6,
+        "ts": "2027-01-01T20:22:04.770183Z",
+        "type": "capability_check",
+        "tool": "sort",
+        "effect": "read",
+        "jti": "0b0bf603-fccb-411f-8354-95b4fbc306ff",
+        "allowed": true,
+        "reason": "valid token"
+       },
+       {
+        "seq": 7,
+        "ts": "2027-01-01T20:22:04.770411Z",
+        "type": "injection_check",
+        "call_id": "call_e3343ed0d197_0",
+        "fields_checked": 1,
+        "neutralized": 0,
+        "flagged": []
+       },
+       {
+        "seq": 8,
+        "ts": "2027-01-01T20:22:04.770462Z",
+        "type": "tool_result",
+        "call_id": "call_e3343ed0d197_0",
+        "ok": true,
+        "summary": "to house_adviser",
+        "row_count": null,
+        "truncated": false,
+        "duration_ms": 0,
+        "error": null
+       },
+       {
+        "seq": 9,
+        "ts": "2027-01-01T20:22:04.771883Z",
+        "type": "capability_token",
+        "action": "revoked",
+        "tool": "sort",
+        "effect": "read",
+        "jti": "0b0bf603-fccb-411f-8354-95b4fbc306ff"
+       },
+       {
+        "seq": 10,
+        "ts": "2027-01-01T20:22:04.773727Z",
+        "type": "run_end",
+        "stop_reason": "answered",
+        "error": null,
+        "answer": null,
+        "steps": 1,
+        "tool_calls": 1,
+        "tokens_in": 491,
+        "tokens_out": 291,
+        "latency_ms": 50742
+       }
+      ]
+     }
+    ],
+    "run": {
+     "id": "a09bef77-4506-45ee-bd4a-c0c8621e5e4e",
+     "at": "2027-01-01T20:21:14.030869+00:00",
+     "agent": "question_sorter",
+     "app": "home_maintenance",
+     "surface": "web",
+     "input": "What is the most important thing to fix next?",
+     "stop_reason": "answered",
+     "corrections": {},
+     "kind": "job",
+     "corrects": null,
+     "opens": null,
+     "missing": [],
+     "instead": null,
+     "again": false
+    }
+   }
+  },
+  "How do I get the house ready for winter?": {
+   "pick": "ask:How do I get the house ready for winter?",
+   "look": {
+    "question": "How do I get the house ready for winter?",
+    "ways": [],
+    "model": true,
+    "working": false,
+    "at": "2027-01-01T20:27:21.254958+00:00",
+    "steps": [
+     {
+      "check": "Notes: Smoke alarms",
+      "found": "1 note about the smoke alarms",
+      "chosen": false,
+      "guess": false
+     },
+     {
+      "check": "Notes: Water heater",
+      "found": "2 notes about the water heater",
+      "chosen": false,
+      "guess": false
+     },
+     {
+      "check": "Notes: Dryer",
+      "found": "1 note about the dryer",
+      "chosen": false,
+      "guess": false
+     },
+     {
+      "check": "Notes: Front door",
+      "found": "1 note about the front door",
+      "chosen": false,
+      "guess": false
+     },
+     {
+      "check": "Repairs",
+      "found": "5 repairs are open. 2 of them have an estimate, $430.00 in all",
+      "chosen": false,
+      "guess": false
+     }
+    ],
+    "found": {
+     "run_id": "f2022d9a-d8b4-4aad-85d5-390435bb2bc4",
+     "headline": "Focus on checking your heating system, clearing exterior drainage, and sealing up drafts to keep the house warm and safe this winter.",
+     "causes": [
+      {
+       "said": "Furnace: Change the filter. If it waits: cost.",
+       "size": 0.0,
+       "value": "35 days late",
+       "guess": false,
+       "rows": []
+      },
+      {
+       "said": "Furnace: Have it serviced. If it waits: danger.",
+       "size": 0.0,
+       "value": "due in 45 days",
+       "guess": false,
+       "rows": []
+      },
+      {
+       "said": "Water heater: Check and flush the tank. If it waits: damage.",
+       "size": 0.0,
+       "value": "due in 15 days",
+       "guess": false,
+       "rows": []
+      },
+      {
+       "said": "Gutters: Clear the leaves. If it waits: damage.",
+       "size": 0.0,
+       "value": "35 days late",
+       "guess": false,
+       "rows": []
+      },
+      {
+       "said": "Dryer: Clean the vent. If it waits: danger.",
+       "size": 0.0,
+       "value": "due in 65 days",
+       "guess": false,
+       "rows": []
+      },
+      {
+       "said": "2 notes about the water heater",
+       "size": 0.0,
+       "value": "",
+       "guess": false,
+       "rows": [
+        "November 22, 2026: Small puddle on the floor beside it. Wiped it up.",
+        "December 26, 2026: The puddle is back, and there is rust on the valve."
+       ]
+      }
+     ],
+     "left": {
+      "said": "The rest is general knowledge",
+      "size": 0.0,
+      "value": "",
+      "guess": false,
+      "rows": []
+     },
+     "sums": [],
+     "by_agent": true,
+     "basis": "Code looked up every fact and added up every amount, from the house log.",
+     "note": "",
+     "tried": "4c52b5e5-ac60-458a-ae45-2307b0018d32",
+     "rest": [],
+     "summary": "",
+     "covers": [],
+     "general": [
+      "Furnace: Schedule a professional service (Furnace: Have it serviced) to check the heat exchanger and burners. This ensures the system runs safely and efficiently when temperatures drop.",
+      "Furnace: Replace the air filter (Furnace: Change the filter) before the heating season starts. A clean filter allows the furnace to pull air easily, preventing strain and improving efficiency.",
+      "Water heater: Inspect the tank and surrounding area for leaks and ensure the temperature is set correctly. This prevents freezing pipes and protects against water damage.",
+      "Gutters: Clear all leaves and debris (Gutters: Clear the leaves) from the gutters. Clogged gutters can cause water to back up and damage the fascia and foundation during heavy rain or snowmelt.",
+      "Exterior Vents/Drains: Check all exterior vents and downspouts to ensure they are clear of blockages. This allows proper drainage and prevents ice dams from forming on the roof.",
+      "Doors and Windows: Inspect all seals and weather stripping around doors and windows. Caulk or replace any gaps to prevent cold drafts, which saves energy and keeps the house warmer.",
+      "Smoke Alarms: Test all smoke alarms (Smoke alarms: Test each alarm) and ensure batteries are fresh. Having working alarms is critical for safety when you are spending more time inside during the colder months."
+     ],
+     "missing": "",
+     "instead": "",
+     "drafts": [],
+     "records_first": false
+    },
+    "stopped": false,
+    "problem": "",
+    "suggests": [],
+    "follows": [],
+    "follow_ups": false,
+    "detail": "detail",
+    "guess": "In its own words. Code did not check it."
+   },
+   "sections": [
+    {
+     "title": "Run",
+     "events": [
+      {
+       "seq": 0,
+       "ts": "2027-01-01T20:28:02.125003Z",
+       "type": "run_start",
+       "session_id": "c7406b4a-3e9b-4166-a1b6-2cc1d6c5141b",
+       "membership_id": "aa69689b-2e28-48ff-a636-1aeec5cce02a",
+       "role": "owner",
+       "surface": "web",
+       "agent": "house_explainer",
+       "pack": "home_maintenance",
+       "user_input": "How do I get the house ready for winter?",
+       "harness_version": "0.8.0",
+       "eval_mode": false,
+       "kind": "job",
+       "corrects": null
+      },
+      {
+       "seq": 1,
+       "ts": "2027-01-01T20:28:02.129059Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "explain",
+       "effect": "read",
+       "jti": "cca9e61b-0639-4596-8832-a4fd8214fea5"
+      },
+      {
+       "seq": 2,
+       "ts": "2027-01-01T20:28:02.131508Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "cannot_answer",
+       "effect": "read",
+       "jti": "fc97d6db-aa08-48a6-8d38-be3c165aa49f"
+      },
+      {
+       "seq": 3,
+       "ts": "2027-01-01T20:28:02.135186Z",
+       "type": "injection_check",
+       "call_id": "job_data",
+       "fields_checked": 179,
+       "neutralized": 0,
+       "flagged": []
+      },
+      {
+       "seq": 4,
+       "ts": "2027-01-01T20:28:02.137998Z",
+       "type": "route",
+       "route": "local",
+       "provider": "server:gemma-4-e4b",
+       "reason": "agent_default"
+      },
+      {
+       "seq": 5,
+       "ts": "2027-01-01T20:31:06.796627Z",
+       "type": "model_call",
+       "step": 1,
+       "provider": "server:gemma-4-e4b",
+       "tokens_in": 1737,
+       "tokens_out": 895,
+       "latency_ms": 184655,
+       "temperature": 0.0,
+       "seed": null,
+       "tool_plan": null,
+       "raw_output": null
+      },
+      {
+       "seq": 6,
+       "ts": "2027-01-01T20:31:06.797251Z",
+       "type": "tool_call",
+       "call_id": "call_cbce758eeac5_0",
+       "tool": "explain",
+       "arguments": "{\"asks_what_is_missing\":false,\"facts\":[\"F2\"],\"jobs\":[\"J2\",\"J3\",\"J4\",\"J5\",\"J6\"],\"points\":[{\"in_the_log\":true,\"says\":\"Furnace: Schedule a professional service (J3) to check the heat exchanger and burners. This ensures the system runs safely and efficiently when temperatures drop.\"},{\"in_the_log\":true,\"says\":\"Furnace: Replace the air filter (J2) before the heating season starts. A clean filter allows the furnace to pull air easily, preventing strain and improving efficiency.\"},{\"in_the_log\":true,\"says\":\"Water heater: Inspect the tank and surrounding area (F2) for leaks and ensure the temperature is set correctly. This prevents freezing pipes and protects against water damage.\"},{\"in_the_log\":true,\"says\":\"Gutters: Clear all leaves and debris (J5) from the gutters. Clogged gutters can cause water to back up and damage the fascia and foundation during heavy rain or snowmelt.\"},{\"in_the_log\":true,\"says\":\"Exterior Vents/Drains: Check all exterior vents and downspouts to ensure they are clear of blockages. This allows proper drainage and prevents ice dams from forming on the roof.\"},{\"in_the_log\":true,\"says\":\"Doors and Windows: Inspect all seals and weather stripping around doors and windows. Caulk or replace any gaps to prevent cold drafts, which saves energy and keeps the house warmer.\"},{\"in_the_log\":true,\"says\":\"Smoke Alarms: Test all smoke alarms (J1) and ensure batteries are fresh. Having working alarms is critical for safety when you are spending more time inside during the colder months.\"}],\"short\":\"Focus on checking your heating system, clearing exterior drainage, and sealing up drafts to keep the house warm and safe this winter.\"}",
+       "effect": "read"
+      },
+      {
+       "seq": 7,
+       "ts": "2027-01-01T20:31:06.799348Z",
+       "type": "capability_check",
+       "tool": "explain",
+       "effect": "read",
+       "jti": "cca9e61b-0639-4596-8832-a4fd8214fea5",
+       "allowed": true,
+       "reason": "valid token"
+      },
+      {
+       "seq": 8,
+       "ts": "2027-01-01T20:31:06.804232Z",
+       "type": "injection_check",
+       "call_id": "call_cbce758eeac5_0",
+       "fields_checked": 1,
+       "neutralized": 0,
+       "flagged": []
+      },
+      {
+       "seq": 9,
+       "ts": "2027-01-01T20:31:06.804367Z",
+       "type": "tool_result",
+       "call_id": "call_cbce758eeac5_0",
+       "ok": true,
+       "summary": "answered from general knowledge",
+       "row_count": null,
+       "truncated": false,
+       "duration_ms": 4,
+       "error": null
+      },
+      {
+       "seq": 10,
+       "ts": "2027-01-01T20:31:06.806632Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "explain",
+       "effect": "read",
+       "jti": "cca9e61b-0639-4596-8832-a4fd8214fea5"
+      },
+      {
+       "seq": 11,
+       "ts": "2027-01-01T20:31:06.806721Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "cannot_answer",
+       "effect": "read",
+       "jti": "fc97d6db-aa08-48a6-8d38-be3c165aa49f"
+      },
+      {
+       "seq": 12,
+       "ts": "2027-01-01T20:31:06.807863Z",
+       "type": "run_end",
+       "stop_reason": "answered",
+       "error": null,
+       "answer": null,
+       "steps": 1,
+       "tool_calls": 1,
+       "tokens_in": 1737,
+       "tokens_out": 895,
+       "latency_ms": 184682
+      }
+     ]
+    }
+   ],
+   "run": {
+    "id": "f2022d9a-d8b4-4aad-85d5-390435bb2bc4",
+    "at": "2027-01-01T20:28:02.125003+00:00",
+    "agent": "house_explainer",
+    "app": "home_maintenance",
+    "surface": "web",
+    "input": "How do I get the house ready for winter?",
+    "stop_reason": "answered",
+    "corrections": {},
+    "kind": "job",
+    "corrects": null,
+    "opens": null,
+    "missing": [],
+    "instead": null,
+    "again": false
+   },
+   "tried": {
+    "sections": [
+     {
+      "title": "Run",
+      "events": [
+       {
+        "seq": 0,
+        "ts": "2027-01-01T20:27:21.328137Z",
+        "type": "run_start",
+        "session_id": "c7406b4a-3e9b-4166-a1b6-2cc1d6c5141b",
+        "membership_id": "aa69689b-2e28-48ff-a636-1aeec5cce02a",
+        "role": "owner",
+        "surface": "web",
+        "agent": "question_sorter",
+        "pack": "home_maintenance",
+        "user_input": "How do I get the house ready for winter?",
+        "harness_version": "0.8.0",
+        "eval_mode": false,
+        "kind": "job",
+        "corrects": null
+       },
+       {
+        "seq": 1,
+        "ts": "2027-01-01T20:27:21.333288Z",
+        "type": "capability_token",
+        "action": "issued",
+        "tool": "sort",
+        "effect": "read",
+        "jti": "aad0a633-6f08-4d2e-9475-66ad4f37e294"
+       },
+       {
+        "seq": 2,
+        "ts": "2027-01-01T20:27:21.333646Z",
+        "type": "injection_check",
+        "call_id": "job_data",
+        "fields_checked": 12,
+        "neutralized": 0,
+        "flagged": []
+       },
+       {
+        "seq": 3,
+        "ts": "2027-01-01T20:27:21.335780Z",
+        "type": "route",
+        "route": "local",
+        "provider": "server:gemma-4-e4b",
+        "reason": "agent_default"
+       },
+       {
+        "seq": 4,
+        "ts": "2027-01-01T20:28:02.114095Z",
+        "type": "model_call",
+        "step": 1,
+        "provider": "server:gemma-4-e4b",
+        "tokens_in": 491,
+        "tokens_out": 245,
+        "latency_ms": 40775,
+        "temperature": 0.0,
+        "seed": null,
+        "tool_plan": null,
+        "raw_output": null
+       },
+       {
+        "seq": 5,
+        "ts": "2027-01-01T20:28:02.114388Z",
+        "type": "tool_call",
+        "call_id": "call_ae49c3eaa01f_0",
+        "tool": "sort",
+        "arguments": "{\"to\":\"general\"}",
+        "effect": "read"
+       },
+       {
+        "seq": 6,
+        "ts": "2027-01-01T20:28:02.116253Z",
+        "type": "capability_check",
+        "tool": "sort",
+        "effect": "read",
+        "jti": "aad0a633-6f08-4d2e-9475-66ad4f37e294",
+        "allowed": true,
+        "reason": "valid token"
+       },
+       {
+        "seq": 7,
+        "ts": "2027-01-01T20:28:02.116615Z",
+        "type": "injection_check",
+        "call_id": "call_ae49c3eaa01f_0",
+        "fields_checked": 1,
+        "neutralized": 0,
+        "flagged": []
+       },
+       {
+        "seq": 8,
+        "ts": "2027-01-01T20:28:02.116683Z",
+        "type": "tool_result",
+        "call_id": "call_ae49c3eaa01f_0",
+        "ok": true,
+        "summary": "to house_explainer",
+        "row_count": null,
+        "truncated": false,
+        "duration_ms": 0,
+        "error": null
+       },
+       {
+        "seq": 9,
+        "ts": "2027-01-01T20:28:02.118444Z",
+        "type": "capability_token",
+        "action": "revoked",
+        "tool": "sort",
+        "effect": "read",
+        "jti": "aad0a633-6f08-4d2e-9475-66ad4f37e294"
+       },
+       {
+        "seq": 10,
+        "ts": "2027-01-01T20:28:02.119252Z",
+        "type": "run_end",
+        "stop_reason": "answered",
+        "error": null,
+        "answer": null,
+        "steps": 1,
+        "tool_calls": 1,
+        "tokens_in": 491,
+        "tokens_out": 245,
+        "latency_ms": 40791
+       }
+      ]
+     }
+    ],
+    "run": {
+     "id": "4c52b5e5-ac60-458a-ae45-2307b0018d32",
+     "at": "2027-01-01T20:27:21.328137+00:00",
+     "agent": "question_sorter",
+     "app": "home_maintenance",
+     "surface": "web",
+     "input": "How do I get the house ready for winter?",
+     "stop_reason": "answered",
+     "corrections": {},
+     "kind": "job",
+     "corrects": null,
+     "opens": null,
+     "missing": [],
+     "instead": null,
+     "again": false
+    }
+   }
+  },
+  "How expensive will the maintenance be next year?": {
+   "pick": "ask:How expensive will the maintenance be next year?",
+   "look": {
+    "question": "How expensive will the maintenance be next year?",
+    "ways": [],
+    "model": true,
+    "working": false,
+    "at": "2027-01-01T20:31:07.402809+00:00",
+    "steps": [
+     {
+      "check": "Notes: Smoke alarms",
+      "found": "1 note about the smoke alarms",
+      "chosen": false,
+      "guess": false
+     },
+     {
+      "check": "Notes: Water heater",
+      "found": "2 notes about the water heater",
+      "chosen": false,
+      "guess": false
+     },
+     {
+      "check": "Notes: Dryer",
+      "found": "1 note about the dryer",
+      "chosen": false,
+      "guess": false
+     },
+     {
+      "check": "Notes: Front door",
+      "found": "1 note about the front door",
+      "chosen": false,
+      "guess": false
+     },
+     {
+      "check": "Repairs",
+      "found": "5 repairs are open. 2 of them have an estimate, $430.00 in all",
+      "chosen": false,
+      "guess": false
+     },
+     {
+      "check": "Costs",
+      "found": "Work in 2028 will come to about $940.00",
+      "chosen": true,
+      "guess": false
+     }
+    ],
+    "found": {
+     "run_id": "3f453234-a20c-4eb5-a5ca-0a7e2813d9cf",
+     "headline": "Work in 2028 will come to about $940.00",
+     "causes": [
+      {
+       "said": "Gutters: Clear the leaves, due 2 times at $175.00",
+       "size": 350.0,
+       "value": "$350.00",
+       "guess": false,
+       "rows": []
+      },
+      {
+       "said": "Furnace: Have it serviced, due once at $210.00",
+       "size": 210.0,
+       "value": "$210.00",
+       "guess": false,
+       "rows": []
+      },
+      {
+       "said": "Water heater: Check and flush the tank, due once at $145.00",
+       "size": 145.0,
+       "value": "$145.00",
+       "guess": false,
+       "rows": []
+      },
+      {
+       "said": "Furnace: Change the filter, due 4 times at $35.00",
+       "size": 140.0,
+       "value": "$140.00",
+       "guess": false,
+       "rows": []
+      },
+      {
+       "said": "Dryer: Clean the vent, due once at $95.00",
+       "size": 95.0,
+       "value": "$95.00",
+       "guess": false,
+       "rows": []
+      },
+      {
+       "said": "Smoke alarms: Test each alarm, due 2 times at $0.00",
+       "size": 0.0,
+       "value": "$0.00",
+       "guess": false,
+       "rows": []
+      },
+      {
+       "said": "Front door: Oil the hinges, due 2 times at $0.00",
+       "size": 0.0,
+       "value": "$0.00",
+       "guess": false,
+       "rows": []
+      },
+      {
+       "said": "The estimated cost for scheduled maintenance next year.",
+       "size": 0.0,
+       "value": "",
+       "guess": true,
+       "rows": []
+      }
+     ],
+     "left": {
+      "said": "Not in this answer",
+      "size": 0.0,
+      "value": "",
+      "guess": false,
+      "rows": [
+       "5 repairs are open. 2 of them have an estimate, $430.00 in all, and no day is planned",
+       "Repairs that nobody planned are not counted."
+      ]
+     },
+     "sums": [
+      [
+       "In all",
+       "$940.00"
+      ]
+     ],
+     "by_agent": true,
+     "basis": "Code looked up every fact and added up every amount, from the house log.",
+     "note": "",
+     "tried": null,
+     "rest": [],
+     "summary": "",
+     "covers": [],
+     "general": [],
+     "missing": "",
+     "instead": "",
+     "drafts": [],
+     "records_first": false
+    },
+    "stopped": false,
+    "problem": "",
+    "suggests": [],
+    "follows": [],
+    "follow_ups": false,
+    "detail": "detail",
+    "guess": "In its own words. Code did not check it."
+   },
+   "sections": [
+    {
+     "title": "Run",
+     "events": [
+      {
+       "seq": 0,
+       "ts": "2027-01-01T20:31:07.480742Z",
+       "type": "run_start",
+       "session_id": "c7406b4a-3e9b-4166-a1b6-2cc1d6c5141b",
+       "membership_id": "aa69689b-2e28-48ff-a636-1aeec5cce02a",
+       "role": "owner",
+       "surface": "web",
+       "agent": "house_adviser",
+       "pack": "home_maintenance",
+       "user_input": "How expensive will the maintenance be next year?",
+       "harness_version": "0.8.0",
+       "eval_mode": false,
+       "kind": "job",
+       "corrects": null
+      },
+      {
+       "seq": 1,
+       "ts": "2027-01-01T20:31:07.485804Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "past_work",
+       "effect": "read",
+       "jti": "1bc92c40-74f1-434d-bc07-35783068ea70"
+      },
+      {
+       "seq": 2,
+       "ts": "2027-01-01T20:31:07.487600Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "noticed_again",
+       "effect": "read",
+       "jti": "0ff03e50-b571-4ffa-870b-40d0421c3d0d"
+      },
+      {
+       "seq": 3,
+       "ts": "2027-01-01T20:31:07.488948Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "add_up_costs",
+       "effect": "read",
+       "jti": "c6f05c60-34f4-4107-9948-ac0795ef9d5f"
+      },
+      {
+       "seq": 4,
+       "ts": "2027-01-01T20:31:07.490969Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "answer",
+       "effect": "read",
+       "jti": "32669b77-aa9a-43da-b7f3-b249dea2ec29"
+      },
+      {
+       "seq": 5,
+       "ts": "2027-01-01T20:31:07.492663Z",
+       "type": "capability_token",
+       "action": "issued",
+       "tool": "cannot_answer",
+       "effect": "read",
+       "jti": "eb7e518f-cf60-463e-b807-ef9ed114cbfa"
+      },
+      {
+       "seq": 6,
+       "ts": "2027-01-01T20:31:07.496263Z",
+       "type": "injection_check",
+       "call_id": "job_data",
+       "fields_checked": 179,
+       "neutralized": 0,
+       "flagged": []
+      },
+      {
+       "seq": 7,
+       "ts": "2027-01-01T20:31:07.498768Z",
+       "type": "route",
+       "route": "local",
+       "provider": "server:gemma-4-e4b",
+       "reason": "agent_default"
+      },
+      {
+       "seq": 8,
+       "ts": "2027-01-01T20:31:34.572694Z",
+       "type": "model_call",
+       "step": 1,
+       "provider": "server:gemma-4-e4b",
+       "tokens_in": 1893,
+       "tokens_out": 104,
+       "latency_ms": 27070,
+       "temperature": 0.0,
+       "seed": null,
+       "tool_plan": null,
+       "raw_output": null
+      },
+      {
+       "seq": 9,
+       "ts": "2027-01-01T20:31:34.573022Z",
+       "type": "tool_call",
+       "call_id": "call_fe189ace8733_0",
+       "tool": "add_up_costs",
+       "arguments": "{\"item\":\"\",\"period\":\"next year\"}",
+       "effect": "read"
+      },
+      {
+       "seq": 10,
+       "ts": "2027-01-01T20:31:34.575132Z",
+       "type": "capability_check",
+       "tool": "add_up_costs",
+       "effect": "read",
+       "jti": "c6f05c60-34f4-4107-9948-ac0795ef9d5f",
+       "allowed": true,
+       "reason": "valid token"
+      },
+      {
+       "seq": 11,
+       "ts": "2027-01-01T20:31:34.576368Z",
+       "type": "injection_check",
+       "call_id": "call_fe189ace8733_0",
+       "fields_checked": 16,
+       "neutralized": 0,
+       "flagged": []
+      },
+      {
+       "seq": 12,
+       "ts": "2027-01-01T20:31:34.576525Z",
+       "type": "tool_result",
+       "call_id": "call_fe189ace8733_0",
+       "ok": true,
+       "summary": "Work in 2028 will come to about $940.00",
+       "row_count": null,
+       "truncated": false,
+       "duration_ms": 0,
+       "error": null
+      },
+      {
+       "seq": 13,
+       "ts": "2027-01-01T20:32:14.384254Z",
+       "type": "model_call",
+       "step": 2,
+       "provider": "server:gemma-4-e4b",
+       "tokens_in": 2200,
+       "tokens_out": 171,
+       "latency_ms": 39802,
+       "temperature": 0.0,
+       "seed": null,
+       "tool_plan": null,
+       "raw_output": null
+      },
+      {
+       "seq": 14,
+       "ts": "2027-01-01T20:32:14.384739Z",
+       "type": "tool_call",
+       "call_id": "call_6744f33a71fd_0",
+       "tool": "answer",
+       "arguments": "{\"facts\":[\"F6\"],\"why\":\"The estimated cost for scheduled maintenance next year is about $940.00.\"}",
+       "effect": "read"
+      },
+      {
+       "seq": 15,
+       "ts": "2027-01-01T20:32:14.386557Z",
+       "type": "capability_check",
+       "tool": "answer",
+       "effect": "read",
+       "jti": "32669b77-aa9a-43da-b7f3-b249dea2ec29",
+       "allowed": true,
+       "reason": "valid token"
+      },
+      {
+       "seq": 16,
+       "ts": "2027-01-01T20:32:14.386857Z",
+       "type": "tool_result",
+       "call_id": "call_6744f33a71fd_0",
+       "ok": false,
+       "summary": "",
+       "row_count": null,
+       "truncated": false,
+       "duration_ms": 0,
+       "error": "write no figure, date or amount. The person sees the results themselves"
+      },
+      {
+       "seq": 17,
+       "ts": "2027-01-01T20:32:14.387202Z",
+       "type": "injection_check",
+       "call_id": "call_6744f33a71fd_0",
+       "fields_checked": 2,
+       "neutralized": 0,
+       "flagged": []
+      },
+      {
+       "seq": 18,
+       "ts": "2027-01-01T20:32:59.675507Z",
+       "type": "model_call",
+       "step": 3,
+       "provider": "server:gemma-4-e4b",
+       "tokens_in": 2266,
+       "tokens_out": 263,
+       "latency_ms": 45283,
+       "temperature": 0.0,
+       "seed": null,
+       "tool_plan": null,
+       "raw_output": null
+      },
+      {
+       "seq": 19,
+       "ts": "2027-01-01T20:32:59.675817Z",
+       "type": "tool_call",
+       "call_id": "call_ee8f015b1c52_0",
+       "tool": "answer",
+       "arguments": "{\"facts\":[\"F6\"],\"why\":\"The estimated cost for scheduled maintenance next year.\"}",
+       "effect": "read"
+      },
+      {
+       "seq": 20,
+       "ts": "2027-01-01T20:32:59.677744Z",
+       "type": "capability_check",
+       "tool": "answer",
+       "effect": "read",
+       "jti": "32669b77-aa9a-43da-b7f3-b249dea2ec29",
+       "allowed": true,
+       "reason": "valid token"
+      },
+      {
+       "seq": 21,
+       "ts": "2027-01-01T20:32:59.678254Z",
+       "type": "injection_check",
+       "call_id": "call_ee8f015b1c52_0",
+       "fields_checked": 1,
+       "neutralized": 0,
+       "flagged": []
+      },
+      {
+       "seq": 22,
+       "ts": "2027-01-01T20:32:59.678336Z",
+       "type": "tool_result",
+       "call_id": "call_ee8f015b1c52_0",
+       "ok": true,
+       "summary": "answered",
+       "row_count": null,
+       "truncated": false,
+       "duration_ms": 0,
+       "error": null
+      },
+      {
+       "seq": 23,
+       "ts": "2027-01-01T20:32:59.679732Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "past_work",
+       "effect": "read",
+       "jti": "1bc92c40-74f1-434d-bc07-35783068ea70"
+      },
+      {
+       "seq": 24,
+       "ts": "2027-01-01T20:32:59.679802Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "noticed_again",
+       "effect": "read",
+       "jti": "0ff03e50-b571-4ffa-870b-40d0421c3d0d"
+      },
+      {
+       "seq": 25,
+       "ts": "2027-01-01T20:32:59.679826Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "add_up_costs",
+       "effect": "read",
+       "jti": "c6f05c60-34f4-4107-9948-ac0795ef9d5f"
+      },
+      {
+       "seq": 26,
+       "ts": "2027-01-01T20:32:59.679843Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "answer",
+       "effect": "read",
+       "jti": "32669b77-aa9a-43da-b7f3-b249dea2ec29"
+      },
+      {
+       "seq": 27,
+       "ts": "2027-01-01T20:32:59.679859Z",
+       "type": "capability_token",
+       "action": "revoked",
+       "tool": "cannot_answer",
+       "effect": "read",
+       "jti": "eb7e518f-cf60-463e-b807-ef9ed114cbfa"
+      },
+      {
+       "seq": 28,
+       "ts": "2027-01-01T20:32:59.680879Z",
+       "type": "run_end",
+       "stop_reason": "answered",
+       "error": null,
+       "answer": null,
+       "steps": 3,
+       "tool_calls": 3,
+       "tokens_in": 6359,
+       "tokens_out": 538,
+       "latency_ms": 112200
+      }
+     ]
+    }
+   ],
+   "run": {
+    "id": "3f453234-a20c-4eb5-a5ca-0a7e2813d9cf",
+    "at": "2027-01-01T20:31:07.480742+00:00",
+    "agent": "house_adviser",
+    "app": "home_maintenance",
+    "surface": "web",
+    "input": "How expensive will the maintenance be next year?",
+    "stop_reason": "answered",
+    "corrections": {},
+    "kind": "job",
+    "corrects": null,
+    "opens": null,
+    "missing": [],
+    "instead": null,
+    "again": false
+   },
+   "tried": null
+  }
+ },
+ "changes": {
+  "tap": {
+   "id": "338fb55e-6e8b-4452-a1d2-62e6bbdac9b6",
+   "kind": "repair",
+   "payload": {
+    "item": "Kitchen tap",
+    "name": "drips",
+    "details": "The kitchen tap drips.",
+    "priority": "minor",
+    "noticed_on": "2027-01-01",
+    "estimate_cents": 15000
+   },
+   "summary": [
+    [
+     "About",
+     "Kitchen tap, new in the log"
+    ],
+    [
+     "What is wrong",
+     "drips"
+    ],
+    [
+     "More about it",
+     "The kitchen tap drips."
+    ],
+    [
+     "Noticed",
+     "January 1, 2027"
+    ],
+    [
+     "Estimate",
+     "$150.00"
+    ],
+    [
+     "Priority",
+     "Minor"
+    ]
+   ],
+   "reason": "Asked for in the chat.",
+   "by_model": true,
+   "personal": false,
+   "source": "chat",
+   "proposed_by": "Sam",
+   "affected_rows": null,
+   "expires_at": "2027-01-02T19:59:12.645002+00:00",
+   "from": "The kitchen tap drips. Add it to the repairs, about 150 dollars."
+  },
+  "reminder": {
+   "id": "02c14569-1284-493e-99f1-f316f43a8a26",
+   "kind": "remind",
+   "payload": {
+    "job_id": 4,
+    "remind_on": "2027-01-02",
+    "repair_id": null
+   },
+   "summary": [
+    [
+     "Item",
+     "Water heater"
+    ],
+    [
+     "Work",
+     "Check and flush the tank"
+    ],
+    [
+     "Day",
+     "January 2, 2027"
+    ]
+   ],
+   "reason": "Chosen first. What it rests on: notes.",
+   "by_model": true,
+   "personal": false,
+   "source": "home_agent",
+   "proposed_by": "Sam",
+   "affected_rows": 1,
+   "expires_at": "2027-01-02T20:44:32.822312+00:00",
+   "from": "What should be fixed first in this house?"
+  }
+ }
+}

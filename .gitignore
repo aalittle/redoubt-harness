@@ -19,3 +19,4 @@ htmlcov/
 .page-coverage/
 web/maps/
 browser-results/
+site/demo/
