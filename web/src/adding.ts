@@ -106,7 +106,7 @@ export function useAdding(who: string | null, ready: boolean, onIn: () => void) 
       turn.current++; // a look at how far it is may still be on its way
       const asked = reply.question;
       if (!asked) return isIn(reply.added);
-      setNow((was) => ({ ...was, question: asked, of: asked.of, reading: null, answers: kept(asked.fields, was.answers) }));
+      setNow((was) => ({ ...was, question: asked, of: asked.of, reading: null, wrong: asked.changed, answers: kept(asked.fields, was.answers) }));
     } catch (error) {
       if (mine !== turn.current) return;
       turn.current++;

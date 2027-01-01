@@ -5,7 +5,7 @@ import binascii
 import hashlib
 import json
 from collections.abc import Callable
-from dataclasses import asdict, replace
+from dataclasses import asdict
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -99,21 +99,26 @@ def import_file(here: Here, body: ImportBody, request: Request) -> dict[str, Any
             asked, seen = shown()
             if seen is None or seen["seal"] != body.seal:
                 assert isinstance(asked, FileQuestion)  # without `sure` it is never added
-                return replace(asked, note=" ".join(filter(None, [CHANGED, asked.note])))
+                return asked
             return ask(True, watch=watch)
 
         result = add_file(here, member, add, body.name)
-        return came_of(result, seen if isinstance(result, FileQuestion) else None)
+        if isinstance(result, FileQuestion):  # they were sure of something else
+            return came_of(result, seen, CHANGED)
+        return came_of(result)
 
 
 def came_of(
-    result: FileAdded | FileQuestion, preview: dict[str, Any] | None = None
+    result: FileAdded | FileQuestion, preview: dict[str, Any] | None = None, changed: str = ""
 ) -> dict[str, Any]:
+    """`changed`: why a press that was to add the file added nothing, and asks again instead."""
     asks = isinstance(result, FileQuestion)
     return strip_controls_value(
         {
             "added": None if asks else asdict(result),
-            "question": {**asdict(result), "preview": preview} if asks else None,
+            "question": {**asdict(result), "preview": preview, "changed": changed}
+            if asks
+            else None,
         }
     )
 
