@@ -37,8 +37,53 @@ export function useNeeds(who: string | null, again: string): Waits {
   return needs;
 }
 
+/** The same for every app in the bar. The open one's is what its own page shows, and the others are
+ * asked for. What is known stays until there is an answer, so that no number goes away and comes back. */
+export function useAllNeeds(names: string[], here: string, who: string | null, mine: Waits, again: string): Record<string, Waits> {
+  const [all, setAll] = useState<{ who: string | null; of: Record<string, Waits> }>({ who, of: {} });
+  const list = names.join(" ");
+  useEffect(() => {
+    if (who === null || list === "") return;
+    const put = (name: string, now: Waits) =>
+      setAll((was) => ({ who, of: { ...(was.who === who ? was.of : {}), [name]: now } }));
+    const gone = new AbortController();
+    for (const name of list.split(" ").filter((one) => one !== here)) {
+      getQuietly(`/api/apps/${name}/needs`, AbortSignal.any([gone.signal, AbortSignal.timeout(GIVE_UP)])).then(
+        (reply) => !gone.signal.aborted && put(name, (reply as Needs).count === null ? "lost" : (reply as Needs)),
+        () => !gone.signal.aborted && put(name, "lost"),
+      );
+    }
+    return () => gone.abort();
+  }, [list, here, who, again]);
+  useEffect(() => {
+    if (who === null || mine === null || !list.split(" ").includes(here)) return;
+    setAll((was) => ({ who, of: { ...(was.who === who ? was.of : {}), [here]: mine } }));
+  }, [list, here, who, mine]);
+  return who !== null && all.who === who ? all.of : {};
+}
+
 /** The number, or null when there is none to show. It is never 0 because something failed. */
 export const counted = (needs: Waits) => (needs === null || needs === "lost" ? null : needs.count);
+
+/** How many things wait in an app. Nothing for none, and a question mark when nobody can say. */
+export function Count({ waits }: { waits: Waits | undefined }) {
+  if (waits === "lost") {
+    return (
+      <span className="count lost">
+        <span aria-hidden="true">?</span>
+        <span className="heard"> What waits there could not be counted</span>
+      </span>
+    );
+  }
+  const count = counted(waits ?? null);
+  if (!count) return null;
+  return (
+    <span className="count">
+      {count > 99 ? "99+" : count}
+      <span className="heard"> waiting</span>
+    </span>
+  );
+}
 
 /** The same, for a person who can't settle any of it: what it is, and who can. */
 export function Theirs({ needs, who }: { needs: Waits; who: string[] }) {

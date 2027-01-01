@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateA
 import { get, post, setToken, type Session } from "./api";
 import type { App } from "./Apps";
 import type { Draft } from "./app/page";
+import { useTell, type Bar } from "./bar";
 import { Banner, useTrouble } from "./Banner";
 import { Chat } from "./Chat";
 import { Loading, Message } from "./messages";
@@ -16,17 +17,20 @@ export function Alone({
   from,
   draft,
   onDraft,
+  onBar,
   onApp,
 }: {
   apps: App[];
   from: string;
   draft: Draft;
   onDraft: Dispatch<SetStateAction<Draft>>;
+  onBar: (bar: Bar) => void;
   onApp: (name: string, place: string) => void;
 }) {
   const [session, setSession] = useState<Session | null>(null);
   const [switches, setSwitches] = useState(0);
   const [looks, setLooks] = useState(0); // times something elsewhere may have changed
+  const [changes, setChanges] = useState(0); // times something here may have
   const { busy, note, act } = useAction();
   const trouble = useTrouble();
   const before = useRef<string | null>(null); // who was here when this page last looked
@@ -70,6 +74,7 @@ export function Alone({
     document.getElementById("main")?.focus(); // the button that was pressed goes away
   };
   const member = session?.member ?? null;
+  useTell({ of: CHAT, session, busy, become: (id) => void become(id), chat: null, waits: null, again: `${looks} ${changes}` }, session !== null, onBar);
   const banner = (
     <>
       <Banner trouble={trouble} onLook={lookAgain} />
@@ -139,7 +144,8 @@ export function Alone({
         fresh={`${looks}`}
         onHide={() => undefined}
         onPlace={(app, screen, pick) => onApp(app ?? from, address({ screen: LETTER, part: screen, pick }))}
-        onChanged={() => undefined}
+        onChanged={() => setChanges((n) => n + 1)}
+        onWaiting={() => setChanges((n) => n + 1)}
         alone={{
           apps: can,
           from: can.some(({ name }) => name === from) ? from : (can[0] as App).name,

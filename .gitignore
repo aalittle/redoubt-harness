@@ -16,3 +16,6 @@ src/redoubt/api/page/
 .coverage.*
 htmlcov/
 .ruff_cache/
+.page-coverage/
+web/maps/
+browser-results/

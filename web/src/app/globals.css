@@ -314,6 +314,8 @@ html:has(.saves > .note) [role="status"].note.low:not(.empty) { position: static
 .fort .right { fill: var(--right); }
 .fort .house { fill: var(--house); }
 .brand { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 40px; padding: 0 8px; border: 0; border-radius: 4px; background: none; color: var(--side-ink); font: 600 18px/1.45 var(--plain); letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
+.brand-sign { position: relative; flex: none; display: flex; }
+.count.lost { border: 1px solid var(--side-quiet); background: none; color: inherit; line-height: 22px; }
 .brand-name { overflow: hidden; text-overflow: ellipsis; }
 .brand b { color: var(--name); }
 a.brand:hover { color: var(--side-ink); }
@@ -326,12 +328,22 @@ a.brand:hover { color: var(--side-ink); }
   .apps > button { display: none; }
   .apps > a.brand { flex: none; width: 200px; margin-right: 8px; padding: 0 16px; } /* the same everywhere, or the names would move */
   .apps ul { display: flex; min-width: 0; white-space: nowrap; overflow-x: auto; }
-  .apps ul a { justify-content: center; min-width: 112px; min-height: 40px; padding: 0 16px; border-radius: 4px; color: var(--side-quiet); }
-  .apps ul span::after { content: attr(data-t) / ""; display: block; height: 0; overflow: hidden; font-weight: 600; visibility: hidden; } /* room for the bold one, so that no name moves */
+  .apps ul a { position: relative; justify-content: center; min-width: 128px; min-height: 40px; padding: 0 40px; border-radius: 4px; color: var(--side-quiet); }
+  .apps ul .count { position: absolute; right: 4px; padding: 0 4px; } /* its room is always there, so that nothing moves */
+  .apps ul [data-t]::after { content: attr(data-t) / ""; display: block; height: 0; overflow: hidden; font-weight: 600; visibility: hidden; } /* room for the bold one, so that no name moves */
   .apps ul a:hover { background: var(--side-over); color: var(--side-ink); }
   /* The page's two upper corners. They stay with the bar while the page moves under it. */
   .apps::before, .apps::after { content: ""; position: absolute; top: 100%; width: 8px; height: 8px; pointer-events: none; }
   .apps::before { left: var(--beside); background: radial-gradient(circle at 100% 100%, transparent 8px, var(--side) 8px); }
+  .bar-end { flex: none; display: flex; align-items: center; gap: 8px; margin-left: auto; padding-left: 16px; }
+  .bar-end button { min-height: 40px; border: 0; border-radius: 4px; background: none; color: var(--side-ink); font-weight: 400; }
+  .bar-end button:hover:not([aria-disabled]) { background: var(--side-over); color: var(--side-ink); }
+  .bar-end button:is(:active, [aria-expanded="true"]):not([aria-disabled]) { background: var(--side-open); }
+  .bar-end .list { max-width: 200px; }
+  .bar-end .list::after { border-color: var(--side-ink); }
+  .bar-chat { display: flex; align-items: center; gap: 8px; padding: 0 12px; }
+  .bar-chat svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.25; }
+  .rest #show-chat, .desk .side .who { display: none; } /* they are in the bar */
   .apps::after { right: 0; background: radial-gradient(circle at 0 100%, transparent 8px, var(--side) 8px); }
 }
 @media (max-width: 959px) {
@@ -343,9 +355,14 @@ a.brand:hover { color: var(--side-ink); }
   .apps ul a { min-height: 48px; padding: 4px 12px; border-left: 3px solid transparent; }
   .apps ul a:hover { background: var(--tick); }
   .apps ul [aria-current] { border-left-color: var(--act); background: var(--tick); }
+  .apps ul a { justify-content: space-between; gap: 12px; }
+  .apps ul .count.lost { border-color: var(--quiet); }
   .apps ul a:active { background: var(--line); }
+  .brand-sign.waits::after { content: ""; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border: 2px solid var(--side); border-radius: 50%; background: var(--count); forced-color-adjust: none; }
+  .bar-end { display: none; } /* they are beside Menu, and in it */
   .apps ul :focus-visible { outline-color: var(--ink); }
 }
+@media (max-width: 1179px) { .bar-chat .word { display: none; } }
 @media (max-width: 379px) { .apps .brand-name:has(b) > span { display: none; } } /* the sign stands for it */
 
 /* A picture of the last app's page, until the next one can be seen. It is under the bar, which says
