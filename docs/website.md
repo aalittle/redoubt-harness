@@ -6,7 +6,7 @@
 
 Edit `site/index.html`, and look at it with `python3 -m http.server --directory site`. Merging to `main` publishes it, through `.github/workflows/website.yml`. `tests/test_website.py` checks that its links into this repository lead to files that exist, and that it loads nothing from elsewhere.
 
-Some numbers on the page are typed in: the decision records, the scores and the version. Check them when `docs/evals.md` or the version changes. Pictures show made-up records only. `hub-home` and `paint-answer` are pictures of the app. `hub-finance` and `hub-chat` are designs, and the page says so: replace them when those parts can be used.
+Some numbers on the page are typed in: the decision records, the scores and the version. Check them when `docs/evals.md` or the version changes. Pictures show made-up records only. `hub-chat`, `hub-home` and `paint-answer` are pictures of the app. `hub-finance` is a design, and the page says so: replace it when that app can be used.
 
 ## The logo
 
