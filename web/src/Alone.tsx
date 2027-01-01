@@ -10,6 +10,9 @@ import { Button, List } from "./parts";
 import { address, belongs, CHAT, LETTER } from "./places";
 import { useAction } from "./shared";
 
+/** The address names a chat of the last member. */
+const nameNoChat = () => History.prototype.replaceState.call(window.history, null, "", CHAT);
+
 /** The chat on a page of its own, at the full width, with the member's chats at the side. No app is
  * open there. It is the same conversation as the one beside the pages of each app. */
 export function Alone({
@@ -39,8 +42,7 @@ export function Alone({
     setToken(now.csrf);
     const id = now.member?.id ?? null;
     belongs(id);
-    // The address names a chat of the last member.
-    if (before.current && before.current !== id) History.prototype.replaceState.call(window.history, null, "", CHAT);
+    if (before.current && before.current !== id) nameNoChat();
     before.current = id;
     setSession(now);
   }, []);
@@ -59,6 +61,7 @@ export function Alone({
     act(async () => {
       try {
         setToken((await post<{ csrf: string }>("/api/session", { member: id }, false)).csrf);
+        nameNoChat(); // before the chat of the next member begins, or it would ask for that one
       } finally {
         // As in an app's page: it may have happened and only the reply been lost.
         setSwitches((n) => n + 1);
