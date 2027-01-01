@@ -55,6 +55,10 @@ class PayArgs(Args):
 
 
 class OptionalArgs(Args):
+    """What may be empty. Pydantic gives each as a choice of the thing and null."""
+
+    how: Literal["now", "soon"] | None = None
+    line: Line | None = None
     cents: int | None = Field(default=None, description="What it cost")
 
 
@@ -76,7 +80,10 @@ def result(call_id: str, data: dict[str, Any]) -> ToolMessage:
     )
 
 
-ASKED: list[Message] = [SystemMessage(content="Be brief."), UserMessage(content='How "many"?')]
+ASKED: list[Message] = [
+    SystemMessage(content="Be  brief.\n\n- one\n- two"),
+    UserMessage(content='How "many"?\n\n  And when?'),
+]
 FOUND = {"rows": [['Joe\'s "BEST"\nDeli, café', 12, None]], "more": False}
 TALKS: dict[str, list[Message]] = {
     "a question": ASKED,
@@ -107,9 +114,11 @@ def plain(messages: list[Message]) -> list[dict[str, Any]]:
     for message in messages:
         one: dict[str, Any] = {"role": message.role}
         if isinstance(message, ToolMessage):
+            assert len(message.content) == 1, "say here how the makers write more than one"
             one["tool_call_id"] = message.tool_call_id
             one["data"] = message.content[0].document.data
         elif isinstance(message, AssistantMessage):
+            assert message.tool_plan is None, "say here how the makers write a plan"
             one["content"] = "".join(part.text for part in message.content or [])
             one["calls"] = [
                 (c.id, c.function.name, c.function.arguments) for c in message.tool_calls or []
@@ -218,7 +227,7 @@ def cohere(messages: list[Message], tools: list[ToolSpec]) -> str:
 
 
 def parts(prompt: str) -> dict[str, Any]:
-    """The prompt of R7B in parts. Blank space between them doesn't count, and JSON is read."""
+    """The prompt of R7B in parts. Blank space around a part doesn't count, and JSON is read."""
     first, *turns = prompt.split(TURN)[1:]
     shown = TOOLS.search(first)
     before, _, ours = first.partition(PREAMBLE)
@@ -231,13 +240,27 @@ def parts(prompt: str) -> dict[str, Any]:
     both = r"(<\|START_(ACTION|TOOL_RESULT)\|>).*?(<\|END_\2\|>)"
     return {
         "Cohere's instructions": TOOLS.sub("", before).split(),
-        "Redoubt's instructions": ours.split(),
+        "Redoubt's instructions": ours.strip(),
         "tools": json.loads(shown[1]) if shown else None,
         "calls": blocks("ACTION"),
         "results": blocks("TOOL_RESULT"),
         "thoughts": [thought.findall(one) for one in turns],
-        "turns": [re.sub(both, r"\1\3", thought.sub("", one), flags=re.S).split() for one in turns],
+        "turns": [re.sub(both, r"\1\3", thought.sub("", one), flags=re.S).strip() for one in turns],
     }
+
+
+def undone(ours: dict[str, Any]) -> dict[str, Any]:
+    """Redoubt's parts with the known differences taken back, so that no other can hide there."""
+    tools = [{**one, **shown_to_r7b(one)} for one in ours["tools"] or []]
+    results = [
+        [
+            {**one, "results": {n: json.loads(r["text"]) for n, r in one["results"].items()}}
+            for one in block
+        ]
+        for block in ours["results"]
+    ]
+    thoughts = [[one for one in turn if one] for turn in ours["thoughts"]]
+    return {**ours, "tools": tools, "results": results, "thoughts": thoughts}
 
 
 @pytest.mark.parametrize("talk", TALKS)
@@ -246,35 +269,40 @@ def test_r7b_is_shown_what_cohere_shows_but_for_the_known_parts(r7b: Any, talk: 
     ours = parts(redoubts(r7b, "command-r7b", TALKS[talk], tools))
     theirs = parts(cohere(TALKS[talk], tools))
     found = {name for name in ours if ours[name] != theirs[name]}
-    shown = {name: {"ours": ours[name], "Cohere's": theirs[name]} for name in found - set(KNOWN)}
-    assert not shown  # so that a failure shows both
     assert found == (set(KNOWN) if "result" in talk or "calls" in talk else {"tools"})
+    for one in theirs["tools"]:  # the rest of a schema is its title and that no other name fits
+        whole = one["parameters"]
+        one["parameters"] = {key: whole[key] for key in ("properties", "required")}
+    assert undone(ours) == theirs
 
 
-# Both: nothing of a tool is lost. The maker's template can lose something too, as Gemma's does with
-# a `$ref`, so this compares with the tool itself.
-
-
-def type_of(schema: dict[str, Any]) -> str:
-    """Also of an argument that may be empty, where Pydantic gives a choice of it and null."""
-    kinds = [one.get("type") for one in schema.get("anyOf", [schema])]
-    return "/".join(str(one or "nothing").upper() for one in kinds if one != "null")
+# Both: what a tool says of its arguments is all there. The maker's template can lose something too,
+# as Gemma's does with a `$ref`, so this compares with the tool itself. Limits, formats and defaults
+# are not compared: Gemma's template shows none of them.
 
 
 def told(schema: dict[str, Any], path: str = "") -> Iterator[tuple[str, str, Any]]:
     """What a schema says of each argument, at any depth. An object in a list counts as in it."""
     for name, one in schema.get("properties", {}).items():
         here = f"{path}.{name}"
-        yield here, "type", type_of(one)
-        for key in ("description", "enum"):
-            if key in one:
-                yield here, key, json.dumps(one[key])
-        yield from told(one, here)
-        if "items" in one:
-            yield here, "items", type_of(one["items"])
-            yield from told(one["items"], here)
+        if "description" in one:
+            yield here, "description", one["description"]
+        for kind in one.get("anyOf", [one]):
+            yield from told_of_kind(kind, here)
     for name in schema.get("required", []):
         yield f"{path}.{name}", "required", True
+
+
+def told_of_kind(
+    kind: dict[str, Any], here: str, key: str = "type"
+) -> Iterator[tuple[str, str, Any]]:
+    if kind.get("type") not in ("null", "", None):
+        yield here, key, kind["type"].upper()
+    if "enum" in kind:
+        yield here, "enum", json.dumps(kind["enum"])
+    yield from told(kind, here)
+    if "items" in kind:
+        yield from told_of_kind(kind["items"], here, "items")
 
 
 def shown_to_gemma(prompt: str) -> dict[str, Any]:
@@ -285,11 +313,20 @@ def shown_to_gemma(prompt: str) -> dict[str, Any]:
     return json.loads(reply.tool_calls[0].function.arguments)
 
 
-def shown_to_r7b(prompt: str) -> dict[str, Any]:
-    [one] = parts(prompt)["tools"]
+def shown_to_r7b(one: dict[str, Any]) -> dict[str, Any]:
     said, _, required = one["description"].partition(" Required arguments: ")
     names = required.removesuffix(".").split(", ") if required else []
     return {"description": said, "parameters": {"properties": one["parameters"], "required": names}}
+
+
+# What Gemma isn't told of an argument that may be empty. Known, and not meant: #186.
+LOST = {
+    (".cents", "type", "INTEGER"),
+    (".how", "type", "STRING"),
+    (".how", "enum", '["now", "soon"]'),
+    (".line", "type", "OBJECT"),
+    *((f".line{where}", key, value) for where, key, value in told(Line.model_json_schema())),
+}
 
 
 @pytest.mark.parametrize(
@@ -298,20 +335,19 @@ def shown_to_r7b(prompt: str) -> dict[str, Any]:
         ("gemma-4-e4b", PayArgs, set[Any]()),
         ("command-r7b", PayArgs, set[Any]()),
         ("command-r7b", OptionalArgs, set[Any]()),
-        # Known, and not meant: #186.
-        ("gemma-4-e4b", OptionalArgs, {(".cents", "type", "INTEGER")}),
+        ("gemma-4-e4b", OptionalArgs, LOST),
     ],
 )
-def test_nothing_of_a_tool_is_lost(
+def test_a_model_is_told_all_about_an_argument(
     model: str, args: type[BaseModel], lost: set[Any], request: pytest.FixtureRequest
 ) -> None:
     gemma = model == "gemma-4-e4b"
     tokenizer = request.getfixturevalue("gemma" if gemma else "r7b")
     one = tool("pay", args)
     prompt = redoubts(tokenizer, model, ASKED, [one])
-    shown = (shown_to_gemma if gemma else shown_to_r7b)(prompt)
+    shown = shown_to_gemma(prompt) if gemma else shown_to_r7b(parts(prompt)["tools"][0])
     assert shown["description"] == one.function.description
-    assert set(told(one.function.parameters)) - set(told(shown["parameters"])) == lost
+    assert set(told(one.function.parameters)) - lost == set(told(shown["parameters"]))
 
 
 def test_the_comparison_looks_inside_an_argument() -> None:
