@@ -6,6 +6,7 @@ makes the script fail, and what the hook then tells Claude.
 
 import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -38,7 +39,12 @@ def fake_uv(tmp_path: Path) -> dict[str, str]:
 
 
 def run_check(env: dict[str, str], *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run([CHECK, *args], env=env, capture_output=True, text=True, check=False)
+    """A copy in a folder of its own. The script starts by deleting old counts of the lines that
+    tests ran, and those of the run that this test is in must stay."""
+    copy = Path(env["FAKE_UV_LOG"]).parent / "scripts" / CHECK.name
+    copy.parent.mkdir(exist_ok=True)
+    shutil.copy(CHECK, copy)
+    return subprocess.run([copy, *args], env=env, capture_output=True, text=True, check=False)
 
 
 def calls(env: dict[str, str]) -> str:
@@ -62,7 +68,9 @@ def test_passes_when_every_tool_passes(fake_uv: dict[str, str]) -> None:
         ("web/build.py", "web page"),
         ("test_harness.py", "harness tests"),
         ("-m pytest", "app tests"),
+        ("tests/browser", "page tests"),
         ("check_coverage.py", "test coverage"),
+        ("check_page_coverage.py", "page coverage"),
     ],
 )
 def test_one_failure_fails_the_script_and_the_rest_still_run(
@@ -72,7 +80,7 @@ def test_one_failure_fails_the_script_and_the_rest_still_run(
     assert done.returncode == 1
     failures = [line for line in done.stdout.splitlines() if line.startswith("FAILED")]
     assert failures == [f"FAILED: {name}"]
-    assert len(calls(fake_uv).splitlines()) == 9  # the sync and all eight checks
+    assert len(calls(fake_uv).splitlines()) == 11  # the sync and all ten checks
 
 
 def test_a_failed_sync_stops_before_the_checks(fake_uv: dict[str, str]) -> None:

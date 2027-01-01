@@ -111,7 +111,13 @@ def test_only_these_packages_and_all_pinned() -> None:
         "react",
         "react-dom",
     }
-    assert set(package["devDependencies"]) == {"@types/node", "@types/react", "typescript"}
+    assert set(package["devDependencies"]) == {
+        "@jridgewell/trace-mapping",  # with the next one, for web/coverage.mjs (ADR 0181)
+        "@types/node",
+        "@types/react",
+        "monocart-coverage-reports",
+        "typescript",
+    }
     for version in [*package["dependencies"].values(), *package["devDependencies"].values()]:
         assert re.fullmatch(r"\d+\.\d+\.\d+", version), version
     locked = json.loads((WEB / "package-lock.json").read_text())["packages"]
