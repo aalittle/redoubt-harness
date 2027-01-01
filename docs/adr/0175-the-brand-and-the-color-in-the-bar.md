@@ -24,4 +24,5 @@ The bar was white, above a dark side with the places. So it looked like a strip 
 
 - The bar is 56 px high, and was 48.
 - An app's name in the bar is not its full name, so a test that looks for a link by that name has to look for the short one.
-- A name that is too long for its place on a phone is cut off with three dots. The list under it has all of it.
+- The brand has one width on a computer, 200 px, so that no name in the bar moves when another app or the chat opens. A name that is too long for it is cut off with three dots, and stands in full beside it, or in the list on a phone.
+- With more names than there is room for, the bar scrolls sideways to the open one, and nothing else says that there are more. With six apps or more it needs something better.

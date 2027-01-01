@@ -52,6 +52,8 @@ def test_the_bar_and_the_places_are_one_surface_and_no_name_moves() -> None:
     for name in (".apps", ".side"):
         rules: list[str] = re.findall(rf"\n *{re.escape(name)} {{([^}}]*)}}", STYLES)
         assert any("background: var(--side);" in rule for rule in rules), name
+    # One width for every page, also where the side is wider.
+    assert ".apps > a.brand { flex: none; width: 200px;" in STYLES
     # A copy in bold holds the room, and is not read aloud.
     assert 'content: attr(data-t) / "";' in STYLES and "data-t={name}" in BAR
 

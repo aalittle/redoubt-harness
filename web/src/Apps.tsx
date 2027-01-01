@@ -96,6 +96,10 @@ export function Apps({
     ...(apps.some(({ chat }) => chat) ? [{ id: CHAT, to: CHAT, name: "Chat" }] : []),
     ...apps.map(({ name, called }) => ({ id: name, to: `/apps/${name}/`, name: short(called) })),
   ];
+  // With more names than there is room for, the open one is always in sight.
+  useEffect(() => {
+    box.current?.querySelector("#apps [aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [apps, here, box]);
   const now = all.find(({ id }) => id === here);
   const press = (event: MouseEvent, id: string) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; // a new tab or window
