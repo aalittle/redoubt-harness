@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, Route, expect
 from served import Redoubt, Visit
 from steps import choose, enter, go, loaded, press, said, undo
 
@@ -251,6 +251,82 @@ def test_search_closes_a_chat_that_would_hide_the_page(both: Redoubt, visit: Vis
     page.keyboard.press("Enter")
     expect(page.get_by_role("button", name="Hide the chat")).to_have_count(0)
     expect(page.get_by_role("main")).to_be_focused()
+
+
+def test_search_leads_away_from_an_app_that_does_not_open(both: Redoubt, visit: Visit) -> None:
+    page = visit(both)
+    enter(page, "Home")
+    loaded(page)
+    page.route("**/api/apps/garden/pack", lambda _: None)  # it never answers
+    page.get_by_role("navigation", name="Chat and apps").get_by_role(
+        "link", name="Allotment"
+    ).last.click()
+    expect(page).to_have_url(re.compile("/apps/garden/"))
+    page.keyboard.press("Control+k")
+    page.keyboard.type("costs")
+    options = page.get_by_role("listbox", name="Pages and actions").get_by_role("option")
+    expect(options).to_have_count(1)
+    page.keyboard.press("Enter")
+    expect(page).to_have_url(re.compile("/apps/home_maintenance/#/Letter/costs$"))
+    loaded(page)
+
+
+def test_search_while_the_app_changes(both: Redoubt, visit: Visit) -> None:
+    """A menu that was asked for before the next app is there is dropped when it comes, so it has to
+    be asked for again, or the list would stay empty."""
+    page = visit(both)
+    enter(page, "Home")
+    loaded(page)
+    page.evaluate(  # the search opens right after the press, and each menu takes a while
+        """() => {
+            const ask = window.fetch;
+            const wait = () => new Promise((go) => setTimeout(go, 300));
+            const late = (to, how) => wait().then(() => ask(to, how));
+            window.fetch = (to, how) => (String(to).endsWith("/pack") ? late : ask)(to, how);
+            document.querySelector('#apps a[href="/apps/garden/"]').click();
+            const keys = { key: "k", ctrlKey: true, bubbles: true };
+            document.body.dispatchEvent(new KeyboardEvent("keydown", keys));
+        }"""
+    )
+    expect(page).to_have_url(re.compile("/apps/garden/"))
+    options = page.get_by_role("listbox", name="Pages and actions").get_by_role("option")
+    expect(options.filter(has_text="Work list")).to_be_visible()
+
+
+def test_search_keeps_the_address_of_the_open_chat(both: Redoubt, visit: Visit) -> None:
+    page = visit(both)
+    enter(page, "Home")
+    loaded(page)
+    page.keyboard.press("Control+k")
+    page.keyboard.type("chat")
+    page.keyboard.press("Enter")
+    expect(page).to_have_url(re.compile("/chat/$"))
+    expect(page.get_by_role("main")).to_be_focused()
+    page.evaluate("history.replaceState(null, '', '#/a-chat')")  # as the page names an open one
+    page.keyboard.press("Control+k")
+    page.keyboard.type("chat")
+    page.keyboard.press("Enter")
+    expect(page.get_by_role("listbox", name="Pages and actions")).to_have_count(0)
+    expect(page).to_have_url(re.compile("/chat/#/a-chat$"))
+
+
+def test_search_on_a_phone_with_one_app(both: Redoubt, visit: Visit) -> None:
+    """One app that has no chat has no other names in the bar, and still a search."""
+    page = visit(both)
+
+    def one(route: Route) -> None:
+        apps = route.fetch().json()["apps"]
+        route.fulfill(json={"apps": [{**apps[0], "chat": False}]})
+
+    page.route("**/api/apps", one)
+    page.reload()
+    loaded(page)
+    bar = page.get_by_role("navigation", name="Chat and apps")
+    expect(bar.get_by_role("list")).to_have_count(0)  # the brand says which one it is
+    page.set_viewport_size({"width": 390, "height": 700})
+    bar.get_by_role("button", name="Redoubt").click()
+    bar.get_by_role("button", name="Search", exact=True).click()
+    expect(page.get_by_role("combobox", name="Search, or go to a page")).to_be_focused()
 
 
 def as_person(page: Page, who: str) -> None:

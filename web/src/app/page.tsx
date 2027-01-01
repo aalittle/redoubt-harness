@@ -43,7 +43,7 @@ export default function Page() {
   const [bar, setBar] = useBar();
   return (
     <>
-      <Apps apps={apps} here={here} under={under} bar={bar} onOpen={open} />
+      <Apps apps={apps} here={here} between={app === null} under={under} bar={bar} onOpen={open} />
       {app === CHAT && apps.length > 0 && <Alone apps={apps} from={from} draft={draft} onDraft={setDraft} onBar={setBar} onApp={open} />}
       {app !== null && app !== CHAT && <InApp key={app} here={here} draft={draft} onDraft={setDraft} onUnder={setUnder} onBar={setBar} onApp={open} />}
       <p role="status" className="heard">{waits ? "Opening the page." : ""}</p>

@@ -328,6 +328,7 @@ a.brand:hover { color: var(--side-ink); }
   .apps > button.brand { display: none; }
   .apps > a.brand { flex: none; width: 200px; margin-right: 8px; padding: 0 16px; } /* the same everywhere, or the names would move */
   .apps ul { display: flex; min-width: 0; margin-right: 16px; white-space: nowrap; overflow-x: auto; }
+  .apps ul.one { display: none; } /* the brand says it */
   .apps ul a { position: relative; justify-content: center; min-width: 128px; min-height: 40px; padding: 0 40px; border-radius: 4px; color: var(--side-quiet); }
   .apps ul .count { position: absolute; right: 4px; padding: 0 4px; } /* its room is always there, so that nothing moves */
   .apps ul [data-t]::after { content: attr(data-t) / ""; display: block; height: 0; overflow: hidden; font-weight: 600; visibility: hidden; } /* room for the bold one, so that no name moves */

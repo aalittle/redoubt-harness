@@ -30,6 +30,7 @@ const pagesOf = ({ name, called }: App, pack: Pack, owner: boolean): Hit[] =>
 export function Search({
   apps,
   here,
+  between,
   bar,
   changing,
   way,
@@ -37,8 +38,9 @@ export function Search({
 }: {
   apps: App[];
   here: string;
+  between: boolean; // no app is open, and an answer that comes now is dropped
   bar: Bar;
-  changing: boolean; // between two apps
+  changing: boolean; // what the bar can do is still the last app's
   way: RefObject<() => void>; // opens it from a list on a narrow screen
   onOpen: (name: string, place: string, pointer: boolean) => void;
 }) {
@@ -83,7 +85,7 @@ export function Search({
 
   // Read again each time it opens. What is known from the last time is there at once.
   useEffect(() => {
-    if (!open || who === "") return;
+    if (!open || who === "" || between) return;
     const gone = new AbortController();
     for (const name of names.split(" ").filter(Boolean)) {
       const put = (pack: Pack | "lost") =>
@@ -94,7 +96,7 @@ export function Search({
       );
     }
     return () => gone.abort();
-  }, [open, who, names]);
+  }, [open, who, names, between]);
 
   // The page that was chosen gets the keyboard, once it is there.
   useEffect(() => {
@@ -112,10 +114,10 @@ export function Search({
   const known = packs.who === who ? packs.of : {};
   const first = [...apps].sort((one, other) => Number(other.name === here) - Number(one.name === here));
   const does: (Hit & { run: () => void })[] = [
-    ...(bar.chat
+    ...(bar.chat && !changing
       ? [{ name: bar.chat.open ? "Hide the chat panel" : "Show the chat panel", id: "chat", run: () => bar.chat?.show(!bar.chat.open) }]
       : []),
-    ...(bar.session?.members ?? [])
+    ...((!changing && bar.session?.members) || [])
       .filter(({ id }) => id !== member?.id)
       .map(({ id, name, role }) => ({ name: `Change to ${name}, ${role}`, id, run: () => bar.become(id) })),
   ].map((one) => ({ ...one, where: "", kind: "do" as const, app: "", to: "" }));
@@ -136,13 +138,13 @@ export function Search({
   }, [now, text]);
 
   const choose = (hit: Hit | undefined, pointer: boolean) => {
-    if (!hit || changing) return;
+    if (!hit) return;
     close();
     const act = does.find(({ id }) => id === hit.id);
     if (act) return act.run();
     if (bar.chat?.open && bar.chat.over) bar.chat.show(false, false); // it would hide the page
     setGoing(hit.app);
-    onOpen(hit.app, hit.to, pointer);
+    if (hit.app !== CHAT || here !== CHAT) onOpen(hit.app, hit.to, pointer); // the chat's own address says which one is open
   };
   useEffect(() => {
     if (!hurry || reading) return;
@@ -154,7 +156,7 @@ export function Search({
     const steps: Record<string, number> = { ArrowDown: now + 1, ArrowUp: now - 1 };
     const to = steps[event.key];
     if (to !== undefined && hits.length > 0) setAt((to + hits.length) % hits.length);
-    else if (event.key === "Enter") !event.repeat && (reading ? setHurry(true) : choose(hits[now], false));
+    else if (event.key === "Enter") !event.repeat && (reading && hits.length === 0 ? setHurry(true) : choose(hits[now], false));
     else return;
     event.preventDefault();
   };

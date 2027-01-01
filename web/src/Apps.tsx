@@ -103,12 +103,14 @@ export function useApps() {
 export function Apps({
   apps,
   here,
+  between,
   under,
   bar,
   onOpen,
 }: {
   apps: App[];
   here: string;
+  between: boolean; // the last app is left, and the next one is not there yet
   under: boolean; // the chat lies over it
   bar: Bar; // what the open page says
   onOpen: (name: string, place: string, pointer: boolean) => void;
@@ -151,13 +153,13 @@ export function Apps({
       <a className="brand" href={now?.to ?? "/"} onClick={(event) => now && press(event, now.id)}>
         {brand}
       </a>
-      {all.length > 1 && (
+      {(all.length > 1 || member) && (
         <>
           <Button className="brand" aria-expanded={open} aria-controls="apps" onClick={() => setOpen(!open)}>
             {brand}
             {elsewhere.length > 0 && <span className="heard">. Something waits in {elsewhere.map(({ name }) => name).join(" and ")}</span>}
           </Button>
-          <ul id="apps">
+          <ul id="apps" className={all.length > 1 ? undefined : "one"}>
             {all.map(({ id, to, name }) => (
               <li key={id}>
                 <a href={to} aria-current={id === here ? (id === CHAT ? "page" : "true") : undefined} onClick={(event) => press(event, id)}>
@@ -182,7 +184,7 @@ export function Apps({
           </ul>
         </>
       )}
-      <Search apps={apps} here={here} bar={bar} changing={changing} way={search} onOpen={onOpen} />
+      <Search apps={apps} here={here} between={between} bar={bar} changing={changing} way={search} onOpen={onOpen} />
       {session && member && (
         <div className="bar-end">
           {(chat || here === CHAT) && (
