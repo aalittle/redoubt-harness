@@ -188,7 +188,8 @@ def test_gemma_is_shown_what_googles_template_shows(gemma: Any, talk: str) -> No
 
 # The parts that differ today. Take a line out when Redoubt writes that part as Cohere does.
 KNOWN = {
-    "tools": "the MLX copy's template shows the arguments without `type` and `required`",
+    "tools": "the MLX copy's template shows the arguments without `type` and `required`, and "
+    "without what the class of the arguments says of itself",
     "results": "the MLX copy's template shows a result as text inside text",
     "thoughts": "the MLX copy's template writes an empty thought before a call with no plan",
 }
@@ -270,7 +271,9 @@ def test_r7b_is_shown_what_cohere_shows_but_for_the_known_parts(r7b: Any, talk: 
     theirs = parts(cohere(TALKS[talk], tools))
     found = {name for name in ours if ours[name] != theirs[name]}
     assert found == (set(KNOWN) if "result" in talk or "calls" in talk else {"tools"})
-    for one in theirs["tools"]:  # the rest of a schema is its title and that no other name fits
+    # The rest of a schema is its title, that no other name fits, and the text on the class itself,
+    # which neither model is told: see LOST_BY_BOTH.
+    for one in theirs["tools"]:
         whole = one["parameters"]
         one["parameters"] = {key: whole[key] for key in ("properties", "required")}
     assert undone(ours) == theirs
@@ -282,10 +285,13 @@ def test_r7b_is_shown_what_cohere_shows_but_for_the_known_parts(r7b: Any, talk: 
 
 
 def told(schema: dict[str, Any], path: str = "") -> Iterator[tuple[str, str, Any]]:
-    """What a schema says of each argument, at any depth. An object in a list counts as in it."""
+    """What a schema says of each argument, at any depth. An object in a list counts as in it.
+    The path of the arguments as a whole is empty."""
+    if not path and "description" in schema:
+        yield path, "description", schema["description"]
     for name, one in schema.get("properties", {}).items():
         here = f"{path}.{name}"
-        if "description" in one:
+        if "anyOf" in one and "description" in one:
             yield here, "description", one["description"]
         for kind in one.get("anyOf", [one]):
             yield from told_of_kind(kind, here)
@@ -298,6 +304,8 @@ def told_of_kind(
 ) -> Iterator[tuple[str, str, Any]]:
     if kind.get("type") not in ("null", "", None):
         yield here, key, kind["type"].upper()
+    if "description" in kind:
+        yield here, "description", kind["description"]
     if "enum" in kind:
         yield here, "enum", json.dumps(kind["enum"])
     yield from told(kind, here)
@@ -319,13 +327,20 @@ def shown_to_r7b(one: dict[str, Any]) -> dict[str, Any]:
     return {"description": said, "parameters": {"properties": one["parameters"], "required": names}}
 
 
+# The text on a class of arguments. A tool has a description of its own, so this is not missed.
+LOST_BY_BOTH = {("", "description", OptionalArgs.__doc__)}
 # What Gemma isn't told of an argument that may be empty. Known, and not meant: #186.
 LOST = {
     (".cents", "type", "INTEGER"),
     (".how", "type", "STRING"),
     (".how", "enum", '["now", "soon"]'),
     (".line", "type", "OBJECT"),
-    *((f".line{where}", key, value) for where, key, value in told(Line.model_json_schema())),
+    (".line", "description", Line.__doc__),
+    *(
+        (f".line{where}", key, value)
+        for where, key, value in told(Line.model_json_schema())
+        if where
+    ),
 }
 
 
@@ -334,8 +349,8 @@ LOST = {
     [
         ("gemma-4-e4b", PayArgs, set[Any]()),
         ("command-r7b", PayArgs, set[Any]()),
-        ("command-r7b", OptionalArgs, set[Any]()),
-        ("gemma-4-e4b", OptionalArgs, LOST),
+        ("command-r7b", OptionalArgs, LOST_BY_BOTH),
+        ("gemma-4-e4b", OptionalArgs, LOST | LOST_BY_BOTH),
     ],
 )
 def test_a_model_is_told_all_about_an_argument(
