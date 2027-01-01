@@ -23,6 +23,8 @@ class Page(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         named = {name: value or "" for name, value in attrs}
+        pictures = [one.split()[0] for one in named.get("srcset", "").split(",") if one.strip()]
+        self.loads |= set(pictures)
         if "id" in named:
             self.ids.add(named["id"])
         if tag == "a":
@@ -33,7 +35,12 @@ class Page(HTMLParser):
 
 def test_the_site_loads_only_its_own_files() -> None:
     loads = {one for one in Page().loads if not one.startswith("data:")}
-    assert {"three.min.js", "fonts/mona-sans.woff2", "img/fort.webp"} <= loads
+    assert {
+        "three.min.js",
+        "fonts/mona-sans.woff2",
+        "img/fort.webp",
+        "img/hub-home-phone.webp",
+    } <= loads
     assert [one for one in loads if not (SITE / one).is_file()] == []
 
 
