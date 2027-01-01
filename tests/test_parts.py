@@ -97,7 +97,8 @@ def test_a_page_has_one_main_button() -> None:
         VIEWS["Alone.tsx"].count(one) for one in ('id="main"', 'ById("main")')
     )
     apart = {
-        "Chat.tsx": "main={(over || alone !== undefined) && turn.change === waits}",  # to save a change, or else Send
+        # To save a change, or else Send.
+        "Chat.tsx": "main={(over || alone !== undefined) && turn.change === waits}",
         "Grids.tsx": "owner && first && !adding && (",  # the button that opens a form, or the form
         "Import.tsx": "if (question) {",  # which file it is, or a question about it
         "Inquiry.tsx": 'className={found ? undefined : "main"}',  # or the next question
