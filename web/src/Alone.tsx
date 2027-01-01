@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateA
 import { get, post, setToken, type Session } from "./api";
 import type { App } from "./Apps";
 import type { Draft } from "./app/page";
+import { useTell, type Bar } from "./bar";
 import { Banner, useTrouble } from "./Banner";
 import { Chat } from "./Chat";
 import { Loading, Message } from "./messages";
@@ -16,12 +17,14 @@ export function Alone({
   from,
   draft,
   onDraft,
+  onBar,
   onApp,
 }: {
   apps: App[];
   from: string;
   draft: Draft;
   onDraft: Dispatch<SetStateAction<Draft>>;
+  onBar: (bar: Bar) => void;
   onApp: (name: string, place: string) => void;
 }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -70,6 +73,7 @@ export function Alone({
     document.getElementById("main")?.focus(); // the button that was pressed goes away
   };
   const member = session?.member ?? null;
+  useTell({ of: CHAT, session, busy, become: (id) => void become(id), chat: null, waits: null, again: `${looks}` }, session !== null, onBar);
   const banner = (
     <>
       <Banner trouble={trouble} onLook={lookAgain} />

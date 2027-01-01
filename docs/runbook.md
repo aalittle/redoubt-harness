@@ -130,7 +130,7 @@ Under each answer in **Ask** is how the question was read, with the words that e
 
 ## Add a person
 
-Open **Settings**, **People and permissions**, and go to **Who uses this**. Type a name and choose what they may do. A viewer can look, ask and keep notes. An owner can also approve changes, import files and add people. They then pick their name at the foot of the side, or under Menu on a phone. It is not a login. To change what someone may do later, press **Change** beside their name, choose, and press **Save**. **Undo** is there for a moment. It counts at once, also in a page that they have open. You can't change your own, and the household always keeps one owner. Nobody can be removed yet.
+Open **Settings**, **People and permissions**, and go to **Who uses this**. Type a name and choose what they may do. A viewer can look, ask and keep notes. An owner can also approve changes, import files and add people. They then pick their name at the right of the bar along the top, or under Menu on a phone. It is not a login. To change what someone may do later, press **Change** beside their name, choose, and press **Save**. **Undo** is there for a moment. It counts at once, also in a page that they have open. You can't change your own, and the household always keeps one owner. Nobody can be removed yet.
 
 ## If something goes wrong
 

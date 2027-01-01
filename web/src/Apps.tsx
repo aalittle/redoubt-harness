@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { appOf, enter, getQuietly, quiet } from "./api";
+import type { Bar } from "./bar";
 import { BRAND, short } from "./brand";
 import { Mark } from "./Mark";
-import { Button } from "./parts";
+import { Count, counted, useAllNeeds } from "./Needs";
+import { Button, List } from "./parts";
 import { CHAT } from "./places";
 import { useKeep } from "./useKeep";
 import { useMenu } from "./useMenu";
@@ -94,17 +96,20 @@ export function useApps() {
   return { apps, app, here, from, open, stage, waits: shown !== here };
 }
 
-/** Along the top: the brand with the name of what is open, and the way to the chat and each app. On a
- * narrow screen the brand is a button, and the names are a list under it. */
+/** Along the top: the brand with the name of what is open, the way to the chat and each app with how
+ * many things wait there, the button for the chat beside the page, and who uses it. On a narrow screen
+ * the brand is a button, the names are a list under it, and the last two stand in the page's own header. */
 export function Apps({
   apps,
   here,
   under,
+  bar,
   onOpen,
 }: {
   apps: App[];
   here: string;
   under: boolean; // the chat lies over it
+  bar: Bar; // what the open page says
   onOpen: (name: string, place: string, pointer: boolean) => void;
 }) {
   const { open, setOpen, box, onKeyDown } = useMenu<HTMLElement>();
@@ -117,6 +122,12 @@ export function Apps({
     box.current?.querySelector("#apps [aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [apps, here, box]);
   const now = all.find(({ id }) => id === here);
+  const { session, chat } = bar;
+  const member = session?.member ?? null;
+  const changing = bar.of !== here; // it is the last page's, and nobody is there to do what is pressed
+  // The number is for who can settle it.
+  const needs = useAllNeeds(apps.map(({ name }) => name), here, member?.role === "owner" ? member.id : null, changing ? null : bar.waits, bar.again);
+  const elsewhere = all.filter(({ id }) => id !== here && counted(needs[id] ?? null));
   const press = (event: MouseEvent, id: string) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; // a new tab or window
     event.preventDefault();
@@ -125,7 +136,9 @@ export function Apps({
   };
   const brand = (
     <>
-      <Mark />
+      <span className={elsewhere.length > 0 ? "brand-sign waits" : "brand-sign"}>
+        <Mark />
+      </span>
       <span className="brand-name">
         <span>{BRAND}</span> {now && <b>{now.name}</b>}
       </span>
@@ -140,17 +153,45 @@ export function Apps({
         <>
           <Button className="brand" aria-expanded={open} aria-controls="apps" onClick={() => setOpen(!open)}>
             {brand}
+            {elsewhere.length > 0 && <span className="heard">. Something waits in {elsewhere.map(({ name }) => name).join(" and ")}</span>}
           </Button>
           <ul id="apps">
             {all.map(({ id, to, name }) => (
               <li key={id}>
                 <a href={to} aria-current={id === here ? (id === CHAT ? "page" : "true") : undefined} onClick={(event) => press(event, id)}>
                   <span data-t={name}>{name}</span>
+                  <Count waits={needs[id]} />
                 </a>
               </li>
             ))}
           </ul>
         </>
+      )}
+      {session && member && (
+        <div className="bar-end">
+          {chat && (
+            <Button
+              className="bar-chat"
+              aria-label="Chat panel"
+              aria-expanded={chat.open}
+              aria-controls="chat"
+              aria-disabled={changing || undefined}
+              onClick={() => !changing && chat.show(!chat.open)}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 5h18v14H3zM15 5v14" />
+              </svg>
+              <span className="word">Chat panel</span>
+            </Button>
+          )}
+          <List
+            name="Who uses this page. It is not a login"
+            value={member.id}
+            busy={bar.busy || changing}
+            options={session.members.map((one) => ({ value: one.id, label: `${one.name}, ${one.role}` }))}
+            onChoose={bar.become}
+          />
+        </div>
       )}
     </nav>
   );

@@ -23,5 +23,23 @@ def test_what_is_not_known_is_no_number() -> None:
     assert "could not be counted, so there may be something" in NEEDS
 
 
+def test_the_bar_shows_every_apps_own_number() -> None:
+    bar = (WEB / "Apps.tsx").read_text()
+    assert "getQuietly(`/api/apps/${name}/needs`" in NEEDS  # the same one that its To do shows
+    assert '(reply as Needs).count === null ? "lost" : (reply as Needs)' in NEEDS
+    assert 'put(name, "lost")' in NEEDS  # a request that failed says nothing about what waits
+    assert NEEDS.index('if (waits === "lost") {') < NEEDS.index("if (!count) return null;")
+    assert 'member?.role === "owner" ? member.id : null' in bar  # who can settle it
+    assert "changing ? null : bar.waits" in bar  # the last app's number is not this one's
+    assert "<Count waits={needs[id]} />" in bar
+
+
+def test_the_bar_keeps_what_the_last_page_said_until_the_next_one_knows() -> None:
+    told = (WEB / "bar.ts").read_text()
+    assert told.index("if (!known.current) return;") < told.index("onBar({")
+    for page in ("app/page.tsx", "Alone.tsx"):
+        assert "useTell({ of: " in (WEB / page).read_text()
+
+
 def test_a_pack_without_a_count_of_its_own_still_works() -> None:
     assert build_surface().needs is None

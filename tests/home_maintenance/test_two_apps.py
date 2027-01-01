@@ -223,6 +223,25 @@ def test_a_change_waits_in_both_and_is_approved_in_either(home: Home, owner: Bro
     assert home.log() == was
 
 
+def test_each_app_says_how_much_waits_in_it(home: Home, owner: Browser) -> None:
+    """What the bar shows beside each name, whichever app is open (#158)."""
+
+    def waits() -> tuple[int, int]:
+        house, garden = (
+            owner.http.get(f"{at}/needs").json()["count"] for at in (IN_HOUSE, IN_GARDEN)
+        )
+        return house, garden
+
+    house, garden = waits()
+    assert house > garden == 0  # late jobs, which are the house's alone
+    forms = owner.http.get(f"{IN_GARDEN}/pack").json()["forms"]
+    crop = next(form for form in forms if form["name"] == "crop")
+    values = {field["name"]: field["default"] or "Kale" for field in crop["fields"]}
+    made = owner.post(f"{IN_GARDEN}/forms/crop", {"values": values})
+    assert made.status_code == 200, made.text
+    assert waits() == (house + 1, 1)  # a change can be approved in either, so it waits in both
+
+
 def test_looking_at_one_app_is_not_a_visit_to_the_other(home: Home, owner: Browser) -> None:
     assert owner.post(f"{IN_HOUSE}/visit").json() == {"since": None, "items": []}
     assert home.conn.execute("select count(*) from visit").fetchone() == (0,)
