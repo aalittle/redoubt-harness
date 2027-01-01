@@ -32,8 +32,8 @@ def project(tmp_path: Path) -> Path:
 
 
 def run(project: Path, *command: str, **settings: str) -> subprocess.CompletedProcess[str]:
-    # Without the settings of the run that these tests are themselves counted in.
-    env = {k: v for k, v in os.environ.items() if not k.startswith("COVERAGE_")}
+    # Without the settings of the run that these tests are themselves in. GitHub's has two workers.
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("COVERAGE_", "PYTEST_"))}
     env |= {"GITHUB_STEP_SUMMARY": str(project / "summary.md")} | settings
     return subprocess.run(
         [sys.executable, *command],
