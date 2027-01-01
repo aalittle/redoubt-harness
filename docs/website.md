@@ -6,7 +6,18 @@
 
 Edit `site/index.html`, and look at it with `python3 -m http.server --directory site`. Merging to `main` publishes it, through `.github/workflows/website.yml`. `tests/test_website.py` checks that its links into this repository lead to files that exist, and that it loads nothing from elsewhere.
 
-Some numbers on the page are typed in: the decision records, the scores and the version. Check them when `docs/evals.md` or the version changes. Pictures show made-up records only. `hub-home` and `paint-answer` are pictures of the app. `hub-finance` and `hub-chat` are designs, and the page says so: replace them when those parts can be used.
+Some numbers on the page are typed in: the decision records, the scores and the version. Check them when `docs/evals.md` or the version changes. Pictures show made-up records only. `hub-chat`, `hub-home` and `paint-answer` are pictures of the app. `hub-finance` is a design, and the page says so: replace it when that app can be used.
+
+## The logo
+
+`site/logo/` holds the logo of Redoubt: a star fort at an angle, with the building in its yard.
+
+| File | For |
+|---|---|
+| `redoubt-logo.svg`, `redoubt-logo-on-dark.svg` | 40 px and larger |
+| `redoubt-logo-small.svg`, `redoubt-logo-small-on-dark.svg` | Smaller than 40 px: no chimneys, thicker walls |
+| `redoubt-logo-small-one-color.svg` | Where it takes the color of the text beside it |
+| `tab.svg`, `touch.png` | The browser tab, in light and dark, and a phone's home screen |
 
 ## Turn it on, once
 

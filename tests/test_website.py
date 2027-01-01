@@ -39,6 +39,9 @@ def test_the_site_loads_only_its_own_files() -> None:
         "three.min.js",
         "fonts/mona-sans.woff2",
         "img/fort.webp",
+        "logo/redoubt-logo-small.svg",
+        "logo/tab.svg",
+        "logo/touch.png",
         "img/hub-home-phone.webp",
     } <= loads
     assert [one for one in loads if not (SITE / one).is_file()] == []
