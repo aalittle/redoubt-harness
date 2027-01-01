@@ -22,6 +22,7 @@ import { Banner, useTrouble } from "../Banner";
 import { useBeside } from "../beside";
 import { Alone } from "../Alone";
 import { Apps, useApps } from "../Apps";
+import { useBar, useTell, type Bar } from "../bar";
 import { Chat } from "../Chat";
 import { AsksAbout, type Subject } from "../subject";
 import { FILES, LIMITS, lookAt, looksAt, REVIEW, spots, STEPS, TAUGHT, titleOf, viewOf, within, type View } from "../views";
@@ -39,11 +40,12 @@ export default function Page() {
   const { apps, app, here, from, open, stage, waits } = useApps();
   const [draft, setDraft] = useState({ of: "", text: "" });
   const [under, setUnder] = useState(false);
+  const [bar, setBar] = useBar();
   return (
     <>
-      <Apps apps={apps} here={here} under={under} onOpen={open} />
-      {app === CHAT && apps.length > 0 && <Alone apps={apps} from={from} draft={draft} onDraft={setDraft} onApp={open} />}
-      {app !== null && app !== CHAT && <InApp key={app} draft={draft} onDraft={setDraft} onUnder={setUnder} onApp={open} />}
+      <Apps apps={apps} here={here} under={under} bar={bar} onOpen={open} />
+      {app === CHAT && apps.length > 0 && <Alone apps={apps} from={from} draft={draft} onDraft={setDraft} onBar={setBar} onApp={open} />}
+      {app !== null && app !== CHAT && <InApp key={app} here={here} draft={draft} onDraft={setDraft} onUnder={setUnder} onBar={setBar} onApp={open} />}
       <p role="status" className="heard">{waits ? "Opening the page." : ""}</p>
       {/* Filled by useKeep.ts, and last, so that what looks for a part of the page finds the real one. */}
       <div ref={stage} className="last" aria-hidden="true" inert />
@@ -51,17 +53,24 @@ export default function Page() {
   );
 }
 
+/** The one of these that is seen: the bar has it on a wide screen, and the page's header on a narrow one. */
+const seen = (which: string) => [...document.querySelectorAll<HTMLElement>(which)].find((one) => one.checkVisibility());
+
 export type Draft = { of: string; text: string }; // whose it is, so that nobody else finds it
 
 function InApp({
+  here: app,
   draft,
   onDraft,
   onUnder,
+  onBar,
   onApp,
 }: {
+  here: string; // its name
   draft: Draft;
   onDraft: Dispatch<SetStateAction<Draft>>;
   onUnder: (under: boolean) => void;
+  onBar: (bar: Bar) => void;
   onApp: (name: string, place: string) => void; // to a place in another app
 }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -256,9 +265,16 @@ function InApp({
   }, [lies, onUnder]);
   const showChat = (open: boolean) => {
     chat.show(open);
-    // The button that was pressed goes away, once this is drawn.
-    window.setTimeout(() => (open ? (document.querySelector<HTMLElement>("#chat textarea") ?? document.querySelector<HTMLElement>("#chat button")) : document.getElementById("show-chat"))?.focus());
+    // The button that was pressed goes away, once this is drawn. A chat that lay over the page leaves
+    // the bar out of reach for a moment more.
+    const go = (left: number) => {
+      const to = open ? (document.querySelector<HTMLElement>("#chat textarea") ?? document.querySelector<HTMLElement>("#chat button")) : seen('[aria-controls="chat"]');
+      to?.focus();
+      if (left > 0 && document.activeElement !== to) requestAnimationFrame(() => go(left - 1));
+    };
+    window.setTimeout(() => go(5));
   };
+  useTell({ of: app, session, busy, become: (id) => void become(id), chat: chats ? { open: chat.open, show: showChat } : null, waits: needs, again: `${changes} ${looks} ${sent} ${mended}` }, pack !== null || first === true, onBar);
   const askAbout = (is: Subject | null) => setAbout(is && { of: by, is });
   // The page that is open, when the server can read it again.
   const screen = part ?? pack?.letter?.name ?? "";
@@ -448,6 +464,7 @@ function InApp({
             else go({ screen: LETTER, part: to, pick });
           }}
           onChanged={reload}
+          onWaiting={() => setSent((n) => n + 1)}
         />
       )}
     </div>
