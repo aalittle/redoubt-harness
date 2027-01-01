@@ -82,7 +82,7 @@ export function Alone({
     return (
       <div className="desk alone">
         <header className="side chats">
-          <h1>Chat</h1>
+          <h1 className="heard">Chat</h1>
         </header>
         <div className="page whole">
           {banner}

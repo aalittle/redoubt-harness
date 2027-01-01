@@ -21,6 +21,7 @@
   --side-ink: #f6f1f8;
   --side-quiet: #c6b9cf;
   --side-open: #473853; /* the open one */
+  --name: #cdb2ea; /* the name of the open app, on the side's color */
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -44,6 +45,7 @@
     --side-ink: #f1ebf5;
     --side-quiet: #a99cb3;
     --side-open: #33273f;
+    --name: #cdb2ea;
   }
 }
 /* The other themes. An app picks one by name (ADR 0147). Each color has the same job in all of them. Yellow and red stay as
@@ -63,6 +65,7 @@
   --side-ink: #eff7f2;
   --side-quiet: #b3c9be;
   --side-open: #24503f;
+  --name: #8fd3b3;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="pine"] {
@@ -80,6 +83,7 @@
     --side-ink: #eaf3ee;
     --side-quiet: #9bb0a5;
     --side-open: #22362d;
+    --name: #8fd3b3;
   }
 }
 :root[data-theme="harbor"] {
@@ -97,6 +101,7 @@
   --side-ink: #eef4fa;
   --side-quiet: #b1c3d4;
   --side-open: #26425d;
+  --name: #9cc7f0;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="harbor"] {
@@ -114,6 +119,7 @@
     --side-ink: #e8eff6;
     --side-quiet: #9aabbc;
     --side-open: #22303f;
+    --name: #9cc7f0;
   }
 }
 /* Newsreader for words from 18 px, and Hanken Grotesk for amounts, controls and notes. */
@@ -125,7 +131,8 @@
   --beside: 0px; /* what the places take of the window: here at the left */
   --under: 0px; /* and here at the bottom */
   --chat: 0px; /* and the chat at the right */
-  --top: 0px; /* and the apps, where they stay at the top */
+  --bar: 56px; /* the height of the brand and the apps, along the top */
+  --top: 0px; /* and what they take, where they stay at the top */
   --moment-bars: 500ms;
   --moment-month-closes: 800ms;
 }
@@ -141,7 +148,6 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
 h1, h2, h3, h4 { font-family: var(--words); font-weight: 500; }
 strong, b { font-weight: 600; } /* a browser would take it to 700, or 900 */
 h1 { display: flex; align-items: center; gap: 8px; font-size: 22px; }
-h1 circle { fill: var(--act); }
 h2 { font-size: 28px; font-weight: 400; line-height: 1.29; letter-spacing: -0.015em; overflow-wrap: anywhere; }
 h3 { font-size: 22px; line-height: 1.45; }
 h3::first-letter { text-transform: uppercase; }
@@ -276,18 +282,45 @@ html:has(.saves > .note) [role="status"].note.low:not(.empty) { position: static
 .no-model p + p { margin-top: 4px; }
 .plain, main > .note:not(.empty) { margin: 24px clamp(16px, 4vw, 48px); }
 
-/* The apps, along the top, where there are several. */
-.apps { padding: 0 clamp(16px, 4vw, 48px); border-bottom: 1px solid var(--line); background: var(--ground); }
-.apps ul { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 0; padding: 0; list-style: none; }
-.apps a { display: flex; align-items: center; min-height: 47px; border-bottom: 3px solid transparent; color: var(--quiet); text-decoration: none; }
-.apps a:hover { color: var(--ink); }
-.apps [aria-current] { border-bottom-color: var(--act); color: var(--ink); -webkit-text-stroke: 0.5px currentColor; }
+/* The brand and the apps, along the top: one dark surface with the places at the side, and the page lies on it. */
+.apps { position: relative; z-index: 12; display: flex; align-items: center; height: var(--bar); padding: 0 8px; background: var(--side); color: var(--side-ink); }
+.apps ul { margin: 0; padding: 0; list-style: none; }
+.apps ul a { display: flex; align-items: center; color: inherit; text-decoration: none; }
+.apps [aria-current] { font-weight: 600; }
+.fort { flex: none; width: 20px; height: 20px; fill: currentColor; }
+.brand { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 40px; padding: 0 8px; border: 0; border-radius: 4px; background: none; color: var(--side-ink); font: 600 18px/1.45 var(--plain); letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
+.brand-name { overflow: hidden; text-overflow: ellipsis; }
+.brand b { color: var(--name); }
+a.brand:hover { color: var(--side-ink); }
+.brand:hover:not([aria-disabled]) { background: color-mix(in srgb, var(--side-open) 50%, var(--side)); }
+.brand[aria-expanded="true"]:not([aria-disabled]) { background: var(--side-open); }
+.apps :focus-visible { outline-color: var(--side-ink); outline-offset: -3px; }
 @media (min-width: 960px) {
-  :root:has(.apps) { --top: 48px; scroll-padding-top: calc(var(--top) + 16px); }
-  .apps { position: sticky; top: 0; z-index: 12; height: var(--top); padding: 0 24px; overflow-x: auto; }
-  .apps ul { flex-wrap: nowrap; white-space: nowrap; }
-  .apps a:focus-visible { outline-offset: -4px; }
+  :root { --top: var(--bar); scroll-padding-top: calc(var(--top) + 16px); }
+  .apps { position: sticky; top: 0; }
+  .apps > button { display: none; }
+  .apps > a.brand { flex: none; width: 200px; margin-right: 8px; padding: 0 16px; } /* the same everywhere, or the names would move */
+  .apps ul { display: flex; min-width: 0; white-space: nowrap; overflow-x: auto; }
+  .apps ul a { justify-content: center; min-width: 112px; min-height: 40px; padding: 0 16px; border-radius: 4px; color: var(--side-quiet); }
+  .apps ul span::after { content: attr(data-t) / ""; display: block; height: 0; overflow: hidden; font-weight: 600; visibility: hidden; } /* room for the bold one, so that no name moves */
+  .apps ul a:hover { background: color-mix(in srgb, var(--side-open) 50%, var(--side)); color: var(--side-ink); }
+  .apps ul [aria-current], .apps ul [aria-current]:hover { background: var(--side-open); color: var(--side-ink); }
+  /* The page's two upper corners. They stay with the bar while the page moves under it. */
+  .apps::before, .apps::after { content: ""; position: absolute; top: 100%; width: 8px; height: 8px; pointer-events: none; }
+  .apps::before { left: var(--beside); background: radial-gradient(circle at 100% 100%, transparent 8px, var(--side) 8px); }
+  .apps::after { right: 0; background: radial-gradient(circle at 0 100%, transparent 8px, var(--side) 8px); }
 }
+@media (max-width: 959px) {
+  .apps:has(> button) > a.brand { display: none; }
+  .apps > .brand { max-width: calc(100% - 160px); min-height: 48px; } /* the rest is for the chat and Menu */
+  .apps > button::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 4px 4px; border: solid; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .apps:not(.open) > ul { display: none; }
+  .apps > ul { position: absolute; top: 100%; left: 8px; width: min(280px, calc(100vw - 16px)); max-height: calc(100dvh - var(--bar) - 8px); overflow-y: auto; padding: 4px; border: 1px solid var(--quiet); border-radius: 8px; background: var(--ground); color: var(--ink); }
+  .apps ul a { min-height: 48px; padding: 4px 12px; border-left: 3px solid transparent; }
+  .apps ul [aria-current] { border-left-color: var(--act); background: var(--tick); }
+  .apps ul :focus-visible { outline-color: var(--ink); }
+}
+@media (max-width: 379px) { .apps .brand-name:has(b) > span { display: none; } } /* the sign stands for it */
 
 /* The places: down the side, and on a narrow screen five along the bottom with the rest behind Menu. */
 .side ul { margin: 0; padding: 0; list-style: none; }
@@ -301,9 +334,7 @@ html:has(.saves > .note) [role="status"].note.low:not(.empty) { position: static
 @media (min-width: 960px) {
   :root { --beside: 216px; }
   .desk { display: grid; grid-template-columns: var(--beside) minmax(0, 1fr); }
-  .side { position: sticky; top: var(--top); display: flex; flex-direction: column; height: calc(100vh - var(--top)); padding: 32px 12px 24px; overflow-y: auto; background: var(--side); color: var(--side-ink); }
-  .side h1 { margin: 0 0 24px; padding: 0 12px; font-size: 18px; } /* the name of the app, on one line */
-  .side h1 circle { fill: var(--count); }
+  .side { position: sticky; top: var(--top); display: flex; flex-direction: column; height: calc(100vh - var(--top)); padding: 24px 12px; overflow-y: auto; background: var(--side); color: var(--side-ink); }
   .side a { display: flex; justify-content: space-between; align-items: center; min-height: 40px; margin-bottom: 2px; padding: 8px 12px; border-radius: 4px; }
   .side a:is(:hover, [aria-current]) { background: var(--side-open); color: var(--side-ink); }
   .side [aria-current] { font-weight: 600; }
@@ -317,7 +348,8 @@ html:has(.saves > .note) [role="status"].note.low:not(.empty) { position: static
 @media (max-width: 959px) {
   :root { --under: 60px; }
   html { scroll-padding-bottom: calc(var(--under) + 16px); }
-  .side { position: relative; z-index: 11; display: flex; justify-content: space-between; align-items: center; padding: 8px clamp(16px, 4vw, 48px); }
+  .side { position: relative; z-index: 13; display: flex; align-items: center; width: fit-content; min-height: var(--bar); margin: calc(-1 * var(--bar)) 0 0 auto; padding: 4px 16px; color: var(--side-ink); } /* in the same row as the brand */
+  .side :focus-visible { outline-color: var(--side-ink); }
   .five { position: fixed; z-index: 10; inset: auto 0 0; padding: 0 clamp(8px, 4vw, 16px); background: var(--side); color: var(--side-ink); }
   .five ul { display: flex; justify-content: space-between; max-width: 640px; margin: 0 auto; }
   .five a { display: flex; justify-content: center; align-items: center; gap: 4px; min-width: 44px; height: var(--under); border-top: 3px solid transparent; font-size: 13px; white-space: nowrap; }
@@ -327,9 +359,13 @@ html:has(.saves > .note) [role="status"].note.low:not(.empty) { position: static
   .five .count { min-width: 20px; padding: 0 4px; line-height: 20px; }
   .rest > nav { display: flex; align-items: center; gap: 20px; }
   .rest a { display: flex; align-items: center; min-height: 44px; }
-  .rest a, .rest .menu { text-decoration: underline; text-decoration-color: var(--act); text-underline-offset: 0.17em; }
+  .rest a, .rest .link { color: inherit; text-decoration: underline; text-decoration-color: var(--name); text-underline-offset: 0.17em; }
   .rest [aria-current] { font-weight: 600; }
-  #menu { position: absolute; top: 100%; right: 16px; width: min(320px, calc(100vw - 32px)); padding: 12px 20px; border: 1px solid var(--quiet); border-radius: 8px; background: var(--ground); }
+  #menu { position: absolute; top: 100%; right: 16px; width: min(320px, calc(100vw - 32px)); padding: 12px 20px; border: 1px solid var(--quiet); border-radius: 8px; background: var(--ground); color: var(--ink); }
+  .side > button:hover:not([aria-disabled]), .rest .link:hover:not([aria-disabled]), .rest nav > ul a:hover { background: none; color: inherit; text-decoration-thickness: 3px; }
+  .rest .cap { text-decoration: inherit; }
+  #menu a { text-decoration-color: var(--act); }
+  #menu :focus-visible { outline-color: var(--ink); }
   .rest:not(.open) #menu { display: none; }
   #menu .who { margin: 12px 0 4px; }
   .tabs { padding-top: 8px; }
@@ -410,10 +446,9 @@ body:has(> .alone) { display: flex; flex-direction: column; height: 100dvh; }
   :root:has(.alone) { --beside: 280px; }
   .desk.alone { grid-template: minmax(0, 1fr) / var(--beside) minmax(0, 1fr); }
   .alone > .side { height: auto; min-height: 0; overflow: hidden; }
-  .chats > h1 { margin-bottom: 16px; }
   .chats > .chats-new { margin: 0 12px 16px; border-color: var(--side-quiet); background: none; color: var(--side-ink); }
   .chats > .chats-latest { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
-  .chats > .chats-all { min-height: 40px; margin: 4px 0 0; padding: 0 12px; border-radius: 4px; text-align: left; color: var(--side-ink); }
+  .chats > .chats-all { min-height: 40px; margin: 4px 0 0; padding: 0 12px; border-radius: 4px; text-align: left; color: var(--side-ink); text-decoration-color: var(--name); }
   .chats > button:is(:hover, .chats-all[aria-expanded="true"]) { background: var(--side-open); }
   .chats > .who { margin-top: auto; padding-top: 12px; }
   .chats-latest button:is(:hover, [aria-current]) { background: var(--side-open); color: var(--side-ink); }
@@ -424,10 +459,13 @@ body:has(> .alone) { display: flex; flex-direction: column; height: 100dvh; }
 @media (max-width: 959px) {
   .alone { display: flex; flex-direction: column; }
   :root:has(.alone) { --under: 0px; }
-  .chats { flex-wrap: wrap; gap: 8px 20px; border-bottom: 1px solid var(--line); }
-  .chats > h1 { flex: 1; margin: 0; }
+  .chats { gap: 0 16px; }
+  .chats > button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font-weight: 400; text-decoration: underline; text-decoration-color: var(--name); text-underline-offset: 0.17em; }
+  .chats > button[data-off] { color: var(--side-quiet); text-decoration: none; }
   .chats-latest { display: none; }
-  .chats > .who { flex: 0 0 100%; }
+  .chats > .who { position: absolute; top: 100%; right: 16px; padding-top: 8px; }
+  .chats > .who :focus-visible { outline-color: var(--ink); } /* it stands on the page */
+  .chats:has([aria-expanded="true"]) { margin-bottom: var(--bar); } /* room for it */
   .chats:not(:has([aria-expanded="true"])) > .who { display: none; }
 }
 @media (max-height: 480px) { /* also at a high zoom: the window scrolls, and not a part of it */
