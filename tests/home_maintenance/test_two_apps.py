@@ -32,7 +32,7 @@ from redoubt.cli import main
 from redoubt.db.bootstrap import APP_ROLE
 from redoubt.db.packs import ENTRY_POINT_GROUP, PackDb
 from redoubt.db.settings import SUPERUSER, DbSettings
-from redoubt.messages import AssistantMessage
+from redoubt.messages import AssistantMessage, UserMessage
 
 IN_HOUSE, IN_GARDEN = "/api/apps/home_maintenance", "/api/apps/garden"
 QUESTION = "What is late?"
@@ -450,3 +450,38 @@ def test_a_change_from_one_app_is_followed_and_undone_from_the_other(
     ).json()
     assert owner.post(f"{IN_GARDEN}/proposals/{back['proposal']}/approve").status_code == 200
     assert owner.http.get(f"{IN_GARDEN}/chat").json()["turns"][0]["decided"] == "undone"
+
+
+def test_what_code_told_the_model_names_the_right_tool_in_another_app(
+    owner: Browser, scripted: Callable[..., FakeProvider]
+) -> None:
+    """It was told to look again in the garden. The person's own words stay as they are."""
+    model = scripted(
+        sql("run_query_garden", "SELECT name FROM ask.beds WHERE name = 'nowhere'"),
+        answer("None."),
+        answer("I can't tell."),
+        answer("Some."),
+    )
+    chat_in_house(owner, "What does run_query_garden do?", "garden")
+    chat_in(IN_GARDEN, owner, "And now?")
+    said = [one.content for one in model.requests[3].messages if isinstance(one, UserMessage)]
+    assert said[0] == "What does run_query_garden do?"
+    assert "run_query once more" in said[1] and "run_query_garden" not in said[1]
+
+
+def test_a_chat_that_was_deleted_elsewhere_does_not_go_on(
+    owner: Browser, scripted: Callable[..., FakeProvider], built_settings: DbSettings
+) -> None:
+    """`redoubt app remove` deletes chats while the server runs. What was said in one must not reach
+    the model again, or be kept again under the name of the app that is still here."""
+    model = scripted(answer("The secret is oars."), answer("I can't tell."))
+    chat_in_house(owner, "What is the secret?")
+    old = owner.http.get(f"{IN_HOUSE}/chat").json()["id"]
+    with built_settings.connect(SUPERUSER, autocommit=True) as conn:
+        conn.execute("delete from chat")
+    shown = owner.http.get(f"{IN_GARDEN}/chat").json()
+    assert shown["turns"] == [] and shown["id"] != old
+    chat_in(IN_GARDEN, owner, "Sum up what you found")
+    assert "oars" not in str(model.requests[1].messages)
+    (only,) = owner.http.get(f"{IN_GARDEN}/chats").json()["chats"]
+    assert only["id"] != old

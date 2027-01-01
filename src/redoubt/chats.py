@@ -34,6 +34,7 @@ class Talk:
 
     id: UUID = field(default_factory=uuid4)
     turns: list[Turn] = field(default_factory=lambda: [])
+    kept: bool = False  # in the database, so that it is gone for good once it isn't there
 
 
 @dataclass(frozen=True)
@@ -46,8 +47,9 @@ class Kept:
     apps: Sequence[str]  # those that its questions were put to, in order of name
 
 
-def keep(conn: Connection, member: UUID, talk: UUID, turn: Turn) -> None:
-    """Add a turn that has ended. The first one begins the conversation."""
+def keep(conn: Connection, member: UUID, talk: UUID, turn: Turn, begins: bool = True) -> None:
+    """Add a turn that has ended. `begins`: the conversation isn't kept yet. One that was kept and
+    is gone by now was deleted, also with an app that it used, so nothing brings it back."""
     came = {
         "app": turn.app,
         "about": turn.about,
@@ -64,10 +66,12 @@ def keep(conn: Connection, member: UUID, talk: UUID, turn: Turn) -> None:
     plain = strip_controls_value(json.loads(json.dumps(came, default=str)))
     with conn.transaction():
         as_member(conn, member, THE_MEMBER)
-        conn.execute(
-            "insert into chat (id, membership_id, app) values (%s, %s, %s) on conflict do nothing",
-            (talk, member, turn.app),
-        )
+        if begins:
+            conn.execute(
+                "insert into chat (id, membership_id, app) values (%s, %s, %s)"
+                " on conflict do nothing",
+                (talk, member, turn.app),
+            )
         conn.execute(
             "insert into chat_turn (chat_id, membership_id, at, asked, came)"
             " values (%s, %s, %s, %s, %s)",
@@ -96,6 +100,12 @@ def how_many(conn: Connection, member: UUID) -> int:
     return 0 if row is None else row[0]
 
 
+def is_kept(conn: Connection, member: UUID, id: UUID) -> bool:
+    with conn.transaction():
+        as_member(conn, member, THE_MEMBER)
+        return conn.execute("select 1 from chat where id = %s", (id,)).fetchone() is not None
+
+
 def read(conn: Connection, member: UUID, id: UUID) -> Talk | None:
     """The whole conversation, or None if this member has none like it."""
     with conn.transaction():
@@ -105,7 +115,7 @@ def read(conn: Connection, member: UUID, id: UUID) -> Talk | None:
             " where c.id = %s order by t.id",
             (id,),
         ).fetchall()
-    return Talk(id, [_turn(*row) for row in rows]) if rows else None
+    return Talk(id, [_turn(*row) for row in rows], kept=True) if rows else None
 
 
 def delete(conn: Connection, member: UUID, id: UUID | None) -> int:

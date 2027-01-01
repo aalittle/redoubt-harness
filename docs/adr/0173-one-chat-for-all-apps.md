@@ -12,7 +12,7 @@ Each app had its own chats, and one of them open. With two apps in one window, t
 2. **Each question is put to one app: the one that is open.** Its skills, checks and changes are the ones that the model has for that question. The other apps can be ticked, as in [ADR 0167](0167-a-query-tool-for-each-app.md). In a chat that goes on in another app, the apps it has used are ticked.
 3. **An answer says which app its rows are from,** unless that is the open one. Its steps open in the app that it was put to, and a saved change is undone there.
 4. **The model reads an earlier query under the name that its app's tool has now.** `run_query` is always the tool of the app that is asked. In a turn that was put to another app it is renamed to `run_query_<app>`. Otherwise the model would take one app's tables for the other's.
-5. **Removing an app deletes each chat in which it was asked or looked in,** all of it. The question before it says how many, and that what they say about other apps goes too.
+5. **Removing an app deletes each chat in which it was asked or looked in,** all of it. The question before it says how many, and that what they say about other apps goes too. A server that runs meanwhile forgets them as well: it asks the database whether an open chat is still there, and never brings back one that was deleted.
 6. **Each turn is kept with the name of its app.** A turn from before this has the app that its chat began in. So there is no migration.
 
 ## Rejected

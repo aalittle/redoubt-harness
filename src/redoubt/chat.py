@@ -23,7 +23,7 @@ from redoubt.agents import AgentSpec, AnyTool, ChatPart, Check, PackSpec
 from redoubt.approvals import Connection
 from redoubt.ask import Caller, run_question
 from redoubt.loop import Became, Limits, RunResult, settled
-from redoubt.messages import AssistantMessage, Message, ToolCall
+from redoubt.messages import AssistantMessage, Message, ToolCall, UserMessage
 from redoubt.providers.base import ModelProvider
 from redoubt.tools import Proposal, Role, Table, Tool, ToolContext, ToolError, ToolResult
 
@@ -164,7 +164,8 @@ def query_of(app: str) -> str:
 
 def _as_told(turn: Sequence[Message], put_to: str, now: str) -> Sequence[Message]:
     """An earlier turn, with each query under the name that its app's tool has in this one. In a
-    turn that was put to another app, `run_query` looked in that one."""
+    turn that was put to another app, `run_query` looked in that one. What code told the model there
+    names the tools too. The first message is the person's own, and stays as it is."""
     if put_to in ("", now):
         return turn
     names = {QUERY: query_of(put_to), query_of(now): QUERY}
@@ -173,12 +174,17 @@ def _as_told(turn: Sequence[Message], put_to: str, now: str) -> Sequence[Message
         name = names.get(one.function.name, one.function.name)
         return one.model_copy(update={"function": one.function.model_copy(update={"name": name})})
 
-    return [
-        one.model_copy(update={"tool_calls": [call(each) for each in one.tool_calls]})
-        if isinstance(one, AssistantMessage) and one.tool_calls
-        else one
-        for one in turn
-    ]
+    def told(at: int, one: Message) -> Message:
+        if isinstance(one, AssistantMessage) and one.tool_calls:
+            return one.model_copy(update={"tool_calls": [call(each) for each in one.tool_calls]})
+        if isinstance(one, UserMessage) and at > 0:
+            text = re.sub(
+                rf"\b{QUERY}\w*", lambda found: names.get(found[0], found[0]), one.content
+            )
+            return one.model_copy(update={"content": text})
+        return one
+
+    return [told(at, one) for at, one in enumerate(turn)]
 
 
 def _query(

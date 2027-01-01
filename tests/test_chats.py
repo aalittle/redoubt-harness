@@ -150,3 +150,16 @@ def test_a_backup_holds_no_chat(world: World, tmp_path: Path) -> None:
 def test_an_id_that_is_no_chat(world: World) -> None:
     assert chats.read(world.conn, world.id("ann"), UUID(int=0)) is None
     assert chats.delete(world.conn, world.id("ann"), UUID(int=0)) == 0
+
+
+def test_a_deleted_chat_is_not_brought_back_by_its_next_turn(world: World) -> None:
+    """It can be deleted while the model still works on an answer in it."""
+    ann, talk = world.id("ann"), uuid4()
+    chats.keep(world.conn, ann, talk, turn())
+    assert chats.is_kept(world.conn, ann, talk) and not chats.is_kept(
+        world.conn, world.id("bo"), talk
+    )
+    chats.delete(world.conn, ann, talk)
+    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+        chats.keep(world.conn, ann, talk, turn("And then?"), begins=False)
+    assert world.one("select count(*) from chat") == 0

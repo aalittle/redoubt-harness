@@ -203,7 +203,8 @@ def say(here: Here, body: ChatBody, request: Request) -> dict[str, Any]:
                 for one in waiting:
                     if one.id == turn.proposal:
                         turn.change = ": ".join(value for _, value in one.summary[:2])
-                chats.keep(conn, member.id, talk.id, turn)
+                chats.keep(conn, member.id, talk.id, turn, begins=not talk.kept)
+                talk.kept = True
         except Exception as error:
             here.log.failed("POST /api/chat", f"could not keep a turn: {type(error).__name__}")
             turn.notices = [*turn.notices, NOT_KEPT]
@@ -316,9 +317,12 @@ def _called(apps: dict[str, Other], name: str) -> str:
 
 
 def _open(conn: Connection, here: Server, member: UUID) -> Talk:
-    """What this member has open. After a start of the server it is what they said last."""
+    """What this member has open. After a start of the server it is what they said last. Not one
+    that was deleted elsewhere, as `redoubt app remove` does while the server runs."""
     if (talk := here.chats.get(member)) is not None:
-        return talk
+        if not talk.kept or chats.is_kept(conn, member, talk.id):
+            return talk
+        here.chats.pop(member, None)
     last = next(iter(chats.kept(conn, member, 1)), None)
     talk = None if last is None else chats.read(conn, member, last.id)
     return here.chats.setdefault(member, talk or Talk())  # the first one, if two tabs ask at once
