@@ -865,7 +865,7 @@ td.unbroken { white-space: nowrap; }
 .figures section > h3 { margin-bottom: 12px; font-size: 22px; }
 .figures h4 { font-size: 22px; line-height: 1.45; }
 .figures section > .quiet { margin: 8px 0; }
-.figures section > ul:not(.bars, .lines) { padding-left: 20px; }
+.figures section > ul:not(.bars, .lines, .key) { padding-left: 20px; }
 .line-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; overflow-wrap: anywhere; }
 .lines { padding: 0; list-style: none; }
 .lines > li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
@@ -1052,15 +1052,30 @@ button.part .what { text-decoration: underline; text-decoration-color: var(--qui
 .figures > .start { justify-self: start; }
 /* The same thing over time: a column for each step, and a press on one opens it. What is kept beside
    a step stands open on top of it. */
-.past > ol { display: flex; height: 260px; padding: 0; list-style: none; }
+.past > ol { display: flex; padding: 0; list-style: none; }
 .past li { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-.past .step { display: flex; flex: 1; flex-direction: column; align-items: stretch; justify-content: end; width: 100%; min-height: 0; padding: 0 8px; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: none; }
+.past .step { position: relative; display: flex; flex-direction: column; align-items: stretch; justify-content: end; width: 100%; padding: 0 8px; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: none; }
 .past button.step:hover { background: var(--tick); }
 .past button.step:active { background: var(--line); }
 .past .step i { flex: none; border: 1px solid var(--act); background: var(--act); }
 .past .step .above { margin-bottom: 2px; background: none; }
 .past .step .so-far { border-style: dashed; background: var(--band); }
-.past .over { margin-bottom: 4px; font: 600 13px/18px var(--plain); font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
+.past .over { font: 600 13px/18px var(--plain); font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
+/* What stands under zero, and the line across. Each differs in shape too. The line has an edge in the
+   color of the page, so that it is seen on a column. */
+.past .step.sides { border-bottom-color: transparent; }
+.past .below { flex: none; display: flex; flex-direction: column; margin: 0 -8px; padding: 0 8px; border-top: 1px solid var(--ink); }
+.past .step .under, .past .key .under::before { background: repeating-linear-gradient(45deg, var(--act) 0 2px, transparent 2px 6px); }
+.past .across { position: absolute; left: 0; right: 0; display: grid; justify-items: center; height: 0; }
+.past .across::before { content: ""; position: absolute; left: 0; right: 0; top: -2px; border-top: 3px solid var(--ink); box-shadow: 0 1px var(--ground), 0 -1px var(--ground); }
+.past .across b { position: absolute; transform: translateY(-50%); padding: 0 4px; border-radius: 4px; background: var(--ground); font: 600 13px/18px var(--plain); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.past li:has(.across) { container-type: inline-size; }
+@container (max-width: 64px) { .past .across b { display: none; } }
+:is(.past, .wholes) > .key { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 8px 0 16px; padding: 0; list-style: none; font: 15px/21px var(--plain); }
+:is(.past, .wholes) .key li { display: flex; flex: none; flex-direction: row; align-items: center; gap: 8px; }
+.past .key li { position: static; height: auto; }
+.past .key li::before { content: ""; position: static; width: 16px; height: 12px; border: 1px solid var(--act); background: var(--act); }
+.past .key .across::before { height: 0; border: 0; border-top: 3px solid var(--ink); box-shadow: none; }
 .past .when { color: var(--quiet); font: 13px/24px var(--plain); text-align: center; }
 .past .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 24px; }
 .past .foot > .quiet { font: 13px/18px var(--plain); }
@@ -1070,7 +1085,8 @@ button.part .what { text-decoration: underline; text-decoration-color: var(--qui
   .past:not(.few) .over, .past:not(.few) .when > span { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) { /* the columns move to their new amounts */
-  .past .step i { transition: height var(--moment-bars) cubic-bezier(0.3, 0, 0.2, 1); }
+  .past .step i, .past .below { transition: height var(--moment-bars) cubic-bezier(0.3, 0, 0.2, 1); }
+  .whole-bar i { transition: width var(--moment-bars) cubic-bezier(0.3, 0, 0.2, 1); }
 }
 .numbers summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 600; }
 .numbers table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -1228,6 +1244,15 @@ button.grid-name:hover:not([aria-disabled]) { background: none; text-decoration:
   .flow.deep { display: block; }
   .flow.deep .tag { left: calc(38% + 24px); right: 33%; }
 }
+
+/* A few wholes on one scale. Each part has a color, which the key names. */
+.wholes .line-head { margin: 12px 0 4px; }
+.wholes .line-head > span { font-variant-numeric: tabular-nums; }
+.whole-bar { display: flex; height: 40px; }
+.whole-bar i { min-width: 4px; border-right: 2px solid var(--ground); border-radius: 4px; }
+.whole-bar i:last-child { border-right: 0; }
+.wholes > .key { margin: 16px 0 0; }
+.wholes .key i { flex: none; width: 12px; height: 12px; border-radius: 4px; }
 
 /* What an agent looks into. Each label has a shape and a word, so that it isn't told by colour. */
 .by { flex: none; justify-self: start; color: var(--quiet); font: 400 13px/1.38 var(--plain); }

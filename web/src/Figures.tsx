@@ -18,6 +18,7 @@ import { Offer } from "./Inquiry";
 import { Choices } from "./Choices";
 import { Finding } from "./Finding";
 import { Add } from "./Taught";
+import { Bars } from "./Bars";
 import { Flow } from "./Flow";
 import { Past } from "./Past";
 import { headed, written } from "./cells";
@@ -341,6 +342,8 @@ function Blocks({
           <Past key={index} block={block} onGo={around.onGo && ((to) => around.onGo?.(to, block.question))} />
         ) : block.type === "flow" ? (
           <Flow key={index} block={block} />
+        ) : block.type === "bars" ? (
+          <Bars key={index} block={block} />
         ) : block.type === "inquiry" && around.onLook && block.here ? (
           <Why
             key={block.pick}
