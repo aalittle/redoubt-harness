@@ -112,10 +112,20 @@ class Finds(Protocol):
         ...
 
 
-def screen_json(view: ScreenView, asked: Sequence[Question]) -> dict[str, Any]:
+# What the page of sentences draws, `PackSurface.letter`. See `Part` in web/src/Letter.tsx.
+ON_LETTER = (Paragraph, Listing, Past, Inquiry)
+
+
+def screen_json(
+    view: ScreenView, asked: Sequence[Question], *, letter: bool = False
+) -> dict[str, Any]:
     """What the browser gets. Refuses a figure whose question was not asked: a number with no
-    question behind it can't be checked, so it must not be shown."""
+    question behind it can't be checked, so it must not be shown. Refuses also a block that the page
+    of sentences has no way to draw, which would be missing without a word."""
     known = {question.id for question in asked}
+    if letter and (lost := [b for b in view.blocks if not isinstance(b, ON_LETTER)]):
+        names = ", ".join(sorted({type(block).__name__ for block in lost}))
+        raise SurfaceError(f"the page of sentences can't draw: {names}")
     blocks: list[dict[str, Any]] = []
     for block in view.blocks:
         if isinstance(block, Notices):
@@ -160,6 +170,9 @@ def _fits(grid: Grid) -> None:
         raise SurfaceError(f"two rows have the same id: {grid.label}")
     if lost := [row.id for row in grid.rows if groups and row.group not in groups]:
         raise SurfaceError(f"these rows are in no group: {', '.join(lost)}")
+    forms = {one.form for one in grid.forms}
+    if lost := [row.id for row in grid.rows if not forms.issuperset(row.forms)]:
+        raise SurfaceError(f"rows offer a form that the grid doesn't have: {', '.join(lost)}")
     if not grid.questions:
         raise SurfaceError(f"the rows name no question: {grid.label}")
 

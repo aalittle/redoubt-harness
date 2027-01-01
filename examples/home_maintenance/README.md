@@ -90,11 +90,12 @@ A house that you loaded before this was added has no costs in it. They come in a
 | `screen.py` | What the web page shows. The app draws nothing itself. |
 | `cost_screen.py` | The Costs page: what was paid each month, and what it went to. |
 | `todo_screen.py` | Late work and coming work, as To do shows them. |
+| `checks.py` | What code works out for the chat: what is late, all about one thing, and what the work costs. |
 | `costs.py` | What the work cost, and what the work ahead will come to. |
 | `adviser.py` | The two agents for open questions, and the rule that answers without a model. |
 | `asking.py` | Questions such as "What is late?", read by rules. |
 | `score.py` | 31 made-up houses and 42 questions with a known answer, to measure the agents. |
-| `command.py` | `redoubt house load`, `house first` and `house ask`. |
+| `command.py` | `redoubt house load`, `house first` and `house ask`. `load` uses the household that is there if it is for made-up data and has no house log, and makes one if there is none. |
 | `pack.py` | All of the above, handed to the harness. |
 | `pyproject.toml` | How Redoubt finds the app. |
 

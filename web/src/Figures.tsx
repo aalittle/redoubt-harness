@@ -16,6 +16,7 @@ import { AddingUp, Failure, Loading, Message } from "./messages";
 import { asText, Ending, Heading, plural, useAction, useMeant, when } from "./shared";
 import { Offer } from "./Inquiry";
 import { Choices } from "./Choices";
+import { Finding } from "./Finding";
 import { Add } from "./Taught";
 import { Past } from "./Past";
 import { headed, written } from "./cells";
@@ -222,7 +223,12 @@ export function Figures({
             <div className="finding">
               <div className={led ? "filters named" : "filters"}>
                 {filters.words.map((word, at) =>
-                  word.options.length === 0 ? null : (
+                  word.text !== null ? (
+                    <div key={word.name} className="field">
+                      {!led && <span aria-hidden="true">{word.name}</span>}
+                      <Finding word={word} onFind={(to) => change(at, to)} />
+                    </div>
+                  ) : word.options.length === 0 ? null : (
                     <div key={word.name} className="field">
                       {!led && <span aria-hidden="true">{word.name}</span>}
                       <Choices word={word} chosen={picks[at] ?? word.chosen} named={led !== undefined} onChoose={(to) => change(at, to)} />
@@ -341,7 +347,7 @@ function Blocks({
         ) : block.type === "adding" ? (
           owner && <Adding key={index} block={block} />
         ) : block.type === "grid" && block === grids[0] ? (
-          <Grids key={index} grids={grids} owner={owner} />
+          <Grids key={index} grids={grids} owner={owner} onGo={around.onGo} />
         ) : null,
       )}
       <Ending limits={view.limits} about={explains(view.blocks)} />

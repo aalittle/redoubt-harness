@@ -12,7 +12,7 @@ A `Notices` block. Each answer is a form of the app. Redoubt Home asks about lat
 
 ## Amounts, and how they changed
 
-A `Figure` is one number, and a press on it lists the rows that it counts. A `Past` is one column for each month, or for any other step in time, with the numbers as text under it. `Filters` are lists that narrow all of it. The Costs page of Redoubt Home has the three. The app's `picked` gets what the lists are set to, and may only compare it with what the app knows.
+A `Figure` is one number, and a press on it lists the rows that it counts. A `Past` is one column for each month, or for any other step in time, with the numbers as text under it. `Filters` are lists that narrow all of it, and one can be a field to type in (`typed`), for an app with more records than a page shows. The Costs page of Redoubt Home has the three. The app's `picked` gets what the lists are set to, and may only compare it with what the app knows. What was typed comes as one part of that, which `typed_in` reads. It is a person's own text, so an app looks for it and never runs it.
 
 ## What to do next
 

@@ -74,11 +74,15 @@ from redoubt.surface import (
     Tally,
     Taught,
     Theme,
+    Together,
     Told,
     TrackRecord,
     Way,
     Word,
     Wording,
+    typed,
+    typed_in,
+    typed_part,
 )
 
 __all__ = [
@@ -155,9 +159,13 @@ __all__ = [
     "Tally",
     "Taught",
     "Theme",
+    "Together",
     "Told",
     "TrackRecord",
     "Way",
     "Word",
     "Wording",
+    "typed",
+    "typed_in",
+    "typed_part",
 ]

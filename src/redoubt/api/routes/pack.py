@@ -66,6 +66,9 @@ def pack(here: Here, request: Request) -> dict[str, Any]:
             "no_model": here.services.no_model(),
             "model_fix": here.services.model_fix(),
             "no_app": here.services.no_app,
+            "chat": here.services.no_app is None
+            and here.services.pack is not None
+            and here.services.pack().chat is not None,
         }
     return strip_controls_value(result)
 
@@ -83,6 +86,7 @@ def agent(here: Here, request: Request) -> dict[str, Any]:
                 here.services.tests,
                 here.surface.inquirer,
                 here.services.model_about(),
+                here.services.suites,
             )
         )
 

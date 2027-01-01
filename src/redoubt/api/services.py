@@ -1,7 +1,7 @@
 """What the web server is given when it starts."""
 
 import secrets
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -19,7 +19,8 @@ from redoubt.surface import PackSurface, Screen
 
 @dataclass(frozen=True)
 class Services:
-    """Everything the server needs, passed in rather than looked up, so tests can supply it."""
+    """Everything the server needs, passed in rather than looked up, so tests can supply it. There
+    is one of these for each app that has screens."""
 
     settings: DbSettings
     kinds: Kinds
@@ -35,6 +36,7 @@ class Services:
     # reason.
     screens: Callable[[], tuple[str, Sequence[Screen]]] = lambda: ("", ())
     tests: Path | None = None  # where `redoubt evals` saves its results
+    suites: Collection[str] | None = None  # which of them are about this app. None: all
     # The model on this Mac, which loads when it is first asked, and the pack it is asked for.
     # `Models` when a person can change it on the page.
     local: ModelProvider | Models | None = None

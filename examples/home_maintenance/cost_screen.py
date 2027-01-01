@@ -27,17 +27,17 @@ from redoubt.app.screens import (
 COSTS = "costs"
 ALL = "all"
 MONTHS = 12  # columns, with this month as the last
-ITEMS = "SELECT item FROM ask.jobs UNION SELECT item FROM ask.repairs ORDER BY item"
+ITEMS = "SELECT item FROM home.jobs UNION SELECT item FROM home.repairs ORDER BY item"
 # Work that comes back and repairs are both paid for, so they are one list here.
 PAID = (
     "SELECT paid_on, what, cost FROM ("
-    "SELECT item, done_on AS paid_on, item || ': ' || job AS what, cost FROM ask.work"
-    " UNION ALL SELECT item, fixed_on, item || ': ' || repair, cost FROM ask.repairs WHERE fixed"
+    "SELECT item, done_on AS paid_on, item || ': ' || job AS what, cost FROM home.work"
+    " UNION ALL SELECT item, fixed_on, item || ': ' || repair, cost FROM home.repairs WHERE fixed"
     ") AS paid WHERE paid_on >= DATE '{first}' AND paid_on < DATE '{end}'{only}"
     " ORDER BY paid_on DESC, what"
 )
 OPEN = (
-    "SELECT item, repair, estimate FROM ask.repairs"
+    "SELECT item, repair, estimate FROM home.repairs"
     " WHERE NOT fixed AND estimate IS NOT NULL{only} ORDER BY estimate DESC, id"
 )
 

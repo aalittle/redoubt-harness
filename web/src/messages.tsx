@@ -91,7 +91,9 @@ export function Question({
       tabIndex={-1} // a click between its buttons stays in it, so Escape still closes it
       className="question"
       onKeyDown={(event) => {
-        if (event.key === "Escape" && !busy) onKeep();
+        if (event.key !== "Escape" || busy) return;
+        event.preventDefault(); // what it stands in stays open
+        onKeep();
       }}
     >
       <p ref={question} tabIndex={-1}>

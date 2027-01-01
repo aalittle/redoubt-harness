@@ -13,12 +13,15 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
+from redoubt.api import apps
+from redoubt.api.apps import OfAnApp
 from redoubt.api.guard import Guard, policy
 from redoubt.api.log import ServerLog
 from redoubt.api.replies import error_reply
 from redoubt.api.routes import (
     asking,
     changes,
+    chat,
     imports,
     looks,
     memory,
@@ -40,17 +43,36 @@ from redoubt.trace import SavedWithoutTrace, TraceError
 
 __all__ = ["Services", "create_app"]
 
-SUBJECTS = (people, changes, pack, screens, models, starting, queue, imports, memory, looks, asking)
+SUBJECTS = (
+    apps,
+    people,
+    changes,
+    pack,
+    screens,
+    models,
+    starting,
+    queue,
+    imports,
+    memory,
+    looks,
+    asking,
+    chat,
+)
 
 page = APIRouter()
 
 
-def create_app(services: Services) -> Guard:
-    """The whole server. Returns the guard, not the app inside it, so nothing can run it bare."""
+def create_app(services: Services, *others: Services) -> Guard:
+    """The whole server, with one `Services` for each app that has screens. Returns the guard, not
+    the app inside it, so nothing can run it bare."""
     server = Server(services)
+    servers = [server, *(Server(other, server) for other in others)]
+    for one in servers:
+        one.beside = (services, *others)
     # FastAPI's own docs pages load scripts from a CDN, so they are off.
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-    app.state.server = server
+    app.state.servers = servers
+    app.add_middleware(OfAnApp, names=[one.app for one in (services, *others) if one.app])
     # One flat list, not `include_router`, which keeps each router as a box of its own. The tests
     # that try every endpoint against the guard walk this list.
     for part in (*(subject.routes for subject in SUBJECTS), page):  # `page` takes what is left

@@ -3,6 +3,8 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from redoubt.surface.figures import Opens
+from redoubt.surface.forms import FormField
 from redoubt.surface.sheets import Adding
 
 
@@ -13,6 +15,8 @@ class GridColumn:
     about: str = ""  # a few words under the label, always shown
     means: str = ""  # all of it, behind "What the columns mean"
     amount: bool = False  # it stands at the right
+    # A row is a card on a narrow screen, with its fields in the opened row. This one is on the card
+    on_card: bool = False
 
 
 @dataclass(frozen=True)
@@ -43,6 +47,11 @@ class GridRow:
     kind: str = ""  # one of `Grid.kinds`
     later: bool = False  # left out until the person asks for these
     removable: bool = False  # opening it shows the grid's `removes`
+    # Those of `Grid.forms` that opening it offers, for what takes more than one answer
+    forms: Sequence[str] = ()
+    ways: Sequence[tuple[str, Opens]] = ()  # other screens about it, each in words for the button
+    # Where a query finds it, such as "home.jobs, id 3". The chat is told when it is asked about it
+    record: str = ""
 
 
 @dataclass(frozen=True)
@@ -58,10 +67,24 @@ class GridGroup:
 
 
 @dataclass(frozen=True)
+class Together:
+    """One change to all the rows that a person ticks, saved on the press and with one Undo. The
+    form gets `rows`, their ids with one to a line, and `field` and `value`."""
+
+    form: str
+    fields: Sequence[FormField]  # what can be changed, each with its options
+
+    def __post_init__(self) -> None:
+        if not self.fields:
+            raise ValueError("rows that can be ticked need something to change")
+
+
+@dataclass(frozen=True)
 class Grid:
     """Rows in groups that a person puts in order. Two on one screen are two tabs.
 
-    A form gets `row`, the id of a row. `edits` also gets `field` and `value`, and `places` gets
+    A form gets `row`, the id of a row. `edits` also gets `field` and `value`, and `was`, the value
+    that the person saw, to refuse to write over a change that they didn't see. `places` gets
     `group`, the label of a group, and `before`, the id of the row to stand before, or nothing for
     the end. Each form's change needs an `undo`, because what is changed here is saved at once.
     Someone who may only look sees the same rows as text."""
@@ -83,3 +106,6 @@ class Grid:
     removes: str = ""  # a press in an opened row that takes it out for good, and its words
     removes_label: str = ""
     adding: Adding | None = None
+    # What an opened row can offer. The form also gets `row`. It is saved on the press, with Undo.
+    forms: Sequence[Adding] = ()
+    together: Together | None = None  # a tick box on each row, to change several at once

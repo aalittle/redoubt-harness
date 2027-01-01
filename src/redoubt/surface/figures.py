@@ -1,8 +1,11 @@
 """Blocks of a screen: figures, lists, sentences and filters."""
 
+import re
+from base64 import urlsafe_b64decode, urlsafe_b64encode
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
+from unicodedata import category
 
 from redoubt.reading import Reading
 
@@ -158,14 +161,45 @@ class Paragraph:
     ways: Sequence[Way] = ()  # only an owner sees them
 
 
+LONGEST_TYPED = 100  # characters, in a field of `Filters`
+_UNSEEN = {"Cc", "Cf", "Co", "Cs", "Zl", "Zp"}  # controls, line ends and others that show nothing
+
+
+def typed_part(text: str) -> str:
+    """What was typed, as one part of a `pick`, whose parts are held apart by full stops."""
+    return urlsafe_b64encode(text.encode()).decode().rstrip("=")
+
+
+def typed_in(part: str) -> str | None:
+    """What was typed, or None if the page can't have sent this part. It is a person's own text:
+    only ever compare it with something, or show it."""
+    if re.fullmatch("[A-Za-z0-9_-]*", part) is None:
+        return None
+    try:
+        text = urlsafe_b64decode(part + "=" * (-len(part) % 4)).decode()
+    except ValueError:  # it is no base64, or no text
+        return None
+    # Not `isprintable`: a browser can know letters that this Python's tables don't have yet.
+    seen = not any(category(one) in _UNSEEN for one in text)
+    fits = seen and text == " ".join(text.split()) and len(text) <= LONGEST_TYPED
+    return text if fits and typed_part(text) == part else None
+
+
 @dataclass(frozen=True)
 class Word:
     """One list of `Filters`. With no options it is not shown, and `chosen` is
-    still sent back."""
+    still sent back. With a `text` it is a field to type in, and has no options."""
 
     name: str  # what the list is
     options: Sequence[Option]
-    chosen: str  # the `pick` of one of its options
+    chosen: str  # the `pick` of one of its options, or the `typed_part` of `text`
+    text: str | None = None  # what was typed. Empty: a field with nothing in it yet
+    example: str = ""  # in an empty field
+
+
+def typed(name: str, text: str = "", example: str = "") -> Word:
+    """A field of `Filters`, with what was typed in it."""
+    return Word(name, (), typed_part(text), text, example)
 
 
 @dataclass(frozen=True)
@@ -186,5 +220,7 @@ def check_words(words: Sequence[Word]) -> None:
     if any("." in pick for pick in picks):
         raise ValueError("a filter has a full stop in what is sent back")
     for word in words:
+        if word.text is not None and (word.options or typed_in(word.chosen) != word.text):
+            raise ValueError(f"{word.name!r} is a field, and doesn't send back what is in it")
         if word.options and word.chosen not in {option.pick for option in word.options}:
             raise ValueError(f"what is chosen for {word.name!r} is not in its list")

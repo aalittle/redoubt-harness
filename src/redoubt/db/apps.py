@@ -7,6 +7,7 @@ because the schemas and roles were made by it. See docs/adr/0146-add-and-remove-
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import LiteralString
 
 import psycopg
 from psycopg import errors, sql
@@ -32,6 +33,7 @@ class Holds:
     rows: int = 0
     waiting: int = 0  # changes that nobody has decided on
     notes: int = 0  # of all members. These stay
+    chats: int = 0  # of all members, about this app. No backup has them
 
 
 def recorded_apps(conn: psycopg.Connection[TupleRow]) -> list[PackDb]:
@@ -42,6 +44,13 @@ def recorded_apps(conn: psycopg.Connection[TupleRow]) -> list[PackDb]:
         "select name, read_role, read_schema from public.installed_app order by name"
     ).fetchall()
     return [PackDb(name, Path(), read_role, schema) for name, read_role, schema in rows]
+
+
+# The chats that hold something of an app: its own, and another app's that looked in it (ADR 0167).
+ABOUT: LiteralString = (
+    "(c.app = %(app)s or exists (select 1 from public.chat_turn t where t.chat_id = c.id"
+    " and t.came->'steps' @> jsonb_build_array(jsonb_build_object('app', %(app)s::text))))"
+)
 
 
 def what_it_holds(settings: DbSettings, pack: PackDb, harness_kinds: Sequence[str]) -> Holds:
@@ -61,7 +70,12 @@ def what_it_holds(settings: DbSettings, pack: PackDb, harness_kinds: Sequence[st
             (list(harness_kinds),),
         ).fetchone()
         assert row is not None
-        return Holds(len(tables), rows, *row)
+        said = None
+        if _has(conn, "public.chat"):
+            said = conn.execute(
+                "select count(*) from public.chat c where " + ABOUT, {"app": pack.name}
+            ).fetchone()
+        return Holds(len(tables), rows, row[0], row[1], 0 if said is None else said[0])
 
 
 def unsettled(settings: DbSettings, pack: PackDb) -> str | None:
@@ -79,7 +93,8 @@ def unsettled(settings: DbSettings, pack: PackDb) -> str | None:
             ):
                 return (
                     f"this version of {pack.name} reads through another login or schema than the"
-                    " one that is here, and Redoubt can't move it"
+                    " one that is here, and adding can't move it. To keep the data, back it up, add"
+                    " this version with REDOUBT_DATABASE set to a new name, and restore it there"
                 )
         for schema in (pack.schema, pack.read_schema):
             if (owner := _owner(conn, schema)) not in (None, pack.owner_role):
@@ -126,6 +141,8 @@ def take_out(
                 conn.execute(
                     "delete from public.schema_migrations where migration_set = %s", (pack.name,)
                 )
+                if _has(conn, "public.chat"):  # what was said about its data holds some of it
+                    conn.execute("delete from public.chat c where " + ABOUT, {"app": pack.name})
                 conn.execute("delete from public.installed_app where name = %s", (pack.name,))
             ensure_search_path(conn, settings.database, others)
             return [

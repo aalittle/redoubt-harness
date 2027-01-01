@@ -60,7 +60,7 @@ Once there are several people, say who you are with `--as Ana`.
 uv run redoubt db backup
 ```
 
-It saves one file in `~/.redoubt/backups/` and prints its name. Removing an app does the same by itself. The file has everything you imported and is **not encrypted**. Members' notes are not in it. Old files stay until you delete them.
+It saves one file in `~/.redoubt/backups/` and prints its name. Removing an app does the same by itself. The file has everything you imported and is **not encrypted**. Members' notes and chats are not in it. Old files stay until you delete them.
 
 A backup goes into an empty database, never over the one you have. Make one beside it and look:
 
@@ -82,7 +82,7 @@ uv run redoubt app list
 uv run redoubt app remove NAME
 ```
 
-`add` says what the app is and asks first. **An app has full access**: it can read, change and send your files and everything Redoubt keeps, so add one only if you trust whoever made it. Then it makes the app's tables. To update an app, add the newer file. Its data stays. Redoubt shows the screens of one app, so a second one with screens is refused.
+`add` says what the app is and asks first. **An app has full access**: it can read, change and send your files and everything Redoubt keeps, so add one only if you trust whoever made it. Then it makes the app's tables. To update an app, add the newer file. Its data stays. Each app with screens has a page of its own, at `/apps/NAME/`. The link that `redoubt web` prints opens the first one by name, and a bar along the top leads to the others.
 
 `remove` **deletes everything the app saved**, after a backup. Your household, its people and members' notes stay. To see the data again, put the backup in a new database, as above, with the app added to it: `REDOUBT_DATABASE=redoubt_restored uv run redoubt app add FILE` in place of `db setup`.
 
@@ -146,6 +146,9 @@ Open **Settings**, **People and permissions**, and go to **Who uses this**. Type
 | "This copy of Redoubt was packaged without its screens" | Whoever made the package left the page out. Run `uv run python web/build.py` in the repository, then `uv build`, and install that one |
 | "the app X has data here, and is not installed" | Its files are gone, such as after `uv sync` or on a new computer. `uv run redoubt app add FILE` puts it back with its data. `uv run redoubt app remove X` deletes the data, after a backup |
 | "the app X is installed, and has no place here yet" | `uv run redoubt db setup` |
+| "the app X reads through other names than this database has" | `uv run redoubt db setup`. It saves a backup first, and changes no row |
+| "X and Y can't be in one Redoubt" | Both read through the same login or schema. One of them needs a newer version. Until then, keep one, or give it a database of its own with `REDOUBT_DATABASE` |
+| "this version of X reads through another login or schema" | An app that you put in with `redoubt app add` can't change these names in place. Run `uv run redoubt db backup`. Set `REDOUBT_DATABASE` to a new name in `.env`, and run `uv run redoubt app add FILE` and `uv run redoubt db restore BACKUP`. The old database stays as it was |
 | "No app is installed" | The page works, but there is nothing to import or ask about until you [add an app](#add-or-remove-an-app). `uv run redoubt household create` still makes your household |
 | "port 8321 is in use" | Redoubt is running already, or another program has the port. The message says what to type to start it on another one |
 | "the CSRF token is missing or wrong" | Reload the page. Another tab changed the profile, or 12 hours passed. |

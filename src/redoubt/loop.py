@@ -12,7 +12,7 @@ import time
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
-from typing import Any, Literal, NoReturn, Protocol, cast
+from typing import Any, Literal, NoReturn, Protocol, cast, get_args
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ValidationError
@@ -68,6 +68,8 @@ from redoubt.trace import (
     clean_text,
 )
 
+NOT_RUN = "not run: one change or one answer at a time. Call it again if it is still needed"
+Became = Literal["awaiting_approval", "saved", "not saved", "undone"]
 StopReason = Literal[
     "answered", "awaiting_approval", "budget_exhausted", "limit_reached", "stopped", "error"
 ]
@@ -79,6 +81,7 @@ MEMORY_CALL_ID = "member_notes"
 MEMORY_TOOL_NAME = "read_member_notes"
 DATA_CALL_ID = "job_data"
 DATA_TOOL_NAME = "read_job_data"
+ABOUT_TOOL_NAME = "look_at_the_page"  # what the person has in front of them. No such tool either
 
 
 @dataclass(frozen=True)
@@ -211,6 +214,9 @@ class RunResult:
         default_factory=lambda: []
     )  # for the person: the router's, and the scanner's
     rules_only: bool = False  # no model may be used, so the caller may answer from rules
+    # The question and all that came of it, as the model saw it, for the next turn of a
+    # conversation. Empty unless the run answered or proposed something.
+    turn: list[Message] = field(default_factory=lambda: [])
 
 
 class _Stop(Exception):
@@ -317,8 +323,10 @@ class _Run:
         store: StoreProposal | None,
         end: EndRun | None,
         stopped: Callable[[], bool],
+        earlier: Sequence[Message],
     ) -> None:
         self.stopped = stopped
+        self.earlier = earlier
         self.agent = agent
         self.memory = memory
         self.store = store
@@ -338,7 +346,9 @@ class _Run:
         self.too_long = False  # whether the last malformed reply ran to its limit
         self.tool_failures: Counter[str] = Counter()  # steps that a tool failed in
         self.failed_in_step: set[str] = set()
-        self.seen_call_ids: set[str] = set()
+        self.seen_call_ids: set[str] = {
+            message.tool_call_id for message in earlier if isinstance(message, ToolMessage)
+        }
         # With a private tool or memory around, a near-miss name or a cut-off reply may hold
         # private text.
         self.has_sensitive = bool(memory) or any(tool.sensitive for tool in tools.values())
@@ -702,6 +712,9 @@ class _Run:
                     self.emit_tool_call(later)
                     detail = f"{later.function.name[:TOOL_NAME_IN_ERRORS]}: after {after}"
                     self.trace.emit(Blocked, what=what, detail=detail)
+                    # Each call needs a result, or no model can read this turn later on. The one
+                    # that ended the run stays last, where `settled` finds it.
+                    messages.insert(-1, self.document(later.id, {"error": NOT_RUN}))
                 raise _Stop("answered" if self.answered else "awaiting_approval")
 
     def question(self, user_input: str) -> UserMessage:
@@ -725,6 +738,17 @@ class _Run:
         return [
             AssistantMessage(tool_calls=[call]),
             self.document(MEMORY_CALL_ID, notes, private=True, answers_rest_on_it=True),
+        ]
+
+    def about_turn(self, about: dict[str, Any]) -> list[Message]:
+        """What a question is about, as a document that stands before it. A conversation can have
+        several, so each has an id of its own."""
+        id = f"about_{self.context.run_id.hex[:12]}"
+        self.seen_call_ids.add(id)
+        call = ToolCall(id=id, function=FunctionCall(name=ABOUT_TOOL_NAME, arguments="{}"))
+        return [
+            AssistantMessage(tool_calls=[call]),
+            self.document(id, about, answers_rest_on_it=True),
         ]
 
     def data_turn(self, data: dict[str, Any]) -> list[Message]:
@@ -768,11 +792,24 @@ class _Run:
             self.trace.emit(ToolCallEvent, call_id=call, tool=name, arguments="", effect="read")
             self.trace.emit(ToolResultEvent, call_id=call, ok=True, summary=found, duration_ms=0)
 
-    def loop(self, user_input: str, data: dict[str, Any] | None) -> None:
+    def loop(
+        self, user_input: str, data: dict[str, Any] | None, about: dict[str, Any] | None = None
+    ) -> None:
         messages: list[Message] = [
             SystemMessage(content=self.agent.instructions),  # the pack's words, not data
+            *self.earlier,  # turns of this conversation that ended well, checked when they ran
+            *([] if about is None else self.about_turn(about)),
             self.question(user_input),
         ]
+        begins = 1 + len(self.earlier)
+        try:
+            self.steps(messages, data)
+        except _Stop as stop:
+            if stop.reason in ("answered", "awaiting_approval"):
+                self.result.turn = messages[begins:]
+            raise
+
+    def steps(self, messages: list[Message], data: dict[str, Any] | None) -> None:
         if self.memory:
             messages.extend(self.memory_turn())
         if data is not None:
@@ -808,6 +845,7 @@ class _Run:
                     messages += [self.history(reply), self.ask_for_a_tool()]
                     continue
                 self.result.answer = answer
+                messages.append(self.history(reply))
                 raise _Stop("answered")
 
             if len(reply.tool_calls) > self.limits.max_tool_calls_per_step:
@@ -836,6 +874,18 @@ class _Run:
             # Every call gets a result, so the conversation stays valid for the next model call.
             messages.append(self.history(reply))
             self.run_calls(reply.tool_calls, messages)
+
+
+def settled(turn: Sequence[Message], status: Became) -> list[Message]:
+    """The messages of a run that ended in a proposal, with what became of it since. The run left
+    it waiting, and the next turn of a conversation would go on believing that."""
+    if status not in get_args(Became):  # it reaches the model without the scanner
+        raise ValueError("no such outcome")
+    said = list(turn)
+    if said and isinstance(last := said[-1], ToolMessage):
+        now = DocumentContent(document=Document(data={"status": status}))
+        said[-1] = ToolMessage(tool_call_id=last.tool_call_id, content=[now])
+    return said
 
 
 def _check_boundary(
@@ -877,6 +927,8 @@ def run_agent(
     store: StoreProposal | None = None,
     end: EndRun | None = None,
     stopped: Callable[[], bool] = lambda: False,
+    earlier: Sequence[Message] = (),
+    about: dict[str, Any] | None = None,
 ) -> RunResult:
     """Run one agent on one question.
 
@@ -887,6 +939,9 @@ def run_agent(
     With `router`, it picks the model for each call and `provider` is not used.
     `stopped` says whether a person wants it to stop. It is asked between model calls and between
     tool calls, because a call that has started can't be interrupted.
+    `earlier` is the `turn` of each run before this one in a conversation, one after the other.
+    `about` is what the person has in front of them and asks about. The model gets it as a document
+    before the question, checked like a tool result.
 
     Nothing the model, a tool, or the authorizer does escapes as an exception, and a run_end is
     always attempted. Only a wrong setup (see _check_boundary) or an interrupt such as Ctrl-C is
@@ -907,6 +962,7 @@ def run_agent(
         store,
         end,
         stopped,
+        earlier,
     )
     result = run.result
     try:
@@ -921,12 +977,12 @@ def run_agent(
             user_input=user_input,
             harness_version=redoubt.__version__,
             eval_mode=eval_mode,
-            kind="question" if data is None else "job",
+            kind="question" if data is None and about is None else "job",
         )
         if begin is not None:
             begin()
         run.trace_done(done)
-        run.loop(user_input, data)
+        run.loop(user_input, data, about)
     except _Stop as stop:
         result.stop_reason = stop.reason
         result.error = strip_controls(stop.error) if stop.error else None

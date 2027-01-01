@@ -284,7 +284,7 @@ def test_a_pack_cannot_claim_a_harness_or_taken_read_role(
     base_settings: DbSettings, packs: list[PackDb], read_role: str
 ) -> None:
     claim = PackDb("claim", Path("/nonexistent"), read_role, "claim")
-    with pytest.raises(BootstrapError, match="its own read role"):
+    with pytest.raises(BootstrapError, match=r"needs its own|both read through"):
         bootstrap(base_settings, [*packs, claim])
 
 

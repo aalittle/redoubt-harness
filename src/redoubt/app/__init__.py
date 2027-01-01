@@ -11,9 +11,12 @@ from redoubt import (
 from redoubt.agents import (
     AgentSpec,
     AnyTool,
+    ChatPart,
+    Check,
     MemoryType,
     PackSpec,
     RoutingPolicy,
+    Undo,
 )
 from redoubt.approvals import (
     ApplyContext,
@@ -193,6 +196,8 @@ __all__ = [
     "Blocked",
     "Caller",
     "Change",
+    "ChatPart",
+    "Check",
     "CorrectionError",
     "DbSettings",
     "ErrorEvent",
@@ -248,6 +253,7 @@ __all__ = [
     "ToolResultEvent",
     "TraceError",
     "TraceWriter",
+    "Undo",
     "Written",
     "add_server_options",
     "already_saved",

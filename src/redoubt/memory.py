@@ -426,12 +426,15 @@ class MemorySetup:
         return None if kind.shareable and not private else self.readers[type_name]
 
 
-def memory_setup(pack: PackSpec) -> MemorySetup:
+def memory_setup(*packs: PackSpec) -> MemorySetup:
+    """Of every app together: a member's notes are one list. The registry has seen to it that no two
+    apps have a type of the same name."""
     readers = {
         kind.name: next(a.name for a in pack.agents if kind.name in a.memory_reads)
+        for pack in packs
         for kind in pack.memory_types
     }
-    return MemorySetup(tuple(pack.memory_types), readers)
+    return MemorySetup(tuple(kind for pack in packs for kind in pack.memory_types), readers)
 
 
 # --- retention ---

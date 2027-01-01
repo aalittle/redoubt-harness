@@ -4,7 +4,10 @@ If this pack needed anything in the harness that only a finance pack has, that w
 """
 
 import json
+import re
 from dataclasses import asdict, replace
+from decimal import Decimal
+from pathlib import Path
 
 import pytest
 from garden.screens import ANSWERS, GardenLetter, GardenScreen
@@ -18,13 +21,18 @@ from redoubt.surface import (
     Option,
     PackSurface,
     Paragraph,
+    Past,
     Screen,
     ScreenView,
+    Step,
     SurfaceError,
     Tab,
     Word,
     screen_json,
 )
+from redoubt.surface.screen import BLOCK_NAMES, ON_LETTER
+
+WEB = Path(__file__).parents[1] / "web/src"
 
 
 def test_a_pack_with_nothing_to_do_with_money_can_offer_a_screen() -> None:
@@ -62,6 +70,21 @@ def test_a_notice_names_its_question_and_the_change_that_settles_it() -> None:
     assert block["type"] == "notices" and block["items"][0]["values"] == {"bed": "N"}
     with pytest.raises(SurfaceError, match="did not ask"):
         screen_json(ScreenView("h", "s", [noticed("made_up")]), asked)
+
+
+def test_a_letter_with_a_block_that_its_page_does_not_draw_is_refused() -> None:
+    asked = GardenLetter().questions()
+    past = Past("Water", [Step("May", "May", Decimal(3), "3 L", "3")], "", "water")
+    (block,) = screen_json(ScreenView("h", "", [past]), asked, letter=True)["blocks"]
+    assert block["type"] == "past"
+    figure = ScreenView("h", "", [Figure("Water", "3 L", "water")])
+    assert screen_json(figure, asked)["blocks"]  # any other screen draws it
+    with pytest.raises(SurfaceError, match="can't draw: Figure"):
+        screen_json(figure, asked, letter=True)
+    # The page has a way to draw each that is let through, and no other.
+    part = (WEB / "Letter.tsx").read_text().split("function Part(")[1].split("\nfunction ")[0]
+    drawn = set(re.findall(r'block\.type [!=]== "(\w+)"', part))
+    assert drawn == {BLOCK_NAMES[kind] for kind in ON_LETTER}
 
 
 def test_a_pack_with_nothing_to_do_with_money_can_write_a_letter() -> None:

@@ -37,7 +37,7 @@ flowchart LR
 
   subgraph docker["Docker (Postgres 16)"]
     db_app[("redoubt_app role\nfull schema")]
-    db_ask[("redoubt_ask role\nSELECT on ask.* views only")]
+    db_ask[("each app's read role\nSELECT on its views only")]
   end
 
   cohere["Cohere API\nCommand A\n(opt-in, synthetic data only)"]
@@ -60,7 +60,7 @@ Trust boundaries, from most to least trusted:
 |---|---|---|
 | B1: your user account | Everything on the Mac | Out of scope (threat model 3) |
 | B2: harness code vs model output | Harness code is trusted; anything the model emits is not | Tool registry validates every call; capability check; human approval for writes |
-| B3: generated SQL | Runs as `redoubt_ask` | Postgres grants: `SELECT` on `ask.*` views only, plus query isolation (one statement, read-only transaction, timeouts), because no grant can stop a role changing its own settings. See technical-design §2. |
+| B3: generated SQL | Runs as the app's read role | Postgres grants: `SELECT` on that app's views only, plus query isolation (one statement, read-only transaction, timeouts), because no grant can stop a role changing its own settings. See technical-design §2. |
 | B4: generated code | Runs in a child of the harness, on a Mac only (ADR 0024) | Kernel sandbox (seatbelt) |
 | B5: imported data | Names, notes and other text | Marked as data in the prompt, pre-check, and it can never trigger a write on its own (B2 still applies) |
 | B6: viewer vs owner | Viewer's session | Capability tokens are minted per role; viewer gets no household-write capabilities; memory targets come from the proposal row, not the payload |
@@ -137,7 +137,7 @@ The same test keeps a pack to the harness's public interface, `redoubt.app`, `re
 
 To build an app, follow [Build an app](build-an-app.md). To see what a whole one needs, read the sample app, [Redoubt Home](../examples/home_maintenance/README.md). `scripts/sample_app.py` runs `redoubt` with it and no other app ([ADR 0140](adr/0140-a-sample-app-of-its-own.md)). With `--app FOLDER` it runs one of yours, and `scripts/demo.py` sets up and opens the sample in one command ([ADR 0142](adr/0142-one-command-shows-it-working.md)).
 
-The harness migrations hold only harness tables (identity, control, observability). An app's tables and its `ask.*` views are in its own migrations, which the harness runs. They run as a role that owns that app's tables and nothing else, so an app's SQL files can't read members' notes or another app's data ([ADR 0144](adr/0144-an-app-owns-only-its-own-tables.md)). **An app's Python has no such limit.** It runs inside Redoubt, with all of its rights, so install only an app whose author you trust.
+The harness migrations hold only harness tables (identity, control, observability). An app's tables and its views are in its own migrations, which the harness runs. They run as a role that owns that app's tables and nothing else, so an app's SQL files can't read members' notes or another app's data ([ADR 0144](adr/0144-an-app-owns-only-its-own-tables.md)). **An app's Python has no such limit.** It runs inside Redoubt, with all of its rights, so install only an app whose author you trust.
 
 `redoubt app add FILE` puts an app in `~/.redoubt/apps/` and gives it its place in the database. `redoubt app remove NAME` saves a backup and takes both away ([ADR 0146](adr/0146-add-and-remove-an-app.md)).
 

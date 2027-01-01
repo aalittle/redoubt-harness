@@ -31,10 +31,23 @@ def screen_for(
     return found, pack, caller
 
 
+def is_letter(here: Server, name: str, pick: str | None) -> bool:
+    """Whether it is the app's first page itself, and not a closer look from it."""
+    letter = here.surface.letter
+    return pick is None and letter is not None and letter.name == name
+
+
 @routes.get("/api/screens/{name}")
 def screen(here: Here, name: str, request: Request, pick: str | None = None) -> dict[str, Any]:
     found, pack, caller = screen_for(here, name, pick, request)
-    return strip_controls_value(open_screen(found, pack, here.services.trace_root, caller=caller))
+    shown = open_screen(
+        found,
+        pack,
+        here.services.trace_root,
+        caller=caller,
+        letter=is_letter(here, name, pick),
+    )
+    return strip_controls_value(shown)
 
 
 @routes.get("/api/screens/{name}/{question}")

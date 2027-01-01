@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from redoubt.approvals import How
+from redoubt.chat import LONGEST
 from redoubt.memory import MAX_TEXT
 from redoubt.surface import QueueChoice, SignedChoices
 from redoubt.tools import Role
@@ -43,6 +44,29 @@ class RoleBody(Body):
 class ModelBody(Body):
     was: str = Field(max_length=40)  # as the page showed it
     to: str = Field(max_length=40)
+
+
+class AboutBody(Body):
+    """Only names. What stands there is read again on the server."""
+
+    screen: Text = Field(max_length=200)
+    pick: Text | None = Field(default=None, max_length=2000)
+    row: Text | None = Field(default=None, max_length=200)  # None: the whole page
+
+
+class ChatBody(Body):
+    text: Text = Field(min_length=1, max_length=LONGEST, pattern=r"\S")
+    about: AboutBody | None = None
+    others: list[Text] = Field(default=[], max_length=20)  # the apps that it may look in besides
+    chat: UUID | None = None  # the one that the page shows. Another tab can have opened another
+
+
+class OneChatBody(Body):
+    id: UUID
+
+
+class DeleteChatBody(Body):
+    id: UUID | None  # None: all of them
 
 
 class Decision(Body):

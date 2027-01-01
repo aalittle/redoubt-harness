@@ -24,11 +24,13 @@ export type Field = {
   only_if: [string, string] | null;
 };
 export type Option = { pick: string; label: string; under: string };
-/** One list of a screen's filters. */
+/** One list of a screen's filters, or a field to type in. */
 export type Word = {
   name: string;
   options: Option[];
   chosen: string;
+  text: string | null; // what was typed in the field. null: it is a list
+  example: string;
 };
 /** What the importer must be told before it can read a file. Nothing has been saved yet. */
 export type FileQuestion = {
@@ -119,6 +121,8 @@ export type Pack = {
   model_fix: string;
   /** Why there is nothing to import or ask about, or null when an app offers screens. */
   no_app: string | null;
+  /** Whether the app adds anything to the chat. */
+  chat: boolean;
 };
 /** What waits for a person, all of it. `count` is null when a part can't be told. */
 /** `last`: who settled the last of it, once the count is 0. */
@@ -208,12 +212,16 @@ export type GridRow = {
   kind: string;
   removable: boolean;
   later: boolean;
+  forms: string[]; // of `Grid.forms`
+  ways: [string, Opens][];
+  record: string; // where a query finds it
 };
 export type GridGroup = { label: string; about: string; note: string; note_later: string; counted: [string, string]; waits: boolean };
 /** Rows that a person puts in groups and in order, and edits in place. */
 export type Grid = {
   label: string;
-  columns: { name: string; label: string; about: string; means: string; amount: boolean }[];
+  questions: string[]; // that its rows came from
+  columns: { name: string; label: string; about: string; means: string; amount: boolean; on_card: boolean }[];
   rows: GridRow[];
   groups: GridGroup[];
   none: string;
@@ -228,6 +236,8 @@ export type Grid = {
   removes: string;
   removes_label: string;
   adding: { label: string; form: string; fields: Field[]; does: string; note: string } | null;
+  forms: NonNullable<Grid["adding"]>[]; // what an opened row can offer
+  together: { form: string; fields: Field[] } | null;
 };
 export type ScreenQuestion = {
   id: string;
@@ -276,8 +286,9 @@ export type Looked = {
     basis: string;
     note: string;
     tried: string | null; // the agent's own run, when it did not finish
-    general: string[]; // what the model knows in general, in its own words. The headline is then its own too
+    general: string[]; // what the model knows in general, in its own words. The headline is then its own too, unless `records_first`
     missing: string; // what was left out of it
+    records_first: boolean; // code wrote the headline, and the records are drawn before `general`
     instead: string; // a better question, where the app has no answer to this one
     drafts: { adding: AddingBlock; point: number | null }[]; // forms filled in from the answer
   } | null;
@@ -440,6 +451,8 @@ export const ended = () => tell("after");
 
 /** What is wrong with the whole page, for the banner. Every reply can start or end it. */
 let trouble: Trouble | null = null;
+/** What is wrong now, for a banner that is new: a watcher hears only of a change. */
+export const troubleNow = () => trouble;
 export const watchers = new Set<(trouble: Trouble | null) => void>();
 const found = (now: Trouble | null) => {
   if (now === trouble) return;
@@ -458,18 +471,68 @@ export function setToken(value: string) {
   csrf = value;
 }
 
+/** The page at /apps/NAME/ asks about that app. The one at / asks about the first. */
+export const appOf = (page: string) => /^\/apps\/([a-z0-9_]+)\/?$/.exec(page)?.[1] ?? null;
+export function addressOf(path: string, page: string) {
+  const app = appOf(page);
+  return app ? path.replace(/^\/api\//, `/api/apps/${app}/`) : path;
+}
+
+let page = globalThis.location?.pathname ?? "/"; // not read later: Back changes the address before the page follows
+let visit = 0;
+
+/** The page is another app's from here on. What the last one asked for still arrives, and nobody
+ * hears of it: whatever waited for a reply would go on in the wrong app. */
+export function enter(address: string) {
+  if (addressOf("/api/", address) === addressOf("/api/", page)) return;
+  page = address;
+  visit++;
+  open = 0; // what is still on its way is not waited for again
+}
+
+const LONGEST = 2000; // milliseconds. A file can take minutes, and nothing is asked after it
+let open = 0; // requests that somebody waits for, without those that only look again
+/** Done when nothing is on its way. One change can be two requests, and one can wait for another. */
+export async function quiet() {
+  const end = Date.now() + LONGEST;
+  do await new Promise((resolve) => setTimeout(resolve, 10));
+  while (open > 0 && Date.now() < end);
+}
+
 async function send<T>(path: string, options: RequestInit, saves = false): Promise<T> {
+  const mine = visit;
+  const late = () => mine !== visit;
+  const counts = options.signal ? 0 : 1;
+  open += counts;
+  try {
+    const reply = await asked<T>(path, options, saves, late);
+    return late() ? never<T>() : reply;
+  } catch (error) {
+    if (late()) return never<T>();
+    throw error;
+  } finally {
+    if (!late()) open -= counts;
+  }
+}
+const never = <T>() => new Promise<T>(() => undefined);
+
+async function asked<T>(path: string, options: RequestInit, saves: boolean, late: () => boolean): Promise<T> {
   let reply: Response;
   try {
-    reply = await fetch(path, options);
+    reply = await fetch(addressOf(path, page), options);
   } catch (error) {
     // One that we gave up on ourselves says nothing about the server.
-    if (options.signal?.aborted) throw error;
+    if (options.signal?.aborted || late()) throw error;
     // It may have arrived, and only the reply been lost.
     found(next(trouble, saves ? "unsure" : "stopped"));
     throw new Failed("The server did not answer. Is `redoubt web` still running?", 0, saves, saves ? "unsure" : "stopped");
   }
-  const body = await reply.json().catch(() => ({ error: "The server failed. See its terminal." }));
+  const body = await reply.json().catch((error: unknown) => {
+    // Given up on while it came in. The reply was fine, so this would pass for one.
+    if (options.signal?.aborted) throw error;
+    return { error: "The server failed. See its terminal." };
+  });
+  if (late()) return body as T; // which `send` keeps from everybody
   if (reply.ok) {
     read = new Date();
     found(next(trouble, null));

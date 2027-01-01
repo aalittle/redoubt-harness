@@ -54,6 +54,9 @@ from redoubt.surface.figures import (
     Step,
     Way,
     Word,
+    typed,
+    typed_in,
+    typed_part,
 )
 from redoubt.surface.forms import (
     Draft,
@@ -69,6 +72,7 @@ from redoubt.surface.grid import (
     GridColumn,
     GridGroup,
     GridRow,
+    Together,
 )
 from redoubt.surface.imports import (
     FileAdded,
@@ -190,6 +194,7 @@ __all__ = [
     "Tally",
     "Taught",
     "Theme",
+    "Together",
     "Told",
     "TrackRecord",
     "Way",
@@ -198,4 +203,7 @@ __all__ = [
     "found_json",
     "screen_json",
     "told_json",
+    "typed",
+    "typed_in",
+    "typed_part",
 ]

@@ -6,6 +6,7 @@ A request is a lookup in a fixed table, so no path in a URL can ever reach the d
 import base64
 import hashlib
 import mimetypes
+from collections.abc import Mapping
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
@@ -48,19 +49,29 @@ def script_hashes(html: str) -> tuple[str, ...]:
     return tuple(sorted({f"sha256-{base64.b64encode(d).decode()}" for d in digests}))
 
 
-def load_static(root: Path, theme: Theme = "aubergine") -> dict[str, StaticFile]:
-    """The theme is in the page itself, so that no other colors show before the app's do."""
+def load_static(
+    root: Path, theme: Theme = "aubergine", apps: Mapping[str, Theme] | None = None
+) -> dict[str, StaticFile]:
+    """The theme is in the page itself, so that no other colors show before the app's do. Each of
+    `apps` gets the page at an address of its own, in its own colors."""
     files: dict[str, StaticFile] = {}
     for path in sorted(root.rglob("*")):
         if path.is_symlink() or not path.is_file():
             continue
         body = path.read_bytes()
         media = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-        if media == "text/html":
-            body = body.replace(b"<html ", f'<html data-theme="{theme}" '.encode(), 1)
-        hashes = script_hashes(body.decode()) if media == "text/html" else ()
         url = "/" + path.relative_to(root).as_posix()
-        files[url] = StaticFile(body, media, hashes)
-    if "/index.html" in files:
-        files["/"] = files["/index.html"]
+        if media != "text/html":
+            files[url] = StaticFile(body, media)
+            continue
+        files[url] = _themed(body, theme)
+        if url == "/index.html":
+            files["/"] = files[url]
+            for name, its_own in (apps or {}).items():
+                files[f"/apps/{name}"] = files[f"/apps/{name}/"] = _themed(body, its_own)
     return files
+
+
+def _themed(body: bytes, theme: Theme) -> StaticFile:
+    body = body.replace(b"<html ", f'<html data-theme="{theme}" '.encode(), 1)
+    return StaticFile(body, "text/html", script_hashes(body.decode()))

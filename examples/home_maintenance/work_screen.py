@@ -283,6 +283,7 @@ def _row(one: Job | Repair, house: House) -> GridRow:
             f" · {f'about {known}' if known else 'no estimate'}{by_whom}",
             REPAIR,
             removable=True,
+            record=f"home.repairs, id {one.id}",
         )
     late = one.late(house.today)
     due = None if late is None else house.today - timedelta(days=late)
@@ -319,6 +320,7 @@ def _row(one: Job | Repair, house: House) -> GridRow:
         f" · {'cost not known' if cost is None else f'{last} last time'}{by_whom}",
         JOB,
         later=_later(one, house.today),
+        record=f"home.jobs, id {one.id}. In home.work it is job_id {one.id}",
     )
 
 
