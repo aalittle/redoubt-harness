@@ -56,10 +56,12 @@ class Found:
     summary: str = ""  # the figure that the causes explain, in a sentence
     covers: Sequence[str] = ()  # the periods it is about, by the pack's own names for them
     # What the model knows in general, in its own words, from `general_knowledge`. The page keeps it
-    # apart from the records. With it, `headline` is the model's too.
+    # apart from the records. With it, `headline` is the model's too, unless `records_first`.
     general: Sequence[str] = ()
     missing: str = ""  # what was left out of it
     instead: str = ""  # a better question, when the app can't answer this one
+    # Code wrote `headline`, and what the records say is drawn before what is in `general`.
+    records_first: bool = False
 
 
 @dataclass(frozen=True)

@@ -134,3 +134,14 @@ def test_general_knowledge_has_its_warning_wherever_an_answer_is_drawn() -> None
     assert "nothing checked it" in drawn
     for name in ("Inquiry.tsx", "Why.tsx"):
         assert "<InGeneral found={found} />" in VIEWS[name], name
+
+
+def test_an_answer_whose_first_line_is_code_shows_the_records_first() -> None:
+    for name in ("Inquiry.tsx", "Why.tsx"):
+        drawn = " ".join(VIEWS[name].split())
+        order = "{found.records_first && said} <InGeneral found={found} />"
+        order += " {!found.records_first && said}"
+        assert order in drawn, name
+        assert "wroteFirst(found)" in drawn, name  # or it would be marked as the model's
+    says = VIEWS["Inquiry.tsx"].split("export const wroteFirst =")[1].split(";")[0]
+    assert "!found.records_first" in says
