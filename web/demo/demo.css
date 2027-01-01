@@ -1,7 +1,7 @@
 /* What only works with a model or a server is not offered in the demo. */
 .talk .typed, .question-page > .typed, .talk-top > [aria-expanded], [aria-label^="Ask about this: "] { display: none !important; }
 .talk-next::after {
-  content: "In the demo you choose a question. The answers were recorded, so they don’t know what you changed.";
+  content: "In the demo you choose a question. The answers were recorded, so they don’t know what you changed. The chat and Find out don’t agree on what to fix first. Both answers are the model’s own.";
   color: var(--quiet);
   font-size: 13px;
   line-height: 18px;
