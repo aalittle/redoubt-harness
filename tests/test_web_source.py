@@ -288,7 +288,7 @@ def test_a_row_with_a_closer_look_opens_it_on_every_page() -> None:
     look = figures.split("function Look(")[1].split("function ")[0]
     assert "const place = `${list}: ${pick}`" in look
     assert "data-question={place} onClick={() => onCloser(pick, place)}" in look
-    # The rows behind the list stay one press away, and so does the part of a bar that isn't settled.
+    # The rows behind the list stay, and so does the part of a bar that isn't settled.
     described = figures.split("<Described")[1].split("</section>")[0]
     assert "<SeeRows question={block.question} wide />" in described
     assert figures.count('className="maybe"') == 2
