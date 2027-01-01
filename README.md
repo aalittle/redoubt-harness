@@ -2,7 +2,7 @@
 
 **Use AI on your private data without sending it to the cloud.**
 
-Redoubt is one place, on your own computer, to work with your private data. You plug in apps for things like your house, and the AI comes along into each one. It changes nothing until you say yes. Under it is a harness in Python that you can build your own apps on.
+Redoubt is one place, on your own computer, where you can chat with your private data. You plug in apps for things like your house, and the AI comes along into each one. It changes nothing until you say yes. Under it is a harness in Python that you can build your own apps on.
 
 [The website](https://aalittle.github.io/redoubt-harness/) · [Try the demo](#see-it-work) · [Build an app](docs/build-an-app.md) · [The design](docs/README.md)
 
@@ -11,7 +11,7 @@ Redoubt is one place, on your own computer, to work with your private data. You 
 ## What you get
 
 - **Apps you can depend on.** An app's screens are made for one job, and they work the same way every time. On them, code adds up the amounts.
-- **A chat beside them.** Ask an open question, and follow it from there. A local model decides what to look up, and you see each query and what came back.
+- **A chat,** on a page of its own or right beside the app you have open. It's the same chat in both places. Ask an open question, and follow it from there. A local model decides what to look up, and you see each query and what came back.
 - **Several apps in one Redoubt.** You tick the ones the chat may look in.
 
 And the harness holds the AI back:
@@ -72,7 +72,7 @@ After that, nothing needs the network. Models are kept in `~/.redoubt/models/`. 
 
 ## Where it stands
 
-It works, and it is early. Check its answers before you rely on them.
+The chat and the app for your house work today, and it takes a developer to set them up. It is early, so check the answers before you rely on them.
 
 - **A small model is often wrong, and sounds sure.** With Gemma 4 E4B, the agents got 8 of 10 right on questions they had never been asked, and the agent that decides what to fix first got 28 of 31 made-up houses. The chat got 38 of 50, after its instructions were improved with those same questions. None of these is from a Mac, and all three flatter it. [Every number, and how it was measured](docs/evals.md).
 - **There is no login, and the database and backups are not encrypted.** Turn on your computer's disk encryption. Choosing a name on the page doesn't prove who you are.
