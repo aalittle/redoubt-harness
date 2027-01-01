@@ -17,9 +17,6 @@
   --field: #ffffff; /* inside a field or a plain button */
   --error: #a3261b;
   --on-error: #fcedea; /* behind the words of an error */
-  --fort-left: #a3abb1; /* the logo's own colors, the same in every app */
-  --fort-right: #7d868e;
-  --fort-house: #ff4a1c;
   --side: #2c2135; /* the places */
   --side-ink: #f6f1f8;
   --side-quiet: #c6b9cf;
@@ -311,10 +308,11 @@ html:has(.saves > .note) [role="status"].note.low:not(.empty) { position: static
 .apps ul { margin: 0; padding: 0; list-style: none; }
 .apps ul a { display: flex; align-items: center; color: inherit; text-decoration: none; }
 .apps [aria-current] { font-weight: 600; }
-.fort { flex: none; width: 24px; height: 24px; fill: currentColor; }
-.fort .left { fill: var(--fort-left); }
-.fort .right { fill: var(--fort-right); }
-.fort .house { fill: var(--fort-house); }
+/* The logo's own colors, the same in every app. */
+.fort { --left: #a3abb1; --right: #7d868e; --house: #ff4a1c; flex: none; width: 24px; height: 24px; fill: currentColor; }
+.fort .left { fill: var(--left); }
+.fort .right { fill: var(--right); }
+.fort .house { fill: var(--house); }
 .brand { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 40px; padding: 0 8px; border: 0; border-radius: 4px; background: none; color: var(--side-ink); font: 600 18px/1.45 var(--plain); letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
 .brand-name { overflow: hidden; text-overflow: ellipsis; }
 .brand b { color: var(--name); }
