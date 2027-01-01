@@ -325,9 +325,10 @@ a.brand:hover { color: var(--side-ink); }
 @media (min-width: 960px) {
   :root { --top: var(--bar); scroll-padding-top: calc(var(--top) + 16px); }
   .apps { position: sticky; top: 0; }
-  .apps > button { display: none; }
+  .apps > button.brand { display: none; }
   .apps > a.brand { flex: none; width: 200px; margin-right: 8px; padding: 0 16px; } /* the same everywhere, or the names would move */
-  .apps ul { display: flex; min-width: 0; white-space: nowrap; overflow-x: auto; }
+  .apps ul { display: flex; min-width: 0; margin-right: 16px; white-space: nowrap; overflow-x: auto; }
+  .apps ul.one { display: none; } /* the brand says it */
   .apps ul a { position: relative; justify-content: center; min-width: 128px; min-height: 40px; padding: 0 40px; border-radius: 4px; color: var(--side-quiet); }
   .apps ul .count { position: absolute; right: 4px; padding: 0 4px; } /* its room is always there, so that nothing moves */
   .apps ul [data-t]::after { content: attr(data-t) / ""; display: block; height: 0; overflow: hidden; font-weight: 600; visibility: hidden; } /* room for the bold one, so that no name moves */
@@ -335,21 +336,26 @@ a.brand:hover { color: var(--side-ink); }
   /* The page's two upper corners. They stay with the bar while the page moves under it. */
   .apps::before, .apps::after { content: ""; position: absolute; top: 100%; width: 8px; height: 8px; pointer-events: none; }
   .apps::before { left: var(--beside); background: radial-gradient(circle at 100% 100%, transparent 8px, var(--side) 8px); }
-  .bar-end { flex: none; display: flex; align-items: center; gap: 8px; margin-left: auto; padding-left: 16px; }
+  .find { flex: 1 0 104px; display: flex; align-items: center; gap: 8px; max-width: 400px; min-height: 40px; margin: 0 auto; padding: 0 12px; border-color: var(--side-quiet); background: none; color: var(--side-ink); font-weight: 400; text-align: left; }
+  .find:hover:not([aria-disabled]) { background: var(--side-over); color: var(--side-ink); }
+  .find:active:not([aria-disabled]) { background: var(--side-open); }
+  .find kbd { margin-left: auto; color: var(--side-quiet); font: 400 13px/1.47 var(--plain); }
+  .bar-chat.none { visibility: hidden; }
+  .bar-end { flex: none; display: flex; align-items: center; gap: 8px; padding-left: 16px; }
   .bar-end button { min-height: 40px; border: 0; border-radius: 4px; background: none; color: var(--side-ink); font-weight: 400; }
   .bar-end button:hover:not([aria-disabled]) { background: var(--side-over); color: var(--side-ink); }
   .bar-end button:is(:active:not([aria-disabled]), [aria-expanded="true"]) { background: var(--side-open); }
   .bar-end .list { max-width: 200px; }
   .bar-end .list::after { border-color: var(--side-ink); }
   .bar-chat { display: flex; align-items: center; gap: 8px; padding: 0 12px; }
-  .bar-chat svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.25; }
-  .rest #show-chat, .desk .side .who { display: none; } /* they are in the bar */
+  :is(.bar-chat, .find) svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.25; }
+  .to-find, .rest #show-chat, .desk .side .who { display: none; } /* they are in the bar */
   .apps::after { right: 0; background: radial-gradient(circle at 0 100%, transparent 8px, var(--side) 8px); }
 }
 @media (max-width: 959px) {
-  .apps:has(> button) > a.brand { display: none; }
+  .apps:has(> button.brand) > a.brand { display: none; }
   .apps > .brand { max-width: calc(100% - 160px); min-height: 48px; } /* the rest is for the chat and Menu */
-  .apps > button::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 4px 4px; border: solid; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .apps > button.brand::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 4px 4px; border: solid; border-width: 0 2px 2px 0; transform: rotate(45deg); }
   .apps:not(.open) > ul { display: none; }
   .apps > ul { position: absolute; top: 100%; left: 8px; width: min(280px, calc(100vw - 16px)); max-height: calc(100dvh - var(--bar) - 8px); overflow-y: auto; padding: 4px; border: 1px solid var(--quiet); border-radius: 8px; background: var(--ground); color: var(--ink); }
   .apps ul a { min-height: 48px; padding: 4px 12px; border-left: 3px solid transparent; }
@@ -359,10 +365,26 @@ a.brand:hover { color: var(--side-ink); }
   .apps ul .count.lost { border-color: var(--quiet); }
   .apps ul a:active { background: var(--line); }
   .brand-sign.waits::after { content: ""; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border: 2px solid var(--side); border-radius: 50%; background: var(--count); forced-color-adjust: none; }
+  .apps > .find { display: none; }
+  .to-find { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
+  .to-find button { width: 100%; min-height: 48px; padding: 4px 12px; border: 0; border-left: 3px solid transparent; text-align: left; }
   .bar-end { display: none; } /* they are beside Menu, and in it */
   .apps ul :focus-visible { outline-color: var(--ink); }
 }
-@media (max-width: 1179px) { .bar-chat .word { display: none; } }
+@media (max-width: 1179px) { :is(.bar-chat, .find) .word { display: none; } }
+/* The search, over the page. */
+.find-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.finder { width: min(560px, calc(100vw - 16px)); max-width: none; max-height: none; margin: 64px auto auto; padding: 0; border: 1px solid var(--quiet); border-radius: 8px; background: var(--ground); color: var(--ink); }
+.finder::backdrop { background: rgb(0 0 0 / 0.3); }
+.finder > div { display: flex; flex-direction: column; max-height: min(480px, calc(100dvh - 96px)); }
+.finder input { flex: none; min-height: 48px; margin: 8px; padding: 0 12px; font-size: 18px; }
+.finder ul { min-height: 0; margin: 0; padding: 0 8px 8px; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.finder li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 12px; min-height: 40px; padding: 8px 12px; border-left: 3px solid transparent; border-radius: 4px; cursor: pointer; }
+@media (max-width: 959px) { .finder li { min-height: 48px; } }
+.finder li[data-at] { border-left-color: var(--act); background: var(--tick); }
+.finder li:active { background: var(--line); }
+@media (forced-colors: active) { .finder li { border-left-color: Canvas; } .finder li[data-at] { border-left-color: Highlight; outline: 1px solid Highlight; } }
+.finder p:not(.heard) { padding: 8px 20px 16px; }
 @media (max-width: 379px) { .apps .brand-name:has(b) > span { display: none; } } /* the sign stands for it */
 
 /* A picture of the last app's page, until the next one can be seen. It is under the bar, which says
@@ -843,7 +865,7 @@ td.unbroken { white-space: nowrap; }
 .figures section > h3 { margin-bottom: 12px; font-size: 22px; }
 .figures h4 { font-size: 22px; line-height: 1.45; }
 .figures section > .quiet { margin: 8px 0; }
-.figures section > ul:not(.bars, .lines) { padding-left: 20px; }
+.figures section > ul:not(.bars, .lines, .key) { padding-left: 20px; }
 .line-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; overflow-wrap: anywhere; }
 .lines { padding: 0; list-style: none; }
 .lines > li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
@@ -1030,15 +1052,30 @@ button.part .what { text-decoration: underline; text-decoration-color: var(--qui
 .figures > .start { justify-self: start; }
 /* The same thing over time: a column for each step, and a press on one opens it. What is kept beside
    a step stands open on top of it. */
-.past > ol { display: flex; height: 260px; padding: 0; list-style: none; }
+.past > ol { display: flex; padding: 0; list-style: none; }
 .past li { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-.past .step { display: flex; flex: 1; flex-direction: column; align-items: stretch; justify-content: end; width: 100%; min-height: 0; padding: 0 8px; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: none; }
+.past .step { position: relative; display: flex; flex-direction: column; align-items: stretch; justify-content: end; width: 100%; padding: 0 8px; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: none; }
 .past button.step:hover { background: var(--tick); }
 .past button.step:active { background: var(--line); }
 .past .step i { flex: none; border: 1px solid var(--act); background: var(--act); }
 .past .step .above { margin-bottom: 2px; background: none; }
 .past .step .so-far { border-style: dashed; background: var(--band); }
-.past .over { margin-bottom: 4px; font: 600 13px/18px var(--plain); font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
+.past .over { font: 600 13px/18px var(--plain); font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
+/* What stands under zero, and the line across. Each differs in shape too. The line has an edge in the
+   color of the page, so that it is seen on a column. */
+.past .step.sides { border-bottom-color: transparent; }
+.past .below { flex: none; display: flex; flex-direction: column; margin: 0 -8px; padding: 0 8px; border-top: 1px solid var(--ink); }
+.past .step .under, .past .key .under::before { background: repeating-linear-gradient(45deg, var(--act) 0 2px, transparent 2px 6px); }
+.past .across { position: absolute; left: 0; right: 0; display: grid; justify-items: center; height: 0; }
+.past .across::before { content: ""; position: absolute; left: 0; right: 0; top: -2px; border-top: 3px solid var(--ink); box-shadow: 0 1px var(--ground), 0 -1px var(--ground); }
+.past .across b { position: absolute; transform: translateY(-50%); padding: 0 4px; border-radius: 4px; background: var(--ground); font: 600 13px/18px var(--plain); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.past li:has(.across) { container-type: inline-size; }
+@container (max-width: 64px) { .past .across b { display: none; } }
+:is(.past, .wholes) > .key { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 8px 0 16px; padding: 0; list-style: none; font: 15px/21px var(--plain); }
+:is(.past, .wholes) .key li { display: flex; flex: none; flex-direction: row; align-items: center; gap: 8px; }
+.past .key li { position: static; height: auto; }
+.past .key li::before { content: ""; position: static; width: 16px; height: 12px; border: 1px solid var(--act); background: var(--act); }
+.past .key .across::before { height: 0; border: 0; border-top: 3px solid var(--ink); box-shadow: none; }
 .past .when { color: var(--quiet); font: 13px/24px var(--plain); text-align: center; }
 .past .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 24px; }
 .past .foot > .quiet { font: 13px/18px var(--plain); }
@@ -1048,7 +1085,8 @@ button.part .what { text-decoration: underline; text-decoration-color: var(--qui
   .past:not(.few) .over, .past:not(.few) .when > span { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) { /* the columns move to their new amounts */
-  .past .step i { transition: height var(--moment-bars) cubic-bezier(0.3, 0, 0.2, 1); }
+  .past .step i, .past .below { transition: height var(--moment-bars) cubic-bezier(0.3, 0, 0.2, 1); }
+  .whole-bar i { transition: width var(--moment-bars) cubic-bezier(0.3, 0, 0.2, 1); }
 }
 .numbers summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 600; }
 .numbers table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -1206,6 +1244,15 @@ button.grid-name:hover:not([aria-disabled]) { background: none; text-decoration:
   .flow.deep { display: block; }
   .flow.deep .tag { left: calc(38% + 24px); right: 33%; }
 }
+
+/* A few wholes on one scale. Each part has a color, which the key names. */
+.wholes .line-head { margin: 12px 0 4px; }
+.wholes .line-head > span { font-variant-numeric: tabular-nums; }
+.whole-bar { display: flex; height: 40px; }
+.whole-bar i { min-width: 4px; border-right: 2px solid var(--ground); border-radius: 4px; }
+.whole-bar i:last-child { border-right: 0; }
+.wholes > .key { margin: 16px 0 0; }
+.wholes .key i { flex: none; width: 12px; height: 12px; border-radius: 4px; }
 
 /* What an agent looks into. Each label has a shape and a word, so that it isn't told by colour. */
 .by { flex: none; justify-self: start; color: var(--quiet); font: 400 13px/1.38 var(--plain); }

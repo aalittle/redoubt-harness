@@ -34,7 +34,7 @@ CALL_OPENS = f"{CALL[0]}call:"  # how a reply that is a call starts
 _ENDS = ("<turn|>", "<|tool_response>", "<eos>")
 
 # Every added token in Gemma 4's vocabulary, by shape. They open with "<|", close with "|>", do
-# both, or are one of five bare words. tests/test_gemma_golden.py checks this against the real
+# both, or are one of five bare words. tests/test_gemma_template.py checks this against the real
 # tokenizer.
 CONTROL_TOKEN = re.compile(r"(<\|[a-z_]+\|?>|<[a-z_]+\|>|<\|\"\|>|<(?:pad|eos|bos|unk|mask)>)")
 # Gemma's template leaves an argument with one of these names out of a tool's description, without a

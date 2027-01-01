@@ -41,7 +41,8 @@ def harness_alone(made: Path, env: dict[str, str]) -> list[str]:
     subprocess.run([*build, "--out-dir", str(made / "built")], cwd=ROOT, env=env, check=True)
     [wheel] = (made / "built").glob("*.whl")
     locked = made / "requirements.txt"
-    export = ["uv", "export", "--quiet", "--locked", "--all-groups", "--no-emit-workspace"]
+    # `dev` and not every group: the demo runs here too, and needs no model's template.
+    export = ["uv", "export", "--quiet", "--locked", "--group", "dev", "--no-emit-workspace"]
     subprocess.run([*export, "--output-file", locked], cwd=ROOT, env=env, check=True)
     run = ["uv", "run", "--isolated", "--no-project", "--python", sys.executable]
     return [*run, "--with-requirements", str(locked), "--with", str(wheel)]

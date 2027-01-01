@@ -67,6 +67,11 @@ class Step:
     above_value: str = ""
     unfinished: bool = False  # still being added to, so not comparable with the others
     opens: Opens | None = None  # pressing it opens this screen
+    under: Decimal = Decimal(0)  # a column of its own under zero, for the other side of `size`
+    under_value: str = ""
+    line: Decimal | None = None  # drawn across the column, on the same scale. It can be below zero
+    line_value: str = ""
+    line_over: str = ""  # and rounded, on the line itself. Only where a page has few steps
 
 
 @dataclass(frozen=True)
@@ -78,6 +83,24 @@ class Past:
     above: str  # what is drawn on top of a column, where a step has some
     question: str
     note: str = ""
+    columns: str = ""  # what a column is. Needed beside either of the next two
+    under: str = ""  # what is drawn under zero, where a step has some
+    line: str = ""  # what the line is
+
+    def __post_init__(self) -> None:
+        if any(step.under < 0 for step in self.steps):
+            raise ValueError(f"what is under zero is given as its size: {self.label}")
+        if any(
+            (step.under and not step.under_value) or (step.line is not None and not step.line_value)
+            for step in self.steps
+        ):
+            raise ValueError(f"what is drawn needs its amount as text too: {self.label}")
+        for name, has in (
+            (self.under, any(step.under or step.under_value for step in self.steps)),
+            (self.line, any(step.line is not None for step in self.steps)),
+        ):
+            if has and not (name and self.columns):
+                raise ValueError(f"a drawing of two things has to name both: {self.label}")
 
 
 @dataclass(frozen=True)
@@ -127,6 +150,40 @@ class Flow:
         for one in self.branches:
             if one.parts and sum((part.size for part in one.parts), Decimal(0)) != one.size:
                 raise ValueError(f"the parts don't come to the whole: {self.label}, {one.label}")
+
+
+@dataclass(frozen=True)
+class Bar:
+    """One whole of `Bars`. Only the label, size, value and `rest` of its parts are used."""
+
+    label: str
+    value: str  # what stands at its end, such as "40 hours planned"
+    parts: Sequence[Branch]
+
+
+COLORS = 8  # that can be told apart. What is left over has one of its own
+
+
+@dataclass(frozen=True)
+class Bars:
+    """A few wholes beside each other on one scale, each divided into its parts. A part with the
+    same label has the same color in every bar, in the order that the labels first come."""
+
+    label: str
+    bars: Sequence[Bar]
+    question: str
+    note: str = ""
+
+    def __post_init__(self) -> None:
+        for bar in self.bars:
+            labels = [part.label for part in bar.parts]
+            if len(labels) != len(set(labels)):
+                raise ValueError(f"two parts have the same name: {self.label}, {bar.label}")
+        parts = [part for bar in self.bars for part in bar.parts]
+        if any(part.size < 0 for part in parts):
+            raise ValueError(f"a part can't be less than nothing: {self.label}")
+        if len({part.label for part in parts if not part.rest}) > COLORS:
+            raise ValueError(f"too many parts to tell apart, so put some together: {self.label}")
 
 
 @dataclass(frozen=True)

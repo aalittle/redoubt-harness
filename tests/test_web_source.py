@@ -275,6 +275,7 @@ def test_the_page_uses_the_links_between_traces() -> None:
 
 def test_a_chart_has_its_numbers_in_a_table() -> None:
     assert "<Numbers" in (ROOT / "web/src/Past.tsx").read_text()
+    assert "<Numbers" in (ROOT / "web/src/Bars.tsx").read_text()
     flow = (ROOT / "web/src/Flow.tsx").read_text()
     assert "<Numbers" in flow and "block.size > 0 &&" in flow  # nothing is no band, and no post
 
@@ -465,7 +466,7 @@ def test_a_page_that_is_gone_moves_nothing_and_a_new_one_knows_what_is_wrong() -
 def test_the_bar_is_links_and_names_are_only_where_there_is_more_than_one() -> None:
     bar = (WEB / "src" / "Apps.tsx").read_text()
     page = (WEB / "src" / "app" / "page.tsx").read_text()
-    assert "{all.length > 1 && (" in bar and "return null" not in bar
+    assert "{(all.length > 1 || member) && (" in bar and "return null" not in bar
     assert "to: `/apps/${name}/`" in bar and "<a href={to}" in bar
     assert "event.metaKey || event.ctrlKey" in bar
     # The last app's page is gone before the page is the next one's.

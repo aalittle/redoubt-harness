@@ -20,7 +20,7 @@ export function Button({
   onKeyDown,
   children,
   ...rest
-}: Omit<ComponentProps<"button">, "disabled"> & { off?: string | false; busy?: boolean }) {
+}: Omit<ComponentProps<"button">, "disabled" | "aria-disabled"> & { off?: string | false; busy?: boolean; "aria-disabled"?: never /* `off` or `busy` sets it */ }) {
   const why = useId();
   const pressed = useRef(-Infinity);
   const [started, setStarted] = useState(false);

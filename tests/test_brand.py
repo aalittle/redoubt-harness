@@ -42,8 +42,8 @@ def test_the_brand_leads_to_the_first_page_and_is_a_button_on_a_phone() -> None:
     assert '<a className="brand" href={now?.to ?? "/"}' in BAR
     assert '<Button className="brand" aria-expanded={open} aria-controls="apps"' in BAR
     narrow = STYLES.split("@media (max-width: 959px) {\n  .apps")[1].split("\n}")[0]
-    assert ":has(> button) > a.brand { display: none; }" in narrow
-    assert ".apps > button { display: none; }" in STYLES
+    assert ":has(> button.brand) > a.brand { display: none; }" in narrow
+    assert ".apps > button.brand { display: none; }" in STYLES
     # The app stays as it is, so its page hears that the address is its first one's again.
     assert 'if (same) window.dispatchEvent(new HashChangeEvent("hashchange"));' in BAR
 

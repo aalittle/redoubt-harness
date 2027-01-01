@@ -14,6 +14,8 @@ from garden.screens import ANSWERS, GardenLetter, GardenScreen
 
 from redoubt.about import about_page
 from redoubt.surface import (
+    Bar,
+    Bars,
     Branch,
     Fact,
     Figure,
@@ -96,6 +98,73 @@ def test_a_flow_is_refused_when_its_parts_do_not_come_to_the_whole() -> None:
         flow("1", "2", "-1")
     with pytest.raises(SurfaceError, match="did not ask"):
         screen_json(ScreenView("h", "s", [flow("1", "1", asked="made_up")]), asked)
+
+
+def test_bars_are_refused_when_their_parts_could_not_be_told_apart() -> None:
+    def bars(*labels: str, size: int = 1, asked: str = "water") -> Bars:
+        parts = [Branch(label, Decimal(size), f"{size} l") for label in labels]
+        rest = Branch("Left", Decimal(2), "2 l", rest=True)
+        return Bars("Two weeks", [Bar("Now", "3 l used", [*parts, rest])], asked)
+
+    asked = GardenScreen().questions()
+    (block,) = screen_json(ScreenView("h", "", [bars("Beds")]), asked)["blocks"]
+    assert block["type"] == "bars"
+    assert [(one["label"], one["size"], one["rest"]) for one in block["bars"][0]["parts"]] == [
+        ("Beds", 1, False),
+        ("Left", 2, True),
+    ]
+    assert bars(*"abcdefgh")  # what is left over takes none of the eight colors
+    with pytest.raises(ValueError, match="too many parts"):
+        bars(*"abcdefghi")
+    with pytest.raises(ValueError, match="the same name: Two weeks, Now"):
+        bars("Beds", "Beds")
+    with pytest.raises(ValueError, match="less than nothing"):
+        bars("Beds", size=-1)
+    with pytest.raises(SurfaceError, match="did not ask"):
+        screen_json(ScreenView("h", "", [bars("Beds", asked="made_up")]), asked)
+
+
+SIDES = Step(
+    "May",
+    "May",
+    Decimal(3),
+    "3 l",
+    "3",
+    under=Decimal(1),
+    under_value="1 l",
+    line=Decimal(2),
+    line_value="2 l",
+)
+
+
+def test_a_column_with_more_to_tell_apart_names_all_of_it() -> None:
+    both = Past("Water", [SIDES], "", "water", columns="In", under="Out", line="Kept")
+    (block,) = screen_json(ScreenView("h", "", [both]), GardenScreen().questions())["blocks"]
+    (step,) = block["steps"]
+    assert (step["size"], step["under"], step["line"]) == (3, 1, 2)
+    for names in ({"under": "Out", "line": "Kept"}, {"columns": "In", "line": "Kept"}):
+        with pytest.raises(ValueError, match="name both: Water"):
+            Past("Water", [SIDES], "", "water", **names)
+    with pytest.raises(ValueError, match="name both: Water"):
+        Past("Water", [SIDES], "", "water", columns="In", under="Out")
+    with pytest.raises(ValueError, match="as its size: Water"):
+        Past("Water", [replace(SIDES, under=Decimal(-1))], "", "water", columns="In", under="Out")
+    for silent in (replace(SIDES, under_value=""), replace(SIDES, line_value="")):
+        with pytest.raises(ValueError, match="as text too: Water"):
+            Past("Water", [silent], "", "water", columns="In", under="Out", line="Kept")
+
+
+def test_the_chat_is_told_each_amount_of_a_column_and_of_a_bar() -> None:
+    past = Past("Water", [SIDES], "", "water", columns="In", under="Out", line="Kept")
+    plain = Past("Rain", [Step("May", "May", Decimal(3), "3 l", "3")], "", "water")
+    parts = [Branch("Beds", Decimal(2), "2 l"), Branch("Pots", Decimal(1), "1 l")]
+    bars = Bars("Two weeks", [Bar("Now", "3 l used", parts)], "water")
+    view = screen_json(ScreenView("h", "", [past, plain, bars]), GardenScreen().questions())
+    assert about_page("Water", view).data["lines"] == [
+        "Water: May, In, 3 l; Out, 1 l; Kept, 2 l",
+        "Rain: May, 3 l",
+        "Two weeks: Now, 3 l used (Beds, 2 l; Pots, 1 l)",
+    ]
 
 
 def test_the_chat_is_told_what_a_drawing_shows() -> None:

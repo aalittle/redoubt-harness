@@ -6,6 +6,7 @@ import { Mark } from "./Mark";
 import { Count, counted, useAllNeeds } from "./Needs";
 import { Button, List } from "./parts";
 import { CHAT } from "./places";
+import { Search } from "./Search";
 import { useKeep } from "./useKeep";
 import { useMenu } from "./useMenu";
 
@@ -102,12 +103,14 @@ export function useApps() {
 export function Apps({
   apps,
   here,
+  between,
   under,
   bar,
   onOpen,
 }: {
   apps: App[];
   here: string;
+  between: boolean; // the last app is left, and the next one is not there yet
   under: boolean; // the chat lies over it
   bar: Bar; // what the open page says
   onOpen: (name: string, place: string, pointer: boolean) => void;
@@ -134,6 +137,7 @@ export function Apps({
     setOpen(false);
     if (id !== CHAT || here !== CHAT) onOpen(id, "", event.detail > 0); // the chat's own address says which one is open
   };
+  const search = useRef<() => void>(() => undefined);
   const brand = (
     <>
       <span className={elsewhere.length > 0 ? "brand-sign waits" : "brand-sign"}>
@@ -149,13 +153,13 @@ export function Apps({
       <a className="brand" href={now?.to ?? "/"} onClick={(event) => now && press(event, now.id)}>
         {brand}
       </a>
-      {all.length > 1 && (
+      {(all.length > 1 || member) && (
         <>
           <Button className="brand" aria-expanded={open} aria-controls="apps" onClick={() => setOpen(!open)}>
             {brand}
             {elsewhere.length > 0 && <span className="heard">. Something waits in {elsewhere.map(({ name }) => name).join(" and ")}</span>}
           </Button>
-          <ul id="apps">
+          <ul id="apps" className={all.length > 1 ? undefined : "one"}>
             {all.map(({ id, to, name }) => (
               <li key={id}>
                 <a href={to} aria-current={id === here ? (id === CHAT ? "page" : "true") : undefined} onClick={(event) => press(event, id)}>
@@ -164,19 +168,33 @@ export function Apps({
                 </a>
               </li>
             ))}
+            {member && (
+              <li className="to-find">
+                <Button
+                  onClick={() => {
+                    setOpen(false);
+                    box.current?.querySelector<HTMLElement>("button.brand")?.focus(); // where closing it goes back to
+                    search.current();
+                  }}
+                >
+                  Search
+                </Button>
+              </li>
+            )}
           </ul>
         </>
       )}
+      <Search apps={apps} here={here} between={between} bar={bar} changing={changing} way={search} onOpen={onOpen} />
       {session && member && (
         <div className="bar-end">
-          {chat && (
+          {(chat || here === CHAT) && (
             <Button
-              className="bar-chat"
+              className={chat ? "bar-chat" : "bar-chat none"} // its room stays, so that the rest keeps its place
               aria-label="Chat panel"
-              aria-expanded={chat.open}
+              aria-expanded={chat?.open ?? false}
               aria-controls="chat"
               busy={changing}
-              onClick={() => chat.show(!chat.open)}
+              onClick={() => chat?.show(!chat.open)}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 5h18v14H3zM15 5v14" />
