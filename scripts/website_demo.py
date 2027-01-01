@@ -441,11 +441,12 @@ def opened(value: Any) -> Iterator[Json]:
 
 
 def steady(recorded: Json, day: date, port: int) -> Json:
-    """Without what differs each time: when it was recorded, and where the stand-in listened."""
+    """Without what differs each time: when and where it was recorded."""
     text = json.dumps(recorded, ensure_ascii=False)
     later = (day + timedelta(days=1)).isoformat()
     text = re.sub(r'"20\d\d-\d\d-\d\dT[\d:.]+(\+00:00|Z)"', f'"{day}T12:00:00+00:00"', text)
     text = re.sub(r'("expires_at": ")[^"]+', rf"\g<1>{later}T12:00:00+00:00", text)
+    text = text.replace(str(ROOT), "~/redoubt-harness")  # in the commands that Settings shows
     return json.loads(text.replace(f"port {port}", "port 1234"))
 
 

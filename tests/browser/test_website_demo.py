@@ -9,6 +9,7 @@ from functools import partial
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 
+import httpx
 import pytest
 from playwright.sync_api import Browser, FrameLocator, Page, expect
 from served import PATIENCE
@@ -155,6 +156,13 @@ def test_late_work_is_done(demo: Page) -> None:
     expect(app.get_by_role("heading", name="2 things need you.")).to_be_visible()
     go(app, "Overview")
     expect(app.get_by_role("heading", name="2 jobs are late")).to_be_visible()
+
+
+def test_it_does_not_say_where_it_was_made(website: str) -> None:
+    said = httpx.get(f"{website}app/recorded.js", trust_env=False).text
+    assert "~/redoubt-harness" in said
+    assert str(Path.home()) not in said
+    assert str(website_demo.ROOT) not in said
 
 
 def test_what_the_demo_leaves_out_says_so(demo: Page) -> None:
