@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Mapping
 from contextlib import suppress
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -122,7 +123,7 @@ def do_now(
         proposal = ask_for(conn, member, root, kind, payload, changes, proposal_id)
     except ProposalError as error:
         raise SurfaceError(str(error)) from None
-    return approve(conn, KINDS, proposal, member.id, root)
+    return replace(approve(conn, KINDS, proposal, member.id, root), change=proposal)
 
 
 def ask_model(

@@ -118,11 +118,17 @@ def _remove_crops(conn: Connection, _: ApplyContext, payload: TakeBack) -> Seque
 
 
 def _take_back(conn: Connection, _: ApplyContext, payload: TakeBack) -> Sequence[Change]:
-    if not still_applied(conn, payload.change, ["sign"], SIGNED_TAKEN_BACK, hold=True):
+    if not still_applied(
+        conn, payload.change, ["sign", "file_harvests"], SIGNED_TAKEN_BACK, hold=True
+    ):
         raise ApplyError("that was taken back already")
     signed = changes_of(conn, payload.change)
     for change in signed:
-        conn.execute("update harvest set crop_id = null where id = %s", (change.row_id,))
+        was = (change.before or {}).get("crop")
+        conn.execute(
+            "update harvest set crop_id = (select id from crop where name = %s) where id = %s",
+            (was, change.row_id),
+        )
     return [Change(change.table, change.row_id, change.after, change.before) for change in signed]
 
 
@@ -130,6 +136,18 @@ def _notes(conn: Connection, payload: FileHarvests) -> str:
     ids = [item.harvest for item in payload.items]
     rows = conn.execute("select note from harvest where id = any(%s) order by note", (ids,))
     return ", ".join(row[0] for row in rows)
+
+
+def _by_a_rule(conn: Connection, payload: FileHarvests) -> None:
+    """The name or the hint of its crop is in the note, and a person gave the crop both."""
+    for item in payload.items:
+        row = conn.execute(
+            "select 1 from crop_guess g join crop c on c.id = g.crop_id"
+            " where g.harvest_id = %s and c.name = %s and g.source = 'rule'",
+            (item.harvest, item.crop),
+        ).fetchone()
+        if row is None:
+            raise ApplyError("nobody has decided this before")
 
 
 ADD_CROPS = ProposalKind("add_crops", AddCrops, "household", _add_crops)
@@ -145,7 +163,7 @@ KINDS: dict[str, ProposalKind[Any]] = {
         ADD_HINT,
         together("file_and_add_hint", [FILE, ADD_HINT]),
         ProposalKind("remove_crops", TakeBack, "household", _remove_crops),
-        signature("sign", [Signable(FILE, _notes)]),
+        signature("sign", [Signable(FILE, _notes, _by_a_rule)]),
         ProposalKind("take_back", TakeBack, "household", _take_back),
     )
 }

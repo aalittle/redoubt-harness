@@ -3,9 +3,9 @@
 import re
 from pathlib import Path
 
-from playwright.sync_api import Page, expect
+from playwright.sync_api import expect
 from served import Redoubt, Visit
-from steps import choose, enter, go, loaded, press, said, undo
+from steps import as_person, choose, enter, go, loaded, press, said, undo
 
 WORK = "select job_id, done_on::text from pack_home_maintenance.work order by id"
 LATE = "Front door: Oil the hinges"
@@ -147,6 +147,8 @@ def test_first_file(empty: Redoubt, visit: Visit, tmp_path: Path) -> None:
     expect(page.get_by_role("heading", name="2 harvests are in.")).to_be_visible()
     assert empty.stored(harvests) == [("mystery squash", 300), ("runner beans", 1200)]
 
+    # The list is there for a moment before the model is asked, and takes no press while it is.
+    expect(page.get_by_text("It could not finish")).to_be_visible()
     page.get_by_role("textbox", name="Name for Leeks").fill("Squash")
     press(page.get_by_role("button", name="Save 2"))
     expect(page.get_by_role("heading", name="Saved")).to_be_visible()
@@ -169,14 +171,12 @@ def test_people_and_notes(both: Redoubt, visit: Visit) -> None:
     press(page.get_by_role("button", name="Add this person"))
     said(page, "Robin is added.")
     as_person(page, "Robin, viewer")
-    go(page, "Settings")
-    loaded(page)
+    # What is not there has to be looked for once the rest is, or it could still be on its way.
+    with page.expect_response(re.compile("/memory$")) as notes:
+        go(page, "Settings")
+    assert "quiet mornings" not in notes.value.text()
+    expect(page.get_by_role("heading", name="Rules and notes")).to_be_visible()
     expect(page.get_by_text("We like quiet mornings")).to_have_count(0)
     go(page, "Work list")
-    loaded(page)
+    expect(page.get_by_role("button", name=FILTER, exact=True)).to_be_visible()
     expect(page.get_by_role("button", name=f"Done: {FILTER}")).to_have_count(0)
-
-
-def as_person(page: Page, who: str) -> None:
-    choose(page, re.compile("^Who uses this page"), who)
-    expect(page.get_by_role("combobox", name=re.compile("^Who uses"))).to_have_text(who)
