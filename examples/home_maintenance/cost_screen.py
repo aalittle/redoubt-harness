@@ -169,7 +169,10 @@ class CostScreen:
             blocks.append(Figure("Still to repair, about", dollars(total), "open", note))
         if any(one.cost for one in paid):
             blocks.append(_months(paid, start))
-            if self._item is None and (flow := divided(paid, items)) is not None:
+            if (
+                self._item is None
+                and (flow := divided(paid, items, f"Paid since {start:%B %Y}")) is not None
+            ):
                 blocks.append(flow)
             blocks.append(_parts(paid))
         return ScreenView(
@@ -192,7 +195,7 @@ def _months(paid: Sequence[Paid], start: date) -> Past:
     return Past("What each month cost", steps, "", "since", "This month is not over yet.")
 
 
-def divided(paid: Sequence[Paid], items: Sequence[str]) -> Flow | None:
+def divided(paid: Sequence[Paid], items: Sequence[str], whole: str) -> Flow | None:
     """The cost of each thing, and of each job on it. One thing alone divides into nothing."""
     sums: dict[str, dict[str, Decimal]] = {}
     for one in paid:
@@ -211,8 +214,8 @@ def divided(paid: Sequence[Paid], items: Sequence[str]) -> Flow | None:
     if small:
         each = {item: _sum(jobs) for item, jobs in small}
         branches.append(_branch(f"{len(small)} other things", _few(each, SHOWN_JOBS, "more")))
-    whole = _total(paid)
-    return Flow("Where it went", "Paid in all", whole, dollars(whole), branches, "since")
+    size = _total(paid)
+    return Flow("Where it went", whole, size, dollars(size), branches, "since")
 
 
 def _sum(jobs: Sequence[tuple[str, Decimal]]) -> Decimal:
@@ -239,6 +242,4 @@ def _parts(paid: Sequence[Paid]) -> Listing:
         if one.cost:
             sums[one.what] += one.cost
     ordered = sorted(sums.items(), key=lambda part: (-part[1], part[0]))
-    return Listing(
-        "What it went to", [Row(what, size, dollars(size)) for what, size in ordered], "since"
-    )
+    return Listing("Each job", [Row(what, size, dollars(size)) for what, size in ordered], "since")

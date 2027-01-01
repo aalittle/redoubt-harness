@@ -90,7 +90,7 @@ def test_the_small_ones_are_together_in_the_drawing() -> None:
     paid = [Paid(on, f"{item}: Fix it", Decimal(100 - at)) for at, item in enumerate(items)]
     paid += [Paid(on, f"Thing 1: Job {at}", Decimal(at)) for at in range(1, 6)]
     paid.append(Paid(on, "Thing 2: Look at it", None))
-    flow = divided(paid, items)
+    flow = divided(paid, items, "Paid")
     assert flow is not None
     assert [one.label for one in flow.branches] == [*items[:6], "3 other things"]
     assert [part.label for part in flow.branches[0].parts] == ["Fix it", "Job 5", "Job 4", "3 more"]

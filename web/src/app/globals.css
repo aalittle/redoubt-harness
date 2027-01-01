@@ -1009,6 +1009,7 @@ button.grid-name:hover:not([aria-disabled]) { background: none; text-decoration:
 .flow .tag > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .flow .end-tag { left: calc(68% + 24px); right: 0; display: flex; justify-content: space-between; gap: 12px; white-space: nowrap; }
 .flow .end-tag > span { overflow: hidden; text-overflow: ellipsis; }
+.flow .end-tag > span:last-child { flex: none; }
 @container (min-width: 620px) {
   .flow { display: none; }
   .flow.deep { display: block; }
