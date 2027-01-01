@@ -31,6 +31,7 @@ from redoubt.surface import (
     Step,
     SurfaceError,
     Tab,
+    Way,
     Word,
     screen_json,
 )
@@ -162,6 +163,10 @@ def test_a_number_in_the_headline_has_a_question_too() -> None:
         screen_json(ScreenView("", "", (), title=Paragraph(["It is ", fact])), [])
     with pytest.raises(SurfaceError, match="names no question"):
         screen_json(ScreenView("", "", (), title=Paragraph(["It is 9"])), [])
+    way = Way("Water it", "water", {})
+    for lost in (Paragraph(["Hello"], ways=[way]), Paragraph(["Hello"], start="Oh.")):
+        with pytest.raises(SurfaceError, match="a headline has no"):  # the page draws neither
+            screen_json(ScreenView("", "", (), title=lost), [])
     assert screen_json(ScreenView("", "", ()), [])["title"] is None
 
 

@@ -9,7 +9,7 @@ AT_ONCE = (WEB / "AtOnce.tsx").read_text()
 
 
 def test_every_button_with_nothing_to_fill_in_goes_one_way() -> None:
-    for name in ("Figures.tsx", "Letter.tsx", "Taught.tsx"):
+    for name in ("Figures.tsx", "Ways.tsx", "Taught.tsx"):
         text = (WEB / name).read_text()
         assert "useAsk()" in text, name
         for own in ("item.form", "way.form", "one.form", "action?.form"):

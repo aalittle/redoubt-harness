@@ -67,20 +67,37 @@ export function useTold(
   };
 }
 
+/** A sentence is the same one while its numbers come from the same questions. As a key, it keeps what
+ * is open under it, and what was said about its buttons, when the figures are read again. */
+export const holding = ({ said }: Pick<Said, "said">) =>
+  said.map((piece) => (typeof piece === "string" ? "" : piece.question)).join(" ");
+
 /** Sentences among a screen's blocks. */
 export function Told({
+  start = "",
   said,
   onPick,
   onGo,
+  children,
 }: {
+  start?: string; // the first words, which stand out
   said: Said["said"];
   onPick?: (pick: string) => void;
   onGo?: Go;
+  children?: ReactNode; // what settles it, before the rows that were opened
 }) {
   const { words, rows } = useTold(said, onPick, onGo);
   return (
     <div className="told">
-      <p>{words}</p>
+      <p>
+        {start && (
+          <>
+            <strong>{start}</strong>{" "}
+          </>
+        )}
+        {words}
+      </p>
+      {children}
       {rows}
     </div>
   );
