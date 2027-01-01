@@ -2,10 +2,11 @@
 
 import re
 from datetime import date
+from decimal import Decimal
 from typing import Any
 
 import pytest
-from home_maintenance.cost_screen import as_pick, month
+from home_maintenance.cost_screen import Paid, as_pick, divided, month
 from home_maintenance.pack import build_pack
 from home_world import Home, today
 from web_world import Browser, World
@@ -62,6 +63,39 @@ def test_a_cost_comes_to_the_rows_behind_it_and_to_its_months(web: World, owner:
     assert sum(step["size"] for step in months["steps"]) == paid > 0
     (parts,) = blocks(seen, "listing")
     assert sum(row["size"] for row in parts["rows"]) == paid
+
+
+def test_the_drawing_has_every_cost_once_and_one_thing_alone_has_none(
+    web: World, owner: Browser
+) -> None:
+    seen = view(owner, "costs")
+    (flow,) = blocks(seen, "flow")
+    (parts,) = blocks(seen, "listing")
+    assert flow["size"] == sum(row["size"] for row in parts["rows"])
+    # Each is as in the list under it, where a job has its thing's name before it.
+    drawn = {
+        f"{branch['label']}: {part['label']}": part["value"]
+        for branch in flow["branches"]
+        for part in branch["parts"]
+    }
+    assert drawn == {row["label"]: row["value"] for row in parts["rows"]}
+    sizes = [branch["size"] for branch in flow["branches"]]
+    assert sizes == sorted(sizes, reverse=True)
+    assert blocks(view(owner, "costs", as_pick("Furnace")), "flow") == []
+
+
+def test_the_small_ones_are_together_in_the_drawing() -> None:
+    items = [f"Thing {at}" for at in range(1, 10)]
+    on = date(2026, 5, 1)
+    paid = [Paid(on, f"{item}: Fix it", Decimal(100 - at)) for at, item in enumerate(items)]
+    paid += [Paid(on, f"Thing 1: Job {at}", Decimal(at)) for at in range(1, 6)]
+    paid.append(Paid(on, "Thing 2: Look at it", None))
+    flow = divided(paid, items, "Paid")
+    assert flow is not None
+    assert [one.label for one in flow.branches] == [*items[:6], "3 other things"]
+    assert [part.label for part in flow.branches[0].parts] == ["Fix it", "Job 5", "Job 4", "3 more"]
+    assert [part.label for part in flow.branches[-1].parts] == items[6:]
+    assert flow.size == sum(one.cost for one in paid if one.cost)
 
 
 def test_the_costs_of_one_thing_leave_out_the_others(web: World, owner: Browser) -> None:

@@ -18,6 +18,7 @@ import { Offer } from "./Inquiry";
 import { Choices } from "./Choices";
 import { Finding } from "./Finding";
 import { Add } from "./Taught";
+import { Flow } from "./Flow";
 import { Past } from "./Past";
 import { headed, written } from "./cells";
 import { Amount, Named, SeeRows, Unfolds, useUnfold } from "./SeeRows";
@@ -320,6 +321,8 @@ function Blocks({
           <Told key={`${shown.run_id} ${index}`} said={block.said} onPick={onCloser} onGo={around.onGo} />
         ) : block.type === "past" ? (
           <Past key={index} block={block} onGo={around.onGo && ((to) => around.onGo?.(to, block.question))} />
+        ) : block.type === "flow" ? (
+          <Flow key={index} block={block} />
         ) : block.type === "inquiry" && around.onLook && block.here ? (
           <Why
             key={block.pick}

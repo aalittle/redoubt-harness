@@ -51,7 +51,7 @@ An app describes its screens with blocks, and the page draws them ([ADR 0028](00
 | `Prompts` | Nothing | Removed in 0.6 |
 | `Buildup` | Tests | Removed in 0.7 |
 | `Beside` | Tests | Removed in 0.7 |
-| `Flow` | Nothing | Removed in 0.6 |
+| `Flow` | Nothing | Removed in 0.6. Back with a use since [ADR 0172](0172-a-drawing-of-how-an-amount-divides.md) |
 | `Swings` | Nothing | Removed in 0.6 |
 | `StandsOut` | Nothing | Removed in 0.7 |
 | `Findings` | Nothing | Removed in 0.6 |

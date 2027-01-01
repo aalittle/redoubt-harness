@@ -172,6 +172,16 @@ export type Block =
       note: string;
     }
   | {
+      type: "flow";
+      label: string;
+      whole: string; // what is divided
+      size: number;
+      value: string;
+      branches: { label: string; size: number; value: string; parts: ListedRow[]; rest: boolean }[];
+      question: string;
+      note: string;
+    }
+  | {
       type: "notices";
       label: string;
       items: {

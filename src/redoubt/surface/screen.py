@@ -10,6 +10,7 @@ from redoubt.surface.figures import (
     Fact,
     Figure,
     Filters,
+    Flow,
     Listing,
     Notices,
     Paragraph,
@@ -28,13 +29,24 @@ if TYPE_CHECKING:  # agents.py imports this package
     pass
 
 Block = (
-    Figure | Past | Listing | Notices | Paragraph | Filters | Adding | Inquiry | Suggestions | Grid
+    Figure
+    | Past
+    | Flow
+    | Listing
+    | Notices
+    | Paragraph
+    | Filters
+    | Adding
+    | Inquiry
+    | Suggestions
+    | Grid
 )
 
 
 BLOCK_NAMES: dict[type[Any], str] = {
     Figure: "figure",
     Past: "past",
+    Flow: "flow",
     Listing: "listing",
     Notices: "notices",
     Paragraph: "paragraph",
