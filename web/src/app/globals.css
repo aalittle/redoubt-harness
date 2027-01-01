@@ -855,7 +855,7 @@ button.part .what { text-decoration: underline; text-decoration-color: var(--qui
 .past .numbers[open] { flex: 1 0 100%; }
 @media (max-width: 700px) {
   .past .step { padding: 0 4px; }
-  .past .over, .past .when > span { display: none; }
+  .past:not(.few) .over, .past:not(.few) .when > span { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) { /* the columns move to their new amounts */
   .past .step i { transition: height var(--moment-bars) cubic-bezier(0.3, 0, 0.2, 1); }
