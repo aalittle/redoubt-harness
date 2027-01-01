@@ -226,6 +226,15 @@ def test_search(both: Redoubt, visit: Visit) -> None:
     page.keyboard.press("Enter")
     expect(page.get_by_role("button", name="Hide the chat")).to_be_visible()
     page.keyboard.press("Control+k")
+    page.evaluate(  # closed and opened again, before the page hears that it closed
+        """() => {
+            document.querySelector("dialog.finder").close();
+            const keys = { key: "k", ctrlKey: true, bubbles: true };
+            document.body.dispatchEvent(new KeyboardEvent("keydown", keys));
+        }"""
+    )
+    page.wait_for_timeout(200)
+    expect(field).to_be_focused()
     page.keyboard.press("ArrowUp")  # from the first to the last
     expect(options.last).to_have_attribute("aria-selected", "true")
 

@@ -71,7 +71,7 @@ export function Search({
     if (!opens(event, mac) || who === "") return;
     event.preventDefault(); // the browser's own search
     if (event.repeat) return;
-    if (open) close();
+    if (box.current?.open) close(); // `open` hears of a close a moment late
     else show();
   };
   useEffect(() => {
@@ -175,7 +175,7 @@ export function Search({
         ref={box}
         className="finder"
         aria-label={NAME}
-        onClose={() => setOpen(false)}
+        onClose={() => setOpen(box.current?.open ?? false)} // it may be open again by now
         onClick={(event: MouseEvent) => event.target === event.currentTarget && close()} // beside it
       >
         {open && (
