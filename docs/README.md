@@ -9,6 +9,7 @@ To build something, start with [Build an app](build-an-app.md). To understand th
 | [technical-design.md](technical-design.md) | Schema, agent loop, providers, tokens, isolation, memory, trace, evals |
 | [page.md](page.md) | The parts of the page that an app can use, and what each promises the reader |
 | [runbook.md](runbook.md) | Start it, back it up, add and remove apps, choose a model, and what to do when something goes wrong |
+| [privacy.md](privacy.md) | What stays on your computer, what could send data out, and what Redoubt doesn't protect you from |
 | [evals.md](evals.md) | What was measured |
 | [pull-request-reviews.md](pull-request-reviews.md) | How Claude reviews each pull request, how to answer it, and what keeps its token safe |
 | [website.md](website.md) | The public website in `site/`: how to change it, and how it is published |
