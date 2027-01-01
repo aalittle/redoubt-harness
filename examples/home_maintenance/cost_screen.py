@@ -11,6 +11,8 @@ from home_maintenance.house import day, dollars
 from redoubt.app import Reading, ReadingField, ToolError, ToolResult
 from redoubt.app.screens import (
     Answers,
+    Bar,
+    Bars,
     Block,
     Branch,
     Figure,
@@ -174,6 +176,10 @@ class CostScreen:
                 and (flow := divided(paid, items, f"Paid since {start:%B %Y}")) is not None
             ):
                 blocks.append(flow)
+            if self._item is None and (
+                bars := beside_before(paid, _paid(answers["before"]), items, f"Since {start:%B %Y}")
+            ):
+                blocks.append(bars)
             blocks.append(_parts(paid))
         return ScreenView(
             f"What the {'house' if self._item is None else self._item.lower()} cost",
@@ -197,14 +203,7 @@ def _months(paid: Sequence[Paid], start: date) -> Past:
 
 def divided(paid: Sequence[Paid], items: Sequence[str], whole: str) -> Flow | None:
     """The cost of each thing, and of each job on it. One thing alone divides into nothing."""
-    sums: dict[str, dict[str, Decimal]] = {}
-    for one in paid:
-        if one.cost:
-            named = (item for item in items if one.what.startswith(f"{item}: "))
-            item = max(named, key=len, default=one.what)
-            jobs = sums.setdefault(item, {})
-            job = one.what.removeprefix(f"{item}: ")
-            jobs[job] = jobs.get(job, Decimal(0)) + one.cost
+    sums = _by_thing(paid, items)
     if len(sums) < 2:
         return None
     parts = [(item, _few(jobs, SHOWN_JOBS, "more")) for item, jobs in sums.items()]
@@ -216,6 +215,51 @@ def divided(paid: Sequence[Paid], items: Sequence[str], whole: str) -> Flow | No
         branches.append(_branch(f"{len(small)} other things", _few(each, SHOWN_JOBS, "more")))
     size = _total(paid)
     return Flow("Where it went", whole, size, dollars(size), branches, "since")
+
+
+def beside_before(
+    paid: Sequence[Paid], before: Sequence[Paid], items: Sequence[str], since: str
+) -> Bars | None:
+    """These 12 months and the 12 before, each divided by thing, in the order of these. None where
+    one of the two has no cost to draw."""
+    each = [
+        {item: sum(jobs.values(), Decimal(0)) for item, jobs in _by_thing(one, items).items()}
+        for one in (paid, before)
+    ]
+    if not all(each):
+        return None
+    now, then = each
+    zero = Decimal(0)
+    order = sorted(
+        {*now, *then}, key=lambda item: (-now.get(item, zero), -then.get(item, zero), item)
+    )
+    small = order[SHOWN_THINGS - 1 :] if len(order) > SHOWN_THINGS else []
+    large = order[: len(order) - len(small)]
+
+    def bar(label: str, sums: Mapping[str, Decimal]) -> Bar:
+        sizes = [(item, sums.get(item, zero)) for item in large]
+        if small:
+            others = sum((sums.get(item, zero) for item in small), zero)
+            sizes.append((f"{len(small)} other things", others))
+        parts = [Branch(item, size, dollars(size)) for item, size in sizes]
+        return Bar(label, f"{dollars(sum(sums.values(), zero))} paid", parts)
+
+    bars = [bar(since, now), bar("The 12 months before that", then)]
+    note = "The same thing has the same color in both."
+    return Bars("Beside the year before", bars, "before", note)
+
+
+def _by_thing(paid: Sequence[Paid], items: Sequence[str]) -> dict[str, dict[str, Decimal]]:
+    """What each thing cost, job by job."""
+    sums: dict[str, dict[str, Decimal]] = {}
+    for one in paid:
+        if one.cost:
+            named = (item for item in items if one.what.startswith(f"{item}: "))
+            item = max(named, key=len, default=one.what)
+            jobs = sums.setdefault(item, {})
+            job = one.what.removeprefix(f"{item}: ")
+            jobs[job] = jobs.get(job, Decimal(0)) + one.cost
+    return sums
 
 
 def _sum(jobs: Sequence[tuple[str, Decimal]]) -> Decimal:

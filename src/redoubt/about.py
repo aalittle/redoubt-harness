@@ -65,6 +65,15 @@ def _said(paragraph: Shown) -> str:
     return " ".join(f"{paragraph['start']} {''.join(pieces)}".split())
 
 
+def _step(block: Shown, step: Shown) -> str:
+    """What a column shows. Each amount has its name where there is more than one."""
+    if not block["columns"]:
+        return f"{step['label']}, {step['value']}"
+    named = ((block["columns"], step["value"]), (block["under"], step["under_value"]))
+    each = (*named, (block["line"], step["line_value"]))
+    return f"{step['label']}, " + "; ".join(f"{name}, {value}" for name, value in each if value)
+
+
 def _lines(block: Shown) -> Iterator[str]:
     kind = block["type"]
     if kind == "figure":
@@ -74,13 +83,17 @@ def _lines(block: Shown) -> Iterator[str]:
     elif kind == "listing":
         yield from (f"{block['label']}: {row['label']}, {row['value']}" for row in block["rows"])
     elif kind == "past":
-        yield from (f"{block['label']}: {one['label']}, {one['value']}" for one in block["steps"])
+        yield from (f"{block['label']}: {_step(block, one)}" for one in block["steps"])
     elif kind == "flow":
         yield f"{block['label']}: {block['whole']}, {block['value']}"
         for branch in block["branches"]:  # a line for each, or its parts push out what comes after
             parts = "; ".join(f"{part['label']}, {part['value']}" for part in branch["parts"])
             value = _with(branch["value"], parts)
             yield f"{block['label']}: {branch['label']}, {value}"
+    elif kind == "bars":
+        for bar in block["bars"]:
+            parts = "; ".join(f"{part['label']}, {part['value']}" for part in bar["parts"])
+            yield f"{block['label']}: {bar['label']}, {_with(bar['value'], parts)}"
     elif kind == "notices":
         yield from (f"{one['label']}: {one['detail']}" for one in block["items"])
     elif kind == "inquiry":

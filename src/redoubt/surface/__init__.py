@@ -38,6 +38,8 @@ from redoubt.surface.agent import (
 )
 from redoubt.surface.base import Connection, SurfaceError
 from redoubt.surface.figures import (
+    Bar,
+    Bars,
     Branch,
     Fact,
     Figure,
@@ -127,6 +129,8 @@ __all__ = [
     "THEMES",
     "Adding",
     "Answers",
+    "Bar",
+    "Bars",
     "Block",
     "Branch",
     "Cause",

@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from redoubt.surface.base import SurfaceError
 from redoubt.surface.figures import (
+    Bars,
     Fact,
     Figure,
     Filters,
@@ -32,6 +33,7 @@ Block = (
     Figure
     | Past
     | Flow
+    | Bars
     | Listing
     | Notices
     | Paragraph
@@ -47,6 +49,7 @@ BLOCK_NAMES: dict[type[Any], str] = {
     Figure: "figure",
     Past: "past",
     Flow: "flow",
+    Bars: "bars",
     Listing: "listing",
     Notices: "notices",
     Paragraph: "paragraph",

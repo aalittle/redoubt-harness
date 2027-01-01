@@ -6,7 +6,7 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-from home_maintenance.cost_screen import Paid, as_pick, divided, month
+from home_maintenance.cost_screen import Paid, as_pick, beside_before, divided, month
 from home_maintenance.pack import build_pack
 from home_world import Home, today
 from web_world import Browser, World
@@ -63,6 +63,34 @@ def test_a_cost_comes_to_the_rows_behind_it_and_to_its_months(web: World, owner:
     assert sum(step["size"] for step in months["steps"]) == paid > 0
     (parts,) = blocks(seen, "listing")
     assert sum(row["size"] for row in parts["rows"]) == paid
+
+
+def test_two_years_stand_beside_each_other_with_every_cost_once(web: World, owner: Browser) -> None:
+    seen = view(owner, "costs")
+    (bars,) = blocks(seen, "bars")
+    figures = blocks(seen, "figure")[:2]
+    assert len(bars["bars"]) == 2
+    for bar, figure in zip(bars["bars"], figures, strict=True):
+        assert bar["value"] == f"{figure['value']} paid"
+        total = sum(Decimal(str(part["size"])) for part in bar["parts"])
+        assert f"${total:,.2f}" == figure["value"]
+    now, before = ([part["label"] for part in bar["parts"]] for bar in bars["bars"])
+    assert now == before  # so that a thing has one place and one color
+
+
+def test_bars_need_two_years_and_put_the_small_things_together() -> None:
+    def paid(*costs: int) -> list[Paid]:
+        day = date(2026, 5, 1)
+        return [Paid(day, f"Thing {at}: Job", Decimal(c)) for at, c in enumerate(costs)]
+
+    items = [f"Thing {at}" for at in range(9)]
+    assert beside_before(paid(5), [], items, "Since May") is None
+    found = beside_before(paid(0, 9, 8, 7, 6, 5, 4, 3, 2), paid(50), items, "Since May")
+    assert found is not None
+    now, before = found.bars
+    assert [part.label for part in now.parts][:2] == ["Thing 1", "Thing 2"]
+    assert [now.parts[-1].label, now.parts[-1].size] == ["3 other things", 5]
+    assert [before.parts[-1].size, before.value] == [50, "$50.00 paid"]
 
 
 def test_the_drawing_has_every_cost_once_and_one_thing_alone_has_none(
