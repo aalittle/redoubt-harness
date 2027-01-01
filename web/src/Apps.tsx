@@ -6,6 +6,7 @@ import { Mark } from "./Mark";
 import { Count, counted, useAllNeeds } from "./Needs";
 import { Button, List } from "./parts";
 import { CHAT } from "./places";
+import { Search } from "./Search";
 import { useKeep } from "./useKeep";
 import { useMenu } from "./useMenu";
 
@@ -134,6 +135,7 @@ export function Apps({
     setOpen(false);
     if (id !== CHAT || here !== CHAT) onOpen(id, "", event.detail > 0); // the chat's own address says which one is open
   };
+  const search = useRef<() => void>(() => undefined);
   const brand = (
     <>
       <span className={elsewhere.length > 0 ? "brand-sign waits" : "brand-sign"}>
@@ -164,19 +166,33 @@ export function Apps({
                 </a>
               </li>
             ))}
+            {member && (
+              <li className="to-find">
+                <Button
+                  onClick={() => {
+                    setOpen(false);
+                    box.current?.querySelector<HTMLElement>("button.brand")?.focus(); // where closing it goes back to
+                    search.current();
+                  }}
+                >
+                  Search
+                </Button>
+              </li>
+            )}
           </ul>
         </>
       )}
+      <Search apps={apps} here={here} bar={bar} changing={changing} way={search} onOpen={onOpen} />
       {session && member && (
         <div className="bar-end">
-          {chat && (
+          {(chat || here === CHAT) && (
             <Button
-              className="bar-chat"
+              className={chat ? "bar-chat" : "bar-chat none"} // its room stays, so that the rest keeps its place
               aria-label="Chat panel"
-              aria-expanded={chat.open}
+              aria-expanded={chat?.open ?? false}
               aria-controls="chat"
               aria-disabled={changing || undefined}
-              onClick={() => !changing && chat.show(!chat.open)}
+              onClick={() => !changing && chat?.show(!chat.open)}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 5h18v14H3zM15 5v14" />

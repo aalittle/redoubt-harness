@@ -9,7 +9,7 @@ export type Bar = {
   session: Session | null; // null: nobody can say who this is
   busy: boolean;
   become: (id: string) => void;
-  chat: { open: boolean; show: (open: boolean) => void } | null; // null: none beside this page
+  chat: { open: boolean; over: boolean; show: (open: boolean, take?: boolean) => void } | null; // over: it lies over the page; take: and gets the keyboard, or its button does
   waits: Waits; // in the app that is open
   again: string; // changes when what waits elsewhere may be another
 };
@@ -27,7 +27,7 @@ export function useTell(bar: Bar, ready: boolean, onBar: (bar: Bar) => void) {
   const known = useRef(false); // the last page's stays until then
   known.current ||= ready;
   const { of, session, busy, chat, waits, again } = bar;
-  const [has, open] = [chat !== null, chat?.open ?? false];
+  const [has, open, over] = [chat !== null, chat?.open ?? false, chat?.over ?? false];
   useEffect(() => {
     if (!known.current) return;
     onBar({
@@ -37,7 +37,7 @@ export function useTell(bar: Bar, ready: boolean, onBar: (bar: Bar) => void) {
       waits,
       again,
       become: (id) => now.current.become(id),
-      chat: has ? { open, show: (to) => now.current.chat?.show(to) } : null,
+      chat: has ? { open, over, show: (to, take) => now.current.chat?.show(to, take) } : null,
     });
-  }, [of, session, busy, has, open, waits, again, onBar]);
+  }, [of, session, busy, has, open, over, waits, again, onBar]);
 }

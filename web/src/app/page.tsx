@@ -263,8 +263,9 @@ function InApp({
     onUnder(lies);
     return () => onUnder(false);
   }, [lies, onUnder]);
-  const showChat = (open: boolean) => {
+  const showChat = (open: boolean, take = true) => {
     chat.show(open);
+    if (!take) return;
     // The button that was pressed goes away, once this is drawn. A chat that lay over the page leaves
     // the bar out of reach for a moment more.
     const go = (left: number) => {
@@ -274,7 +275,7 @@ function InApp({
     };
     window.setTimeout(() => go(5));
   };
-  useTell({ of: app, session, busy, become: (id) => void become(id), chat: chats ? { open: chat.open, show: showChat } : null, waits: needs, again: `${changes} ${looks} ${sent} ${mended}` }, pack !== null || first === true, onBar);
+  useTell({ of: app, session, busy, become: (id) => void become(id), chat: chats ? { open: chat.open, over: chat.over, show: showChat } : null, waits: needs, again: `${changes} ${looks} ${sent} ${mended}` }, pack !== null || first === true, onBar);
   const askAbout = (is: Subject | null) => setAbout(is && { of: by, is });
   // The page that is open, when the server can read it again.
   const screen = part ?? pack?.letter?.name ?? "";

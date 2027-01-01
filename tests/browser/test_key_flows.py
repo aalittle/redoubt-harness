@@ -177,6 +177,73 @@ def test_people_and_notes(both: Redoubt, visit: Visit) -> None:
     expect(page.get_by_role("button", name=f"Done: {FILTER}")).to_have_count(0)
 
 
+def test_search(both: Redoubt, visit: Visit) -> None:
+    """Every page in every app's menu is in the search. The keyboard alone opens one, in another
+    app too, and what is typed is not sent anywhere."""
+    page = visit(both)
+    enter(page, "Home")
+    loaded(page)
+    places = [
+        f"{name} Home" for name in page.get_by_role("banner").get_by_role("link").all_inner_texts()
+    ]
+    enter(page, "Allotment")
+    loaded(page)
+    bar = page.get_by_role("navigation", name="Chat and apps")
+    bar.get_by_role("link", name="Allotment").last.focus()
+    page.keyboard.press("Control+k")
+    field = page.get_by_role("combobox", name="Search, or go to a page")
+    options = page.get_by_role("listbox", name="Pages and actions").get_by_role("option")
+    expect(field).to_be_focused()
+    expect(options.filter(has_text="Work list")).to_be_visible()  # the other app's pages are here
+    expect(options.first).to_contain_text("Allotment")  # the open app's come first
+    names = [" ".join(text.split()) for text in options.all_inner_texts()]
+    for place in places:
+        label = re.sub(
+            r"\s*\d+ waiting(?= Home$)", "", " ".join(place.split())
+        )  # without how many wait
+        assert label.startswith("Settings") or label in names, (label, names)
+    page.keyboard.press("Escape")
+    expect(field).to_have_count(0)
+    expect(bar.get_by_role("link", name="Allotment").last).to_be_focused()
+
+    page.keyboard.press("Control+k")
+    expect(options.filter(has_text="Work list")).to_be_visible()
+    asked: list[str] = []
+    page.on("request", lambda request: asked.append(request.url))
+    page.keyboard.type("nothing like it")
+    expect(page.get_by_text("No page has that name.")).to_be_visible()
+    field.fill("home cost")
+    expect(page.get_by_role("status").filter(has_text="1 found.")).to_have_count(1)
+    expect(options).to_have_attribute("aria-selected", "true")
+    assert asked == []
+    page.keyboard.press("Enter")
+    expect(page).to_have_url(re.compile("/apps/home_maintenance/#/Letter/costs$"))
+    expect(page.get_by_role("main")).to_be_focused()
+    loaded(page)
+
+    page.get_by_role("button", name="Search, or go to a page").click()
+    field.fill("show the chat")
+    page.keyboard.press("Enter")
+    expect(page.get_by_role("button", name="Hide the chat")).to_be_visible()
+    page.keyboard.press("Control+k")
+    page.keyboard.press("ArrowUp")  # from the first to the last
+    expect(options.last).to_have_attribute("aria-selected", "true")
+
+
+def test_search_closes_a_chat_that_would_hide_the_page(both: Redoubt, visit: Visit) -> None:
+    """Return works too before the pages are read."""
+    page = visit(both)
+    enter(page, "Home")
+    page.set_viewport_size({"width": 1000, "height": 700})
+    page.get_by_role("button", name="Chat panel").click()
+    expect(page.get_by_role("button", name="Hide the chat")).to_be_visible()
+    page.keyboard.press("Control+k")
+    page.keyboard.type("costs")
+    page.keyboard.press("Enter")
+    expect(page.get_by_role("button", name="Hide the chat")).to_have_count(0)
+    expect(page.get_by_role("main")).to_be_focused()
+
+
 def as_person(page: Page, who: str) -> None:
     choose(page, re.compile("^Who uses this page"), who)
     expect(page.get_by_role("combobox", name=re.compile("^Who uses"))).to_have_text(who)
