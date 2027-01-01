@@ -8,10 +8,11 @@ from playwright.sync_api import Locator, Page, expect
 def enter(page: Page, app: str, place: str = "") -> None:
     """Open an app from the bar, and a place in it. The chat makes room for the page."""
     page.get_by_role("navigation", name="Chat and apps").get_by_role("link", name=app).last.click()
-    hide = page.get_by_role("button", name="Hide the chat")
-    expect(hide.or_(page.get_by_role("button", name=re.compile("^Show the")))).to_be_visible()
-    if hide.is_visible():
-        hide.click()
+    panel = page.get_by_role("button", name="Chat panel")
+    expect(panel).to_be_enabled()  # it takes no press while the app changes
+    if panel.get_attribute("aria-expanded") == "true":
+        panel.click()
+    expect(panel).to_have_attribute("aria-expanded", "false")
     if place:
         go(page, place)
 
