@@ -88,9 +88,12 @@ def test_bars_need_two_years_and_put_the_small_things_together() -> None:
     found = beside_before(paid(0, 9, 8, 7, 6, 5, 4, 3, 2), paid(50), items, "Since May")
     assert found is not None
     now, before = found.bars
-    assert [part.label for part in now.parts][:2] == ["Thing 1", "Thing 2"]
-    assert [now.parts[-1].label, now.parts[-1].size] == ["3 other things", 5]
-    assert [before.parts[-1].size, before.value] == [50, "$50.00 paid"]
+    # The largest cost of the year before has its name, though it cost nothing since.
+    named = [f"Thing {at}" for at in (1, 2, 3, 4, 5, 0)]
+    for bar in (now, before):
+        assert [part.label for part in bar.parts] == [*named, "3 other things"]
+    assert [part.size for part in now.parts] == [9, 8, 7, 6, 5, 0, 9]
+    assert [part.size for part in before.parts] == [0, 0, 0, 0, 0, 50, 0]
 
 
 def test_the_drawing_has_every_cost_once_and_one_thing_alone_has_none(

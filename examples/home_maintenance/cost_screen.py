@@ -233,8 +233,10 @@ def beside_before(
     order = sorted(
         {*now, *then}, key=lambda item: (-now.get(item, zero), -then.get(item, zero), item)
     )
-    small = order[SHOWN_THINGS - 1 :] if len(order) > SHOWN_THINGS else []
-    large = order[: len(order) - len(small)]
+    # A thing is small only if it was in both years. A large cost of one year keeps its name.
+    ranked = sorted(order, key=lambda item: -max(now.get(item, zero), then.get(item, zero)))
+    small = ranked[SHOWN_THINGS - 1 :] if len(order) > SHOWN_THINGS else []
+    large = [item for item in order if item not in small]
 
     def bar(label: str, sums: Mapping[str, Decimal]) -> Bar:
         sizes = [(item, sums.get(item, zero)) for item in large]
