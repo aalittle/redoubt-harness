@@ -77,9 +77,26 @@ strict = ["src", "examples"]
 testpaths = ["tests"]
 addopts = "-ra"
 
+# How much of the Python the tests run (ADR 0180). scripts/check.sh counts it, and
+# scripts/check_coverage.py compares it with `fail_under`.
+[tool.coverage.run]
+source_pkgs = ["redoubt", "home_maintenance"]   # a file that no test opens counts as 0%
+core = "sysmon"          # Python's own counter, which hardly slows the tests down
+patch = ["subprocess"]   # the commands and servers that tests start count too
+parallel = true          # a file for each process, which the script joins
+disable_warnings = ["module-not-imported", "no-data-collected"]   # true of a process that runs no test
+[tool.coverage.paths]
+# Some tests run on the installed packages (scripts/test_harness.py). That is the same code.
+harness = ["src/redoubt", "*/site-packages/redoubt"]
+sample_app = ["examples/home_maintenance", "*/site-packages/home_maintenance"]
+[tool.coverage.report]
+include = ["src/redoubt/*", "examples/home_maintenance/*"]   # not the copies that some tests make
+fail_under = 80
+
 [dependency-groups]
 dev = [
     "redoubt-home-maintenance",   # so that `uv sync` here installs the sample app
+    "coverage==7.18.1",
     "playwright==1.63.0",
     "pyright[nodejs]>=1.1.414",
     "pytest>=9.2.0",

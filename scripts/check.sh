@@ -36,10 +36,14 @@ check "screens" uv run --locked python scripts/ui_check.py web/src --baseline sc
 if ! "$fast"; then
   # Uses the Node inside pyright[nodejs]. Also type-checks the page.
   check "web page" uv run --locked python web/build.py
+  # Counts the lines that the tests run, into .coverage.* files. Old ones would count as well.
+  export COVERAGE_FILE="$PWD/.coverage"
+  rm -f .coverage .coverage.*
   # -ra prints the reason for every skip. It is also in pyproject.toml; repeated so it stays.
   # The harness's own tests run where no app is installed; the sample app's run where it is.
   check "harness tests" uv run --locked python scripts/test_harness.py
-  check "app tests" uv run --locked pytest -ra tests/home_maintenance
+  check "app tests" uv run --locked coverage run -m pytest -ra tests/home_maintenance
+  check "test coverage" uv run --locked python scripts/check_coverage.py
 fi
 
 if ((${#failed[@]})); then

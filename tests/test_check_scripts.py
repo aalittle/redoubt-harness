@@ -61,7 +61,8 @@ def test_passes_when_every_tool_passes(fake_uv: dict[str, str]) -> None:
         ("scripts/ui_check.py", "screens"),
         ("web/build.py", "web page"),
         ("test_harness.py", "harness tests"),
-        ("pytest", "app tests"),
+        ("-m pytest", "app tests"),
+        ("check_coverage.py", "test coverage"),
     ],
 )
 def test_one_failure_fails_the_script_and_the_rest_still_run(
@@ -71,7 +72,7 @@ def test_one_failure_fails_the_script_and_the_rest_still_run(
     assert done.returncode == 1
     failures = [line for line in done.stdout.splitlines() if line.startswith("FAILED")]
     assert failures == [f"FAILED: {name}"]
-    assert len(calls(fake_uv).splitlines()) == 8  # the sync and all seven checks
+    assert len(calls(fake_uv).splitlines()) == 9  # the sync and all eight checks
 
 
 def test_a_failed_sync_stops_before_the_checks(fake_uv: dict[str, str]) -> None:
