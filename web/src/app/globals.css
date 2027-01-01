@@ -338,7 +338,7 @@ a.brand:hover { color: var(--side-ink); }
   .bar-end { flex: none; display: flex; align-items: center; gap: 8px; margin-left: auto; padding-left: 16px; }
   .bar-end button { min-height: 40px; border: 0; border-radius: 4px; background: none; color: var(--side-ink); font-weight: 400; }
   .bar-end button:hover:not([aria-disabled]) { background: var(--side-over); color: var(--side-ink); }
-  .bar-end button:is(:active, [aria-expanded="true"]):not([aria-disabled]) { background: var(--side-open); }
+  .bar-end button:is(:active:not([aria-disabled]), [aria-expanded="true"]) { background: var(--side-open); }
   .bar-end .list { max-width: 200px; }
   .bar-end .list::after { border-color: var(--side-ink); }
   .bar-chat { display: flex; align-items: center; gap: 8px; padding: 0 12px; }
