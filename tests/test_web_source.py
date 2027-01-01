@@ -278,6 +278,15 @@ def test_the_letter_gives_an_owner_the_buttons_on_its_rows_and_paragraphs() -> N
     assert "<Taught " in letter
 
 
+def test_years_in_a_column_chart_stay_apart_on_a_phone() -> None:
+    """The first letter is enough for a month. Of a year it is always 2."""
+    past = (WEB / "src" / "Past.tsx").read_text()
+    assert r"/^\d+$/.test(short) ? [short.slice(0, -2), short.slice(-2)" in past
+    assert "block.steps.length <= FEW" in past and "const FEW = 3;" in past
+    styles = (WEB / "src" / "app" / "globals.css").read_text()
+    assert ".past:not(.few) .over, .past:not(.few) .when > span { display: none; }" in styles
+
+
 def test_every_page_draws_a_paragraphs_first_words_and_its_buttons() -> None:
     """A page that left them out would say "Choose one" with nothing to choose."""
     figures = " ".join((WEB / "src" / "Figures.tsx").read_text().split())
