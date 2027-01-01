@@ -38,9 +38,11 @@ from redoubt.surface.agent import (
 )
 from redoubt.surface.base import Connection, SurfaceError
 from redoubt.surface.figures import (
+    Branch,
     Fact,
     Figure,
     Filters,
+    Flow,
     Listing,
     Notice,
     Notices,
@@ -126,6 +128,7 @@ __all__ = [
     "Adding",
     "Answers",
     "Block",
+    "Branch",
     "Cause",
     "ColumnName",
     "Connection",
@@ -140,6 +143,7 @@ __all__ = [
     "Filters",
     "Finds",
     "FirstRows",
+    "Flow",
     "Form",
     "FormField",
     "Found",

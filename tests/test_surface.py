@@ -12,21 +12,26 @@ from pathlib import Path
 import pytest
 from garden.screens import ANSWERS, GardenLetter, GardenScreen
 
+from redoubt.about import about_page
 from redoubt.surface import (
+    Branch,
     Fact,
     Figure,
     Filters,
+    Flow,
     Notice,
     Notices,
     Option,
     PackSurface,
     Paragraph,
     Past,
+    Row,
     Screen,
     ScreenView,
     Step,
     SurfaceError,
     Tab,
+    Way,
     Word,
     screen_json,
 )
@@ -70,6 +75,39 @@ def test_a_notice_names_its_question_and_the_change_that_settles_it() -> None:
     assert block["type"] == "notices" and block["items"][0]["values"] == {"bed": "N"}
     with pytest.raises(SurfaceError, match="did not ask"):
         screen_json(ScreenView("h", "s", [noticed("made_up")]), asked)
+
+
+def test_a_flow_is_refused_when_its_parts_do_not_come_to_the_whole() -> None:
+    def flow(whole: str, *parts: str, inside: tuple[str, ...] = (), asked: str = "water") -> Flow:
+        rows = [Row(f"Part {at}", Decimal(size), size) for at, size in enumerate(inside)]
+        branches = [Branch(size, Decimal(size), size, rows) for size in parts]
+        return Flow("Where it went", "In all", Decimal(whole), whole, branches, asked)
+
+    asked = GardenScreen().questions()
+    (block,) = screen_json(ScreenView("h", "", [flow("3.5", "2.5", "1")]), asked)["blocks"]
+    assert (block["type"], block["size"]) == ("flow", 3.5)
+    assert [one["size"] for one in block["branches"]] == [2.5, 1]
+    assert flow("2", "2", inside=("1.5", "0.5")) and flow("0")
+    with pytest.raises(ValueError, match=r"to the whole: Where it went$"):
+        flow("3", "2.5", "1")
+    with pytest.raises(ValueError, match="don't come to the whole: Where it went, 2"):
+        flow("2", "2", inside=("1.5",))
+    with pytest.raises(ValueError, match="thinner than nothing"):
+        flow("1", "2", "-1")
+    with pytest.raises(SurfaceError, match="did not ask"):
+        screen_json(ScreenView("h", "s", [flow("1", "1", asked="made_up")]), asked)
+
+
+def test_the_chat_is_told_what_a_drawing_shows() -> None:
+    inside = [Row("Roses", Decimal(2), "2 l"), Row("Peas", Decimal(1), "1 l")]
+    branches = [Branch("Beds", Decimal(3), "3 l", inside), Branch("Pots", Decimal(1), "1 l")]
+    flow = Flow("Where it went", "In all", Decimal(4), "4 l", branches, "water")
+    view = screen_json(ScreenView("h", "", [flow]), GardenScreen().questions())
+    assert about_page("Water", view).data["lines"] == [
+        "Where it went: In all, 4 l",
+        "Where it went: Beds, 3 l (Roses, 2 l; Peas, 1 l)",
+        "Where it went: Pots, 1 l",
+    ]
 
 
 def test_a_letter_with_a_block_that_its_page_does_not_draw_is_refused() -> None:
@@ -125,6 +163,10 @@ def test_a_number_in_the_headline_has_a_question_too() -> None:
         screen_json(ScreenView("", "", (), title=Paragraph(["It is ", fact])), [])
     with pytest.raises(SurfaceError, match="names no question"):
         screen_json(ScreenView("", "", (), title=Paragraph(["It is 9"])), [])
+    way = Way("Water it", "water", {})
+    for lost in (Paragraph(["Hello"], ways=[way]), Paragraph(["Hello"], start="Oh.")):
+        with pytest.raises(SurfaceError, match="a headline has no"):  # the page draws neither
+            screen_json(ScreenView("", "", (), title=lost), [])
     assert screen_json(ScreenView("", "", ()), [])["title"] is None
 
 

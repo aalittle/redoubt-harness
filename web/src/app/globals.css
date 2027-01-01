@@ -834,6 +834,7 @@ button.part .what { text-decoration: underline; text-decoration-color: var(--qui
 /* Sentences among a screen's blocks, set close under its headline. */
 .told > p { max-width: 760px; font: 22px/32px var(--words); }
 .blocks > .told:first-child { margin-top: -24px; }
+.told > div > .settles { margin-top: 16px; }
 .higher > .told > p { font: inherit; }
 .figures > .told { margin-top: -16px; }
 .figures > .told ~ .finding { margin-top: -16px; }
@@ -992,9 +993,28 @@ button.grid-name:hover:not([aria-disabled]) { background: none; text-decoration:
 
 /* The parts of an analysis. The eight colours stay apart for people who see fewer of them, and each
    part has its name beside it. */
-.looked { --rest: #8a97ad; --hue-0: #6a4ce2; --hue-1: #f08030; --hue-2: #12b39a; --hue-3: #dd9f0c; --hue-4: #e673a5; --hue-5: #008a17; --hue-6: #1f66d1; --hue-7: #ec4647; }
+:is(.looked, .divided) { --rest: #8a97ad; --hue-0: #6a4ce2; --hue-1: #f08030; --hue-2: #12b39a; --hue-3: #dd9f0c; --hue-4: #e673a5; --hue-5: #008a17; --hue-6: #1f66d1; --hue-7: #ec4647; }
 @media (prefers-color-scheme: dark) {
-  .looked { --rest: #8492ad; --hue-0: #9887ef; --hue-1: #e8752a; --hue-2: #10a892; --hue-3: #c48b0a; --hue-4: #dd5f95; --hue-5: #0aac23; --hue-6: #4a8ef0; --hue-7: #eb6263; }
+  :is(.looked, .divided) { --rest: #8492ad; --hue-0: #9887ef; --hue-1: #e8752a; --hue-2: #10a892; --hue-3: #c48b0a; --hue-4: #dd5f95; --hue-5: #0aac23; --hue-6: #4a8ef0; --hue-7: #eb6263; }
+}
+
+/* One amount that divides into parts. Each band has its name beside it. What the parts are made of shows
+   where there is room, which depends on the chat beside it and not only on the window. */
+.divided { container-type: inline-size; }
+.flow { position: relative; margin: 16px 0; }
+.flow.deep { display: none; }
+.flow svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.flow path { opacity: 0.36; }
+.flow :is(.tag, .end-tag) { position: absolute; font: 15px/21px var(--plain); font-variant-numeric: tabular-nums; transform: translateY(-50%); }
+.flow .tag { left: calc(46% + 20px); right: 0; display: grid; }
+.flow .tag > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flow .end-tag { left: calc(68% + 24px); right: 0; display: flex; justify-content: space-between; gap: 12px; white-space: nowrap; }
+.flow .end-tag > span { overflow: hidden; text-overflow: ellipsis; }
+.flow .end-tag > span:last-child { flex: none; }
+@container (min-width: 620px) {
+  .flow { display: none; }
+  .flow.deep { display: block; }
+  .flow.deep .tag { left: calc(38% + 24px); right: 33%; }
 }
 
 /* What an agent looks into. Each label has a shape and a word, so that it isn't told by colour. */

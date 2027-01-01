@@ -18,11 +18,13 @@ import { Offer } from "./Inquiry";
 import { Choices } from "./Choices";
 import { Finding } from "./Finding";
 import { Add } from "./Taught";
+import { Flow } from "./Flow";
 import { Past } from "./Past";
 import { headed, written } from "./cells";
 import { Amount, Named, SeeRows, Unfolds, useUnfold } from "./SeeRows";
 import type { Target } from "./Ask";
-import { Told, useTold } from "./Told";
+import { holding, useTold, Told } from "./Told";
+import { Ways } from "./Ways";
 import { Grids } from "./Grids";
 import { Button } from "./parts";
 import { Why } from "./Why";
@@ -216,7 +218,7 @@ export function Figures({
           )}
           {led && (
             <Unfolding pick={pick} shown={shown} around={around}>
-              <Told key={shown.run_id} said={led.said} onGo={around.onGo} />
+              <Passage key={`${pick} ${holding(led)}`} block={led} around={around} />
             </Unfolding>
           )}
           {filters && (
@@ -287,6 +289,23 @@ export const explains = (blocks: Block[], page = "figures") => [
   ...new Set([page, "rows", ...blocks.flatMap(({ type }) => OF[type] ?? [])]),
 ];
 
+/** A paragraph among a screen's blocks, and the buttons that settle what it says. */
+function Passage({
+  block,
+  onPick,
+  around: { owner, asked, onReview, onGo },
+}: {
+  block: Sentences;
+  onPick?: (pick: string) => void;
+  around: Around;
+}) {
+  return (
+    <Told start={block.start} said={block.said} onPick={onPick} onGo={onGo}>
+      {owner && block.ways.length > 0 && <Ways ways={block.ways} asked={asked} onReview={onReview} />}
+    </Told>
+  );
+}
+
 /** A screen's blocks, the rows behind the one that was pressed, and what is left out. */
 function Blocks({
   shown,
@@ -317,9 +336,11 @@ function Blocks({
       )}
       {view.blocks.map((block, index) =>
         block.type === "paragraph" && led && index === 0 ? null : block.type === "paragraph" ? (
-          <Told key={`${shown.run_id} ${index}`} said={block.said} onPick={onCloser} onGo={around.onGo} />
+          <Passage key={`${pick} ${index} ${holding(block)}`} block={block} onPick={onCloser} around={around} />
         ) : block.type === "past" ? (
           <Past key={index} block={block} onGo={around.onGo && ((to) => around.onGo?.(to, block.question))} />
+        ) : block.type === "flow" ? (
+          <Flow key={index} block={block} />
         ) : block.type === "inquiry" && around.onLook && block.here ? (
           <Why
             key={block.pick}
@@ -328,14 +349,18 @@ function Blocks({
             onLook={around.onLook}
             onSteps={around.onSteps}
           >
-            <Told said={block.about.said} />
+            <Passage block={block.about} around={around} />
           </Why>
         ) : block.type === "inquiry" && around.onLook ? (
           <Offer key={index} block={block} model={around.pack.no_model === null} onLook={around.onLook}>
-            <Told said={block.about.said} />
+            <Passage block={block.about} around={around} />
           </Offer>
         ) : block.type === "listing" ? (
-          <Parts key={index} block={block} />
+          <Parts
+            key={index}
+            block={block}
+            onCloser={around.onGo && ((to, place) => around.onGo?.({ screen: around.name, pick: to }, place))}
+          />
         ) : block.type === "notices" ? (
           <Looks
             key={index}
@@ -425,17 +450,33 @@ function Tile({ block }: { block: Of<"figure"> }) {
 /** How long a bar is, from 0 to 100. Money coming back can be more than money out: that is no bar. */
 export const share = (size: number, most: number) => (most > 0 ? Math.max(0, (size / most) * 100) : 0);
 
-function Parts({ block }: { block: Of<"listing"> }) {
+type Closer = (pick: string, place: string) => void;
+
+/** The button of a row with a closer look. It opens as another screen does, with a way back to the row. */
+function Look({ of, list, pick, onCloser }: { of: string; list: string; pick: string; onCloser: Closer }) {
+  // Not the question: rows can share it, and the way back leads to this one.
+  const place = `${list}: ${pick}`;
+  return (
+    <Button className="small" data-question={place} onClick={() => onCloser(pick, place)}>
+      Look closer<span className="heard"> at {of}</span>
+    </Button>
+  );
+}
+
+function Parts({ block, onCloser }: { block: Of<"listing">; onCloser?: Closer }) {
   const most = Math.max(0, ...block.rows.map((row) => row.high ?? row.size));
-  if (block.rows.some((row) => row.details.length > 0)) {
+  if (block.rows.some((row) => row.details.length > 0 || row.pick !== null)) {
     return (
       <section>
         <h3>{block.label}</h3>
         <Described
+          list={block.label}
           items={block.rows.map((row) => ({ ...row, question: row.question ?? block.question }))}
           top={most}
+          onCloser={onCloser}
         />
         <p className="quiet">{block.note}</p>
+        {onCloser && block.rows.some((row) => row.pick !== null) && <SeeRows question={block.question} wide />}
       </section>
     );
   }
@@ -470,11 +511,15 @@ function Parts({ block }: { block: Of<"listing"> }) {
 
 /** Parts with something to say about each one: too much to fit beside its bar. */
 function Described({
+  list,
   items,
   top,
+  onCloser,
 }: {
-  items: { label: string; size: number; value: string; question: string; details: string[] }[];
+  list: string;
+  items: (Of<"listing">["rows"][number] & { question: string })[];
   top: number;
+  onCloser?: Closer;
 }) {
   return (
     <ul className="lines">
@@ -487,6 +532,9 @@ function Described({
             </div>
             <span className="bar" aria-hidden="true">
               <span style={{ width: `${share(item.size, top)}%` }} />
+              {item.high !== null && (
+                <span className="maybe" style={{ width: `${share(item.high, top) - share(item.size, top)}%` }} />
+              )}
             </span>
             {item.details.map((detail, index) => (
               <p key={index} className="quiet">
@@ -494,7 +542,11 @@ function Described({
               </p>
             ))}
           </div>
-          <SeeRows of={item.label} question={item.question} />
+          {item.pick !== null && onCloser ? (
+            <Look of={item.label} list={list} pick={item.pick} onCloser={onCloser} />
+          ) : (
+            <SeeRows of={item.label} question={item.question} />
+          )}
         </li>
       ))}
     </ul>

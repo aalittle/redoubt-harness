@@ -264,6 +264,8 @@ def test_the_page_uses_the_links_between_traces() -> None:
 
 def test_a_chart_has_its_numbers_in_a_table() -> None:
     assert "<Numbers" in (ROOT / "web/src/Past.tsx").read_text()
+    flow = (ROOT / "web/src/Flow.tsx").read_text()
+    assert "<Numbers" in flow and "block.size > 0 &&" in flow  # nothing is no band, and no post
 
 
 def test_the_letter_gives_an_owner_the_buttons_on_its_rows_and_paragraphs() -> None:
@@ -274,6 +276,42 @@ def test_the_letter_gives_an_owner_the_buttons_on_its_rows_and_paragraphs() -> N
     assert "owner={owner}" in rows and "asked={asked}" in rows
     assert "around.owner && block.ways.length > 0 && <Ways" in letter
     assert "<Taught " in letter
+
+
+def test_every_page_draws_a_paragraphs_first_words_and_its_buttons() -> None:
+    """A page that left them out would say "Choose one" with nothing to choose."""
+    figures = " ".join((WEB / "src" / "Figures.tsx").read_text().split())
+    sentences = figures.split("function Passage(")[1].split("function ")[0]
+    assert "start={block.start}" in sentences
+    assert "{owner && block.ways.length > 0 && <Ways ways={block.ways}" in sentences
+    drawn = figures.replace(sentences, "")
+    assert "block={led}" in drawn and "said={led.said}" not in drawn  # the one above the filters
+    assert "said={block.said}" not in drawn  # and those among the blocks
+    assert drawn.count("<Passage block={block.about} around={around} />") == 2  # an inquiry's
+    # An error beside the buttons outlives the new figures that come right after it.
+    assert "run_id" not in "".join(re.findall(r"<Passage key=.*?/>", drawn))
+    ways = (WEB / "src" / "Ways.tsx").read_text()
+    assert "useMeant(" in ways and "meant() && void act(" in ways
+    told = (WEB / "src" / "Told.tsx").read_text()
+    assert "<strong>{start}</strong>" in told and "{children}" in told
+
+
+def test_a_row_with_a_closer_look_opens_it_on_every_page() -> None:
+    """It goes as to another screen, so that the page has a way back to the row."""
+    figures = " ".join((WEB / "src" / "Figures.tsx").read_text().split())
+    assert "onCloser={around.onGo && " in figures
+    assert "around.onGo?.({ screen: around.name, pick: to }, place)" in figures
+    # A list where only some rows have one is drawn with room for the button.
+    assert "row.details.length > 0 || row.pick !== null" in figures
+    assert "item.pick !== null && onCloser ? ( <Look " in figures
+    # The way back finds the row by its list and pick, because rows can share a question.
+    look = figures.split("function Look(")[1].split("function ")[0]
+    assert "const place = `${list}: ${pick}`" in look
+    assert "data-question={place} onClick={() => onCloser(pick, place)}" in look
+    # The rows behind the list stay, and so does the part of a bar that isn't settled.
+    described = figures.split("<Described")[1].split("</section>")[0]
+    assert "<SeeRows question={block.question} wide />" in described
+    assert figures.count('className="maybe"') == 2
 
 
 def test_the_letter_outlives_a_look_at_another_view() -> None:

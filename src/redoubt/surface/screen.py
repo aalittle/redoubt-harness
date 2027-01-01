@@ -10,6 +10,7 @@ from redoubt.surface.figures import (
     Fact,
     Figure,
     Filters,
+    Flow,
     Listing,
     Notices,
     Paragraph,
@@ -28,13 +29,24 @@ if TYPE_CHECKING:  # agents.py imports this package
     pass
 
 Block = (
-    Figure | Past | Listing | Notices | Paragraph | Filters | Adding | Inquiry | Suggestions | Grid
+    Figure
+    | Past
+    | Flow
+    | Listing
+    | Notices
+    | Paragraph
+    | Filters
+    | Adding
+    | Inquiry
+    | Suggestions
+    | Grid
 )
 
 
 BLOCK_NAMES: dict[type[Any], str] = {
     Figure: "figure",
     Past: "past",
+    Flow: "flow",
     Listing: "listing",
     Notices: "notices",
     Paragraph: "paragraph",
@@ -153,6 +165,8 @@ def screen_json(
         )
     if view.title is not None and not _named(view.title) <= known:
         raise SurfaceError(f"the headline has a figure for a question it did not ask: {view.title}")
+    if view.title is not None and (view.title.start or view.title.ways):
+        raise SurfaceError("a headline has no first words and no buttons: put them in a paragraph")
     return {
         "headline": view.headline,
         "title": None if view.title is None else asdict(view.title, dict_factory=plain_numbers),

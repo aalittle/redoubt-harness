@@ -88,7 +88,45 @@ class Row:
     high: Decimal | None = None  # the most it could be, while that isn't settled
     question: str | None = None  # when this row has rows of its own to open
     details: Sequence[str] = ()  # what there is to know about it, a sentence each
-    pick: str | None = None  # or a closer look at it, which `Picks` gives
+    # Or a closer look at it, which `Picks` gives. It comes before `question`.
+    pick: str | None = None
+
+
+@dataclass(frozen=True)
+class Branch:
+    """One part of a `Flow`, and what it is made of."""
+
+    label: str
+    size: Decimal
+    value: str  # the same, as the person reads it
+    parts: Sequence[Row] = ()  # they come to `size`. Only their label, size and value are drawn
+    rest: bool = False  # what is left when all the others are taken away
+
+
+@dataclass(frozen=True)
+class Flow:
+    """One amount that divides into parts, and those into theirs. A band is as thick as its amount.
+    So nothing in it is below zero, and the parts come to the whole. Seven or fewer can be told
+    apart: put the small ones together. No parts at all means that there is nothing to draw."""
+
+    label: str
+    whole: str  # what is divided, such as "Hours in all"
+    size: Decimal
+    value: str
+    branches: Sequence[Branch]
+    question: str
+    note: str = ""
+
+    def __post_init__(self) -> None:
+        sizes = [one.size for one in self.branches]
+        inside = [part.size for one in self.branches for part in one.parts]
+        if any(size < 0 for size in (self.size, *sizes, *inside)):
+            raise ValueError(f"a band can't be thinner than nothing: {self.label}")
+        if sum(sizes, Decimal(0)) != self.size:
+            raise ValueError(f"the parts don't come to the whole: {self.label}")
+        for one in self.branches:
+            if one.parts and sum((part.size for part in one.parts), Decimal(0)) != one.size:
+                raise ValueError(f"the parts don't come to the whole: {self.label}, {one.label}")
 
 
 @dataclass(frozen=True)
