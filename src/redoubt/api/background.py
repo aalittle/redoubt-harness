@@ -74,8 +74,8 @@ class Background:
 class OneModel(Background):
     """What asks the model for longer: an agent's look, or a turn of a chat, in any app."""
 
-    # The app and the member whose chat has the model. None: a look has it, or had it.
-    chatting: tuple[str, UUID] | None = None
+    # The member whose chat has the model. None: a look has it, or had it.
+    chatting: UUID | None = None
 
 
 @dataclass(frozen=True)

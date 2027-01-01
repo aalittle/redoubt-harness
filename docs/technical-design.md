@@ -91,7 +91,7 @@ On the page the chat is a panel beside every page that is not part of any (`web/
 
 A question can be about a row or a page ([ADR 0164](adr/0164-the-chat-can-be-asked-about-a-row.md)). The browser sends the names of the screen and the row (`about` in `POST /api/chat`). The server opens the screen again as that member, `src/redoubt/about.py` turns what stands there into data, and `run_question(about=...)` puts it before the question, as the result of a look at the page that the scanner has checked. `GridRow.record` says where a query finds the row.
 
-With several apps here, a person can tick others for the chat to look in ([ADR 0167](adr/0167-a-query-tool-for-each-app.md)). Each one adds a tool, `run_query_<app>`, that runs as that app's read role, and what its views hold in words. So no query sees two apps. The chat still proposes changes only in the open app. `POST /api/chat` takes their names as `others`, and `GET /api/chat` lists those that can be ticked.
+With several apps here, a person can tick others for the chat to look in ([ADR 0167](adr/0167-a-query-tool-for-each-app.md)). Each one adds a tool, `run_query_<app>`, that runs as that app's read role, and what its views hold in words. So no query sees two apps. The chat proposes changes only in the app that the question is put to. A member has one list of chats and one open chat for all apps, and each turn is kept with its app ([ADR 0173](adr/0173-one-chat-for-all-apps.md)). `POST /api/chat` takes their names as `others`, and `GET /api/chat` lists those that can be ticked.
 
 **Naming in this doc.** Each app has a read schema and a read role of its own, such as `home` and `redoubt_read_home_maintenance` ([ADR 0170](adr/0170-names-of-its-own.md)). The role can see only that schema. This doc writes `ask` and `redoubt_ask` for them, which are the names of an app that came first.
 
@@ -285,7 +285,7 @@ create table budget_cap (                      -- 0005. No row or a null: the de
 Two deliberate departures from the data model notes:
 
 - **No `step` table.** The trace is a JSONL file (section 9), because a trace must still be written when Postgres is down (NFR 8). `run.trace_path` points at it.
-- **`chat` and `chat_turn` hold what a member said in the chat and what came back** ([ADR 0162](adr/0162-chats-are-kept.md)): the question, the queries with their rows, the answer, and the messages that the next turn is told of. Migration `0009_chats.sql` has them. They have row-level security like `memory_entry`, no app's read role can see them, and no backup holds them. Deleting a chat deletes its rows. Removing an app deletes the chats about it.
+- **`chat` and `chat_turn` hold what a member said in the chat and what came back** ([ADR 0162](adr/0162-chats-are-kept.md)): the question, the queries with their rows, the answer, and the messages that the next turn is told of. Migration `0009_chats.sql` has them. They have row-level security like `memory_entry`, no app's read role can see them, and no backup holds them. Deleting a chat deletes its rows. Removing an app deletes each chat in which it was asked or looked in.
 - **`memory_change` and `write_log` are separate.** Memory changes are per-member and personal; the write log is household data. Keeping them apart makes "never read across members" easier to enforce.
 
 ### Roles and grants

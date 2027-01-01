@@ -1,7 +1,8 @@
 """The conversations that a member had in the chat, kept until they delete them.
 
 They are private, like a member's notes: row-level security keeps one member's from another's, so
-every transaction here says who is acting (`as_member`). See docs/adr/0162-chats-are-kept.md.
+every transaction here says who is acting (`as_member`). There is one list for all apps. See
+docs/adr/0162-chats-are-kept.md and 0173-one-chat-for-all-apps.md.
 """
 
 import json
@@ -42,11 +43,13 @@ class Kept:
     id: UUID
     asked: str
     at: datetime  # of its last turn
+    apps: Sequence[str]  # those that its questions were put to, in order of name
 
 
-def keep(conn: Connection, member: UUID, app: str, talk: UUID, turn: Turn) -> None:
+def keep(conn: Connection, member: UUID, talk: UUID, turn: Turn) -> None:
     """Add a turn that has ended. The first one begins the conversation."""
     came = {
+        "app": turn.app,
         "about": turn.about,
         "steps": [asdict(step) for step in turn.steps],
         "answer": turn.answer,
@@ -63,7 +66,7 @@ def keep(conn: Connection, member: UUID, app: str, talk: UUID, turn: Turn) -> No
         as_member(conn, member, THE_MEMBER)
         conn.execute(
             "insert into chat (id, membership_id, app) values (%s, %s, %s) on conflict do nothing",
-            (talk, member, app),
+            (talk, member, turn.app),
         )
         conn.execute(
             "insert into chat_turn (chat_id, membership_id, at, asked, came)"
@@ -72,48 +75,49 @@ def keep(conn: Connection, member: UUID, app: str, talk: UUID, turn: Turn) -> No
         )
 
 
-def kept(conn: Connection, member: UUID, app: str, most: int = LISTED) -> Sequence[Kept]:
-    """The member's conversations about this app, the latest first. `how_many` has the total."""
+def kept(conn: Connection, member: UUID, most: int = LISTED) -> Sequence[Kept]:
+    """The member's conversations, the latest first. `how_many` has the total."""
     with conn.transaction():
         as_member(conn, member, THE_MEMBER)
         rows = conn.execute(
-            "select c.id, (array_agg(t.asked order by t.id))[1], max(t.at)"
-            " from chat c join chat_turn t on t.chat_id = c.id where c.app = %s"
+            "select c.id, (array_agg(t.asked order by t.id))[1], max(t.at),"
+            " array_agg(distinct coalesce(t.came->>'app', c.app))"
+            " from chat c join chat_turn t on t.chat_id = c.id"
             " group by c.id order by max(t.at) desc, c.id limit %s",
-            (app, most),
+            (most,),
         ).fetchall()
     return [Kept(*row) for row in rows]
 
 
-def how_many(conn: Connection, member: UUID, app: str) -> int:
+def how_many(conn: Connection, member: UUID) -> int:
     with conn.transaction():
         as_member(conn, member, THE_MEMBER)
-        row = conn.execute("select count(*) from chat where app = %s", (app,)).fetchone()
+        row = conn.execute("select count(*) from chat").fetchone()
     return 0 if row is None else row[0]
 
 
-def read(conn: Connection, member: UUID, app: str, id: UUID) -> Talk | None:
+def read(conn: Connection, member: UUID, id: UUID) -> Talk | None:
     """The whole conversation, or None if this member has none like it."""
     with conn.transaction():
         as_member(conn, member, THE_MEMBER)
         rows = conn.execute(
-            "select t.asked, t.at, t.came from chat_turn t join chat c on c.id = t.chat_id"
-            " where c.id = %s and c.app = %s order by t.id",
-            (id, app),
+            "select t.asked, t.at, t.came, c.app from chat_turn t join chat c on c.id = t.chat_id"
+            " where c.id = %s order by t.id",
+            (id,),
         ).fetchall()
     return Talk(id, [_turn(*row) for row in rows]) if rows else None
 
 
-def delete(conn: Connection, member: UUID, app: str, id: UUID | None) -> int:
-    """Delete one, or all of this member's about this app. Returns how many are gone."""
+def delete(conn: Connection, member: UUID, id: UUID | None) -> int:
+    """Delete one, or all of this member's. Returns how many are gone."""
     with conn.transaction():
         as_member(conn, member, THE_MEMBER)
-        return conn.execute(
-            "delete from chat where app = %s and (%s::uuid is null or id = %s)", (app, id, id)
-        ).rowcount
+        return conn.execute("delete from chat where %s::uuid is null or id = %s", (id, id)).rowcount
 
 
-def _turn(asked: str, at: datetime, came: dict[str, Any]) -> Turn:
+def _turn(asked: str, at: datetime, came: dict[str, Any], began: str) -> Turn:
+    """`began`: the app that the conversation began in."""
+
     def step(one: dict[str, Any]) -> Step:
         found = one.pop("table")
         if found is None:
@@ -125,6 +129,7 @@ def _turn(asked: str, at: datetime, came: dict[str, Any]) -> Turn:
     return Turn(
         asked=asked,
         at=at,
+        app=came.get("app", began),  # from before a chat could go on in another app
         about=came.get("about", ""),  # none in a chat from before this
         steps=[step(one) for one in came["steps"]],
         answer=came["answer"],

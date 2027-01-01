@@ -24,6 +24,7 @@ type Step = {
 };
 type Turn = {
   asked: string;
+  app: { name: string; called: string }; // the one it was put to
   about: string; // the row or the page that it is about
   at: string;
   steps: Step[];
@@ -38,7 +39,8 @@ type Turn = {
   working: boolean;
 };
 type Shown = {
-  id: string; // of the conversation that is open
+  id: string; // of the conversation that is open, which is one for all apps
+  app: string; // the name of the one that the next question is put to
   turns: Turn[];
   busy: boolean;
   no_model: string | null;
@@ -85,7 +87,7 @@ export function Chat({
   onAbout: (about: Subject | null) => void;
   onAsked: (about: Subject) => void; // it went with a question. Another can have been chosen since
   onHide: () => void;
-  onSteps: (run: string) => void;
+  onSteps: (run: string, app: string | null) => void; // null: they are in the app that is open
   onChanged: () => void;
 }) {
   const [shown, setShown] = useState<Shown | null>(null);
@@ -109,7 +111,7 @@ export function Chat({
   const others = shown?.others ?? [];
   const ticked = ticks !== null && ticks.chat === shown?.id ? ticks.apps : null; // not for another chat
   // Nobody has chosen yet: those that this chat has looked in, so that it goes on as it was.
-  const looked = new Set(turns.flatMap(({ steps }) => steps.map(({ app }) => app)));
+  const looked = new Set(turns.flatMap(({ app, steps }) => [app.called, ...steps.map((step) => step.app)]));
   const also = others.filter(({ name, called }) => (ticked ? ticked.includes(name) : looked.has(called))).map(({ name }) => name);
   const waits = last?.change; // its button is the main one then, and not Send
   useEffect(() => {
@@ -198,8 +200,11 @@ export function Chat({
         onChanged();
       }
     });
-  const undo = ({ form, change }: { form: string; change: string }) =>
-    decide(async () => (await post<Asked>(`/api/forms/${form}`, { values: { change } })).proposal, "approve");
+  /** The app that a question was put to, if that isn't the one that is open. */
+  const elsewhere = ({ app }: Turn) => (app.name === shown?.app ? null : app);
+  /** The form is one of the app that the change was made in. */
+  const undo = ({ form, change }: { form: string; change: string }, app?: string) =>
+    decide(async () => (await post<Asked>(`${app ? `/api/apps/${app}` : "/api"}/forms/${form}`, { values: { change } })).proposal, "approve");
   /** The button that was pressed goes away, and typing is what comes next. */
   const choose = (what: Subject | null) => {
     onAbout(what);
@@ -252,7 +257,7 @@ export function Chat({
         }}
       >
         {listing && (
-          <Earlier open={shown?.id ?? null} busy={busy} act={act} onOpen={(id) => void other("open", { id })} onGone={load} />
+          <Earlier open={shown?.id ?? null} several={others.length > 0} busy={busy} act={act} onOpen={(id) => void other("open", { id })} onGone={load} />
         )}
         {!listing && shown === null && (busy ? <Loading what="Opening the chat." /> : <Button onClick={() => void act(load)}>Try again</Button>)}
         {!listing && shown !== null && turns.length === 0 && (
@@ -295,7 +300,7 @@ export function Chat({
                 {turn.about && <span className="quiet">About {turn.about}</span>}
               </p>
               {turn.steps.map((step, index) => (
-                <Did key={index} step={step} />
+                <Did key={index} step={step} app={elsewhere(turn)?.called ?? ""} />
               ))}
               {turn.working && (
                 <ModelProgress step="Answer" doing="The model is working on it." stopping={stopping ? "It stops after this step." : null}>
@@ -327,7 +332,7 @@ export function Chat({
                     {DECIDED[turn.decided]} <span className="quiet">{turn.was}</span>
                   </span>
                   {turn.undo && (
-                    <Button className="link" busy={busy} onClick={() => void undo(turn.undo as { form: string; change: string })}>
+                    <Button className="link" busy={busy} onClick={() => void undo(turn.undo as { form: string; change: string }, elsewhere(turn)?.name)}>
                       Undo<span className="heard">: {turn.was}</span>
                     </Button>
                   )}
@@ -342,7 +347,7 @@ export function Chat({
               {!turn.working && turn.run_id && (
                 <p className="quiet">
                   {turn.answer && (turn.steps.some(({ table }) => table) ? "The model’s own words. Check them against the rows above. " : turn.about ? "The model’s own words, from what stands there. It looked nothing else up. " : "The model’s own words. It looked nothing up. ")}
-                  <Button className="link" onClick={() => onSteps(turn.run_id as string)}>
+                  <Button className="link" onClick={() => onSteps(turn.run_id as string, elsewhere(turn)?.name ?? null)}>
                     See every step
                   </Button>
                 </p>
@@ -464,16 +469,18 @@ function Waits({
   );
 }
 
-/** One thing that the model did: closed it is one line, and open it has the query and its rows. */
-function Did({ step }: { step: Step }) {
+/** One thing that the model did: closed it is one line, and open it has the query and its rows.
+ * `app` is what the app of the question is called, if that isn't the one that is open. */
+function Did({ step, app }: { step: Step; app: string }) {
   if (step.kind === "change") return null; // the card says it
   if (step.kind === "skill") return <p className="did">Followed the way of working “{step.label}”</p>;
   if (step.kind === "again") return <p className="did">{step.label} Redoubt asked it to go on.</p>;
   const rows = step.table?.rows ?? [];
+  const where = step.app || app;
   return (
     <details className="did">
       <summary>
-        {step.kind === "check" ? "Worked out" : `Looked up${step.app && ` in ${step.app}`}`}: {step.label}
+        {step.kind === "check" ? "Worked out" : "Looked up"}{where && ` in ${where}`}: {step.label}
         <span className="quiet"> {step.error ? (step.sql ? "The database refused it" : "It did not work") : rows.length === 0 ? "Nothing found" : plural(rows.length, "row")}</span>
       </summary>
       {step.sql && <pre>{step.sql}</pre>}

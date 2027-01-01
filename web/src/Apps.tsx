@@ -52,9 +52,10 @@ export function useApps() {
   useEffect(() => {
     if (theme) document.documentElement.dataset.theme = theme;
   }, [theme]);
-  const open = useCallback((name: string) => {
+  /** `place` is one in that app, as `address` in places.ts writes it. */
+  const open = useCallback((name: string, place = "") => {
     // The browser's own, as in places.ts: Next.js would look for a page of its own there.
-    History.prototype.pushState.call(window.history, null, "", `/apps/${name}/`);
+    History.prototype.pushState.call(window.history, null, "", `/apps/${name}/${place}`);
     follow();
     window.scrollTo(0, 0);
   }, [follow]);

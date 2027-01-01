@@ -340,9 +340,9 @@ def _warn(name: str, holds: Holds) -> None:
     print("A backup of all of Redoubt's data is saved first, and is not encrypted.")
     if holds.chats:
         print(
-            f"Members' chats about it are deleted for good ({holds.chats}). The backup doesn't have"
+            f"Members' chats that used it are deleted for good ({holds.chats}), also what they say"
         )
-        print("them, so they can't be brought back.")
+        print("about other apps. The backup doesn't have them, so they can't be brought back.")
     if holds.notes:
         print(f"Members' notes stay ({holds.notes}). Each member can see and erase their own with")
         print("`redoubt memory`. The backup doesn't have them.")

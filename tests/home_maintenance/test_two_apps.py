@@ -106,10 +106,14 @@ def sql(tool: str, text: str) -> AssistantMessage:
 
 
 def chat_in_house(tab: Browser, text: str, *others: str) -> dict[str, Any]:
-    reply = tab.post(f"{IN_HOUSE}/chat", {"text": text, "others": list(others)})
+    return chat_in(IN_HOUSE, tab, text, *others)
+
+
+def chat_in(app: str, tab: Browser, text: str, *others: str) -> dict[str, Any]:
+    reply = tab.post(f"{app}/chat", {"text": text, "others": list(others)})
     assert reply.status_code == 200, reply.text
     for _ in range(400):
-        shown = tab.http.get(f"{IN_HOUSE}/chat").json()
+        shown = tab.http.get(f"{app}/chat").json()
         if not shown["busy"]:
             return shown["turns"][-1]
         time.sleep(0.02)
@@ -241,7 +245,7 @@ def test_a_look_is_of_one_app_and_there_is_one_model(world_of_two: tuple[Any, An
     assert len(house.looks) == 2 and list(garden.looks)[-1] == ("garden", member, "north")
 
 
-def test_nothing_in_one_app_stops_the_chat_in_the_other(home: Home, tmp_path: Path) -> None:
+def test_a_look_in_another_app_does_not_stop_the_chat(home: Home, tmp_path: Path) -> None:
     home.load()
     services = World(home.settings, home.conn, tmp_path, build_garden).services
     guard = create_app(replace(services, app="house"), services)
@@ -254,15 +258,14 @@ def test_nothing_in_one_app_stops_the_chat_in_the_other(home: Home, tmp_path: Pa
 
     def begin_chat() -> None:
         house.chats[member] = Talk(turns=[turn])
-        house.looking.chatting = ("house", member)
+        house.looking.chatting = member
 
     assert house.looking.start(lambda _: str(go_on.wait(20)), begin_chat)
     # One that ended in the garden, which is the same member's.
     garden.looks["garden", member, "North"] = Looked(datetime.now(UTC))
     assert owner.post("/api/apps/garden/look/stop", {"pick": "North"}).status_code == 403
-    garden.chats[member] = Talk(turns=[Turn("How much?")])
-    assert owner.post("/api/apps/garden/chat/stop").status_code == 403
-    assert owner.post("/api/apps/house/chat/stop").status_code == 200
+    # The chat is one for both, so it can be stopped from where the person is by now.
+    assert owner.post("/api/apps/garden/chat/stop").status_code == 200
     go_on.set()
 
 
@@ -373,3 +376,77 @@ def test_a_chat_can_not_look_in_an_app_that_is_not_here(owner: Browser) -> None:
     for name in ("cellar", "home_maintenance"):
         reply = owner.post(f"{IN_HOUSE}/chat", {"text": "What is there?", "others": [name]})
         assert reply.status_code == 409, reply.text
+
+
+def test_a_chat_goes_on_in_another_app(
+    owner: Browser, scripted: Callable[..., FakeProvider]
+) -> None:
+    """Each query of an earlier turn has the name that its app's tool has in this one. Under the
+    names of the first app, the model would read beds out of a query on the house."""
+    model = scripted(
+        sql("run_query", "SELECT count(*) FROM home.jobs"),
+        sql("run_query_garden", "SELECT count(*) FROM ask.beds"),
+        answer("Both."),
+        sql("run_query", "SELECT count(*) FROM ask.beds"),
+        answer("Some beds."),
+    )
+    chat_in_house(owner, "How many of each?", "garden")
+    talk = owner.http.get(f"{IN_HOUSE}/chat").json()["id"]
+    last = chat_in(IN_GARDEN, owner, "And only beds?")
+    assert last["app"] == {"name": "garden", "called": "Allotment"}
+    assert last["steps"][0]["error"] == ""  # it ran as the garden's role
+    told = model.requests[3].messages
+    names = [
+        call.function.name
+        for message in told
+        if isinstance(message, AssistantMessage)
+        for call in message.tool_calls or ()
+    ]
+    assert names == ["run_query_home_maintenance", "run_query"]
+    shown = [owner.http.get(f"{app}/chat").json() for app in (IN_HOUSE, IN_GARDEN)]
+    assert [one["id"] for one in shown] == [talk, talk]
+    assert shown[0]["turns"] == shown[1]["turns"] and len(shown[0]["turns"]) == 2
+    assert [one["app"] for one in shown] == ["home_maintenance", "garden"]
+
+
+def test_the_list_is_the_same_in_every_app(
+    owner: Browser, scripted: Callable[..., FakeProvider]
+) -> None:
+    scripted(answer("One."), answer("Two."), answer("Three."))
+    chat_in_house(owner, "First?")
+    chat_in(IN_GARDEN, owner, "Second?")
+    owner.post(f"{IN_GARDEN}/chat/new")
+    assert owner.http.get(f"{IN_HOUSE}/chat").json()["turns"] == []
+    chat_in(IN_GARDEN, owner, "Third?")
+    lists = [owner.http.get(f"{app}/chats").json() for app in (IN_HOUSE, IN_GARDEN)]
+    assert lists[0] == lists[1]
+    house = owner.http.get("/api/apps").json()["apps"][1]["called"]
+    assert [(one["asked"], one["apps"]) for one in lists[0]["chats"]] == [
+        ("Third?", ["Allotment"]),
+        ("First?", ["Allotment", house]),
+    ]
+    first = lists[0]["chats"][1]["id"]
+    assert owner.post(f"{IN_GARDEN}/chat/open", {"id": first}).status_code == 200
+    assert owner.http.get(f"{IN_HOUSE}/chat").json()["id"] == first
+    assert owner.post(f"{IN_GARDEN}/chat/delete", {"id": None}).json() == {"deleted": 2}
+    assert owner.http.get(f"{IN_HOUSE}/chats").json()["total"] == 0
+
+
+def test_a_change_from_one_app_is_followed_and_undone_from_the_other(
+    owner: Browser, scripted: Callable[..., FakeProvider]
+) -> None:
+    note = {"item": "Furnace", "noticed_on": "2026-01-02", "said": "It hums."}
+    model = scripted(calls(("propose_note", json.dumps(note))), answer("It is saved."))
+    change = chat_in_house(owner, "Write it down")["change"]
+    seen = owner.http.get(f"{IN_GARDEN}/chat").json()["turns"][0]
+    assert seen["change"]["id"] == change["id"] and seen["undo"] is None
+    assert owner.post(f"{IN_GARDEN}/proposals/{change['id']}/approve").status_code == 200
+    seen = owner.http.get(f"{IN_GARDEN}/chat").json()["turns"][0]
+    assert seen["decided"] == "saved" and seen["undo"]["change"] == change["id"]
+    chat_in(IN_GARDEN, owner, "Was it saved?")
+    assert "'status': 'saved'" in str(model.requests[1].messages)
+    back = owner.post(
+        f"{IN_HOUSE}/forms/{seen['undo']['form']}", {"values": {"change": change["id"]}}
+    ).json()
+    assert owner.post(f"{IN_GARDEN}/proposals/{back['proposal']}/approve").status_code == 200
+    assert owner.http.get(f"{IN_GARDEN}/chat").json()["turns"][0]["decided"] == "undone"

@@ -55,7 +55,14 @@ def test_another_app_is_looked_in_only_when_it_is_ticked() -> None:
     assert "others: also }" in CHAT and "<legend>Also look in</legend>" in CHAT
     # Another conversation starts without the choice, also the empty one after this was deleted.
     assert "ticks.chat === shown?.id ? ticks.apps : null" in CHAT
-    assert "`Looked up${step.app && ` in ${step.app}`}`" in CHAT
+    assert "const where = step.app || app;" in CHAT and "{where && ` in ${where}`}" in CHAT
+
+
+def test_a_question_to_another_app_leads_back_to_that_app() -> None:
+    """Its steps open there, and its change is undone by a form of that app."""
+    assert "app.name === shown?.app ? null : app" in CHAT
+    assert "elsewhere(turn)?.name ?? null)" in CHAT and "elsewhere(turn)?.name)}" in CHAT
+    assert "if (app) return onApp(app, again({ id }));" in PAGE
 
 
 def test_an_example_leaves_what_was_typed() -> None:

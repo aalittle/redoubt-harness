@@ -1,7 +1,9 @@
 """The open chat: what was said, how far the answer is, and the next thing a person types.
 
 Each turn is kept as it ends, for the member who had it, until they delete it. The trace has
-the steps of each turn. See docs/adr/0161-the-model-leads-the-chat.md and 0162-chats-are-kept.md.
+the steps of each turn. A member has one conversation open, whichever app it was begun in, and a
+question is put to the app that the address names. See docs/adr/0161-the-model-leads-the-chat.md,
+0162-chats-are-kept.md and 0173-one-chat-for-all-apps.md.
 """
 
 from collections.abc import Callable
@@ -32,15 +34,25 @@ NOT_KEPT = "This could not be saved. It is gone once you leave this chat, or Red
 routes = APIRouter()
 
 
-def _others(here: Server) -> dict[str, Other]:
-    """The other apps here that a chat can look in, by name."""
+def _apps(here: Server) -> dict[str, Other]:
+    """Every app here that has something for a chat, by name."""
     found: dict[str, Other] = {}
     for one in here.beside:
-        if one.app != here.services.app and one.pack is not None and one.no_app is None:
+        if one.pack is not None and one.no_app is None:
             pack = one.pack()
             if pack.chat is not None:
-                found[one.app] = Other(pack, one.surface.called)
+                found[pack.name] = Other(pack, one.surface.called)
     return found
+
+
+def _others(apps: dict[str, Other], put_to: str) -> dict[str, Other]:
+    """Those that a question to this app can look in besides."""
+    return {name: one for name, one in apps.items() if name != put_to}
+
+
+def _undo(apps: dict[str, Other], turn: Turn) -> Undo | None:
+    """How a change is taken back in the app that this turn was put to."""
+    return None if (one := apps.get(turn.app)) is None else one.part.undo
 
 
 def _became(conn: Connection, here: Server, change: UUID, member: UUID, way: Undo | None) -> Became:
@@ -63,17 +75,22 @@ def conversation(here: Here, request: Request) -> dict[str, Any]:
         kinds = here.services.kinds
         proposed = any(turn.proposal is not None for turn in turns)
         waiting = {p.id: p for p in list_pending(conn, kinds, member.id)} if proposed else {}
-        part = here.services.pack().chat
-        way = None if part is None else part.undo
+        pack = here.services.pack()
+        part = pack.chat
+        apps = _apps(here)
         decided = {
-            turn.proposal: _became(conn, here, turn.proposal, member.id, way)
+            turn.proposal: _became(conn, here, turn.proposal, member.id, _undo(apps, turn))
             for turn in turns
             if turn.proposal is not None and turn.proposal not in waiting
         }
-        can_undo = {
-            id: way is not None and still_applied(conn, id, way.kinds, way.by)
-            for id, status in decided.items()
-            if status == "saved" and member.role == "owner"
+        undo = {
+            turn.proposal: {"form": way.form, "change": str(turn.proposal)}
+            for turn in turns
+            if turn.proposal is not None
+            and decided.get(turn.proposal) == "saved"
+            and member.role == "owner"
+            and (way := _undo(apps, turn)) is not None
+            and still_applied(conn, turn.proposal, way.kinds, way.by)
         }
     shown: list[dict[str, Any]] = []
     for turn in turns:
@@ -82,6 +99,7 @@ def conversation(here: Here, request: Request) -> dict[str, Any]:
         shown.append(
             {
                 "asked": turn.asked,
+                "app": {"name": turn.app, "called": _called(apps, turn.app)},
                 "about": turn.about,
                 "at": turn.at.isoformat(),
                 "steps": [step_json(step) for step in [*turn.steps]],
@@ -92,9 +110,7 @@ def conversation(here: Here, request: Request) -> dict[str, Any]:
                 else None
                 if turn.proposal is None
                 else decided.get(turn.proposal),
-                "undo": None
-                if way is None or turn.proposal is None or not can_undo.get(turn.proposal)
-                else {"form": way.form, "change": str(turn.proposal)},
+                "undo": None if turn.proposal is None else undo.get(turn.proposal),
                 "was": turn.change,
                 "problem": "It could not finish." if lost else turn.problem,
                 "notices": list(turn.notices),
@@ -109,7 +125,11 @@ def conversation(here: Here, request: Request) -> dict[str, Any]:
             "busy": working,
             "no_model": here.services.no_model(),
             "examples": [] if part is None else list(part.examples),
-            "others": [{"name": n, "called": one.called} for n, one in _others(here).items()],
+            "app": pack.name,
+            "others": [
+                {"name": name, "called": one.called}
+                for name, one in _others(apps, pack.name).items()
+            ],
             "tables": [] if part is None else list(part.tables),
             "skills": []
             if part is None
@@ -127,6 +147,7 @@ def say(here: Here, body: ChatBody, request: Request) -> dict[str, Any]:
         caller = here.caller_of(conn, member)
         talk = _open(conn, here, member.id)
     pack, provider = here.services.pack, here.to_look()
+    apps = _apps(here)
     part = None if pack is None or here.services.no_app is not None else pack().chat
     if pack is None or part is None:
         raise HTTPException(409, "this app has nothing to chat about")
@@ -139,11 +160,13 @@ def say(here: Here, body: ChatBody, request: Request) -> dict[str, Any]:
     turns = talk.turns
     if len(turns) >= MAX_TURNS:
         raise HTTPException(409, "this chat is long enough; start a new one")
-    known = _others(here) if body.others else {}
+    put_to = pack().name
+    known = _others(apps, put_to)
     if any(name not in known for name in body.others):
         raise HTTPException(409, "one of those apps is not here, or has nothing to chat about")
     about = None if body.about is None else _about(here, body.about, request)
-    turn, before = Turn(body.text.strip()), [*turns]
+    turn, before = Turn(body.text.strip(), app=put_to), [*turns]
+    undo = {one.proposal: _undo(apps, one) for one in before if one.proposal is not None}
     if about is not None:
         turn.about = about.label
 
@@ -155,7 +178,7 @@ def say(here: Here, body: ChatBody, request: Request) -> dict[str, Any]:
                     waiting = list_pending(conn, here.services.kinds, member.id)
                     if any(one.id == proposal for one in waiting):
                         return "awaiting_approval"
-                    return _became(conn, here, proposal, member.id, part.undo)
+                    return _became(conn, here, proposal, member.id, undo.get(proposal))
 
                 answer(
                     turn,
@@ -180,7 +203,7 @@ def say(here: Here, body: ChatBody, request: Request) -> dict[str, Any]:
                 for one in waiting:
                     if one.id == turn.proposal:
                         turn.change = ": ".join(value for _, value in one.summary[:2])
-                chats.keep(conn, member.id, pack().name, talk.id, turn)
+                chats.keep(conn, member.id, talk.id, turn)
         except Exception as error:
             here.log.failed("POST /api/chat", f"could not keep a turn: {type(error).__name__}")
             turn.notices = [*turn.notices, NOT_KEPT]
@@ -189,7 +212,7 @@ def say(here: Here, body: ChatBody, request: Request) -> dict[str, Any]:
 
     def begin() -> None:
         turns.append(turn)
-        here.looking.chatting = (here.services.app, member.id)
+        here.looking.chatting = member.id
 
     if not here.looking.start(work, begin):
         raise HTTPException(409, "the model is still busy with another question; try again soon")
@@ -201,9 +224,8 @@ def stop(here: Here, body: Body, request: Request) -> dict[str, Any]:
     with here.database() as conn:
         member = here.member_of(conn, request)
     turns = [] if (talk := here.chats.get(member.id)) is None else talk.turns
-    mine = (here.services.app, member.id)
     if not here.looking.stop(
-        lambda: here.looking.chatting == mine and bool(turns) and not turns[-1].ended
+        lambda: here.looking.chatting == member.id and bool(turns) and not turns[-1].ended
     ):
         raise HTTPException(403, "only the person who asked may stop it")
     return {"stopping": True}
@@ -227,12 +249,19 @@ def earlier(
 ) -> dict[str, Any]:
     with here.database() as conn:
         member = here.member_of(conn, request)
-        found = chats.kept(conn, member.id, _app(here), most)
-        total = chats.how_many(conn, member.id, _app(here))
+        found = chats.kept(conn, member.id, most)
+        total = chats.how_many(conn, member.id)
+    apps = _apps(here)
     return strip_controls_value(
         {
             "chats": [
-                {"id": str(one.id), "asked": one.asked, "at": one.at.isoformat()} for one in found
+                {
+                    "id": str(one.id),
+                    "asked": one.asked,
+                    "at": one.at.isoformat(),
+                    "apps": [_called(apps, app) for app in one.apps],
+                }
+                for one in found
             ],
             "total": total,
         }
@@ -244,7 +273,7 @@ def go_back_to(here: Here, body: OneChatBody, request: Request) -> dict[str, Any
     with here.database() as conn:
         member = here.member_of(conn, request)
         _not_while_it_works(here, member.id)
-        talk = chats.read(conn, member.id, _app(here), body.id)
+        talk = chats.read(conn, member.id, body.id)
     if talk is None:
         raise HTTPException(404, "that chat is not here any more")
     here.chats[member.id] = talk
@@ -257,7 +286,7 @@ def delete(here: Here, body: DeleteChatBody, request: Request) -> dict[str, Any]
     with here.database() as conn:
         member = here.member_of(conn, request)
         _not_while_it_works(here, member.id)
-        gone = chats.delete(conn, member.id, _app(here), body.id)
+        gone = chats.delete(conn, member.id, body.id)
     talk = here.chats.get(member.id)
     if talk is not None and body.id in (None, talk.id):
         here.chats[member.id] = Talk()
@@ -281,24 +310,22 @@ def _about(here: Server, body: AboutBody, request: Request) -> About:
     return found
 
 
-def _app(here: Server) -> str:
-    if here.services.pack is None or here.services.no_app is not None:
-        raise HTTPException(404, "there is no app to chat about")
-    return here.services.pack().name
+def _called(apps: dict[str, Other], name: str) -> str:
+    """What people call it. One that isn't here any more has only the name it was kept with."""
+    return apps[name].called if name in apps else name.replace("_", " ")
 
 
 def _open(conn: Connection, here: Server, member: UUID) -> Talk:
     """What this member has open. After a start of the server it is what they said last."""
     if (talk := here.chats.get(member)) is not None:
         return talk
-    app = _app(here)
-    last = next(iter(chats.kept(conn, member, app)), None)
-    talk = None if last is None else chats.read(conn, member, app, last.id)
+    last = next(iter(chats.kept(conn, member, 1)), None)
+    talk = None if last is None else chats.read(conn, member, last.id)
     return here.chats.setdefault(member, talk or Talk())  # the first one, if two tabs ask at once
 
 
 def _not_while_it_works(here: Server, member: UUID) -> None:
     """The turn is kept when it ends, and would come back into a chat that was deleted."""
-    mine = here.looking.chatting == (here.services.app, member)
+    mine = here.looking.chatting == member
     if mine and here.looking.now().state == "working":
         raise HTTPException(409, "stop the answer first")

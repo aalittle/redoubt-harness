@@ -42,7 +42,7 @@ export default function Page() {
   return (
     <>
       <Apps apps={apps} here={here} under={under} onOpen={open} />
-      {app !== null && <InApp key={app} several={apps.length > 1} draft={draft} onDraft={setDraft} onUnder={setUnder} />}
+      {app !== null && <InApp key={app} several={apps.length > 1} draft={draft} onDraft={setDraft} onUnder={setUnder} onApp={open} />}
     </>
   );
 }
@@ -54,11 +54,13 @@ function InApp({
   draft,
   onDraft,
   onUnder,
+  onApp,
 }: {
   several: boolean; // the bar says which app this is
   draft: Draft;
   onDraft: Dispatch<SetStateAction<Draft>>;
   onUnder: (under: boolean) => void;
+  onApp: (name: string, place: string) => void; // to a place in another app
 }) {
   const [session, setSession] = useState<Session | null>(null);
   const [pack, setPack] = useState<Pack | null>(null);
@@ -185,7 +187,7 @@ function InApp({
     setWanted({ ...target, at: Date.now(), member: member.id });
   };
   /** Where a question that was asked before opens again. */
-  const again = ({ id }: Run) => address({ screen: LETTER, part: STEPS, pick: id });
+  const again = ({ id }: Pick<Run, "id">) => address({ screen: LETTER, part: STEPS, pick: id });
   const onPage = `${place?.screen} ${place?.part}`;
   useEffect(() => {
     setLowered(false); // they went on to another page
@@ -444,7 +446,8 @@ function InApp({
           fix={pack.model_fix}
           fresh={`${changes} ${looks} ${sent} ${mended}`}
           onHide={() => showChat(false)}
-          onSteps={(id) => {
+          onSteps={(id, app) => {
+            if (app) return onApp(app, again({ id }));
             if (chat.over) showChat(false);
             openSteps({ id });
           }}
