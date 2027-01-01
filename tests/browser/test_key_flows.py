@@ -302,6 +302,8 @@ def test_search_keeps_the_address_of_the_open_chat(both: Redoubt, visit: Visit) 
     page.keyboard.press("Enter")
     expect(page).to_have_url(re.compile("/chat/$"))
     expect(page.get_by_role("main")).to_be_focused()
+    # Only then has the page written its own address, which would take this one's place.
+    expect(page.get_by_role("main").get_by_role("heading", name="Ask anything.")).to_be_visible()
     page.evaluate("history.replaceState(null, '', '#/a-chat')")  # as the page names an open one
     page.keyboard.press("Control+k")
     page.keyboard.type("chat")
