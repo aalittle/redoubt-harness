@@ -1,6 +1,6 @@
 # ADR 0162: A chat is kept until its member deletes it
 
-Status: accepted, Dec 31, 2026 (#107). Changes a consequence of [ADR 0161](0161-the-model-leads-the-chat.md), where a conversation was gone when the server stopped.
+Status: accepted, Dec 31, 2026 (#107). Point 6 is changed by [ADR 0173](0173-one-chat-for-all-apps.md): a chat can be about several apps. Changes a consequence of [ADR 0161](0161-the-model-leads-the-chat.md), where a conversation was gone when the server stopped.
 
 ## Context
 

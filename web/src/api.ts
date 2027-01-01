@@ -481,11 +481,12 @@ export function setToken(value: string) {
   csrf = value;
 }
 
-/** The page at /apps/NAME/ asks about that app. The one at / asks about the first. */
+/** The page at /apps/NAME/ asks about that app. The one at / asks about the first. An address that
+ * names an app itself stays as it is. */
 export const appOf = (page: string) => /^\/apps\/([a-z0-9_]+)\/?$/.exec(page)?.[1] ?? null;
 export function addressOf(path: string, page: string) {
   const app = appOf(page);
-  return app ? path.replace(/^\/api\//, `/api/apps/${app}/`) : path;
+  return app && !path.startsWith("/api/apps/") ? path.replace(/^\/api\//, `/api/apps/${app}/`) : path;
 }
 
 let page = globalThis.location?.pathname ?? "/"; // not read later: Back changes the address before the page follows

@@ -46,10 +46,12 @@ def recorded_apps(conn: psycopg.Connection[TupleRow]) -> list[PackDb]:
     return [PackDb(name, Path(), read_role, schema) for name, read_role, schema in rows]
 
 
-# The chats that hold something of an app: its own, and another app's that looked in it (ADR 0167).
+# The chats that hold something of an app: a question was put to it, or one that was put to another
+# app looked in it (ADR 0173).
 ABOUT: LiteralString = (
     "(c.app = %(app)s or exists (select 1 from public.chat_turn t where t.chat_id = c.id"
-    " and t.came->'steps' @> jsonb_build_array(jsonb_build_object('app', %(app)s::text))))"
+    " and (t.came->>'app' = %(app)s or"
+    " t.came->'steps' @> jsonb_build_array(jsonb_build_object('app', %(app)s::text)))))"
 )
 
 

@@ -4,18 +4,20 @@ import { Empty, Loading, Question } from "./messages";
 import { Button } from "./parts";
 import { when } from "./shared";
 
-type Kept = { id: string; asked: string; at: string };
+type Kept = { id: string; asked: string; at: string; apps: string[] };
 const AT_ONCE = 200; // LISTED in chats.py
 
 /** The chats that this member had, the latest first. Each stays until they delete it. */
 export function Earlier({
   open,
+  several,
   busy,
   act,
   onOpen,
   onGone,
 }: {
   open: string | null; // the one that is open now
+  several: boolean; // apps, so each chat says which ones it is about
   busy: boolean;
   act: (work: () => Promise<string | void>) => Promise<void>;
   onOpen: (id: string) => void;
@@ -88,6 +90,7 @@ export function Earlier({
                         {one.asked}
                       </Button>
                       <p className="quiet">
+                        {several && `${one.apps.join(", ")}. `}
                         {when(one.at)}
                         {one.id === open && ". Open now"}
                       </p>

@@ -89,7 +89,7 @@ def test_every_link_goes_to_our_own_docs_or_stays_on_the_page() -> None:
     assert (
         "const way = ({ name, parts }: View) => address({" in page and page.count("to={way}") == 2
     )
-    assert "const again = ({ id }: Run) => address({" in page  # what {to(run)} gets
+    assert 'const again = ({ id }: Pick<Run, "id">) => address({' in page  # what {to(run)} gets
     places = (WEB / "src" / "places.ts").read_text()
     assert 'const START = "#/";' in places
     assert 'return START + names.map((name) => encodeURIComponent(name ?? "")).join("/");' in places
@@ -351,6 +351,8 @@ def test_the_page_of_an_app_asks_about_that_app() -> None:
         ["/api/look?pick=/api/x", "/apps/garden"],
         ["/api/runs", "/apps/"],
         ["/api/runs", "/apps/a/b/"],
+        ["/api/apps/attic/forms/undo", "/apps/garden/"],  # it names an app itself
+        ["/api/apps", "/apps/garden/"],
     ]
     command = ["node", "--experimental-strip-types", "--no-warnings", "--input-type=module"]
     ran = subprocess.run(
@@ -367,6 +369,8 @@ def test_the_page_of_an_app_asks_about_that_app() -> None:
         "/api/apps/garden/look?pick=/api/x",
         "/api/runs",
         "/api/runs",
+        "/api/apps/attic/forms/undo",
+        "/api/apps/garden/apps",
     ]
 
 

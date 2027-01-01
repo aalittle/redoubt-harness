@@ -22,6 +22,6 @@ One server holds several apps, each at `/apps/NAME/`. The chat stands beside wha
 
 ## Consequences
 
-- Each app has a chat of its own for now, so the conversation changes with the app and the draft doesn't.
+- Each app has a chat of its own for now, so the conversation changes with the app and the draft doesn't. ([ADR 0173](0173-one-chat-for-all-apps.md) makes it one chat.)
 - A form that is half filled in is lost, as when a person goes to another page of the same app.
 - A change that takes longer than 2 seconds in all can stop halfway. It then waits in To do.

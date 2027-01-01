@@ -608,10 +608,10 @@ def test_a_turn_has_ended_only_once_it_is_saved(
     saving, go_on = Event(), Event()
     keep = kept_chats.keep
 
-    def slow(*args: Any) -> None:
+    def slow(*args: Any, **more: Any) -> None:
         saving.set()
         assert go_on.wait(10)
-        keep(*args)
+        keep(*args, **more)
 
     monkeypatch.setattr(kept_chats, "keep", slow)
     tab, _ = browser(web, answer("One."))

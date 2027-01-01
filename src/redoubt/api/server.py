@@ -59,8 +59,8 @@ class Server:
         # now. The key is the app, the member and what they picked.
         self.looking = OneModel() if first is None else first.looking
         self.looks: dict[tuple[str, UUID, str], Looked] = {} if first is None else first.looks
-        # The conversation with this app that each member has open.
-        self.chats: dict[UUID, Talk] = {}
+        # The conversation that each member has open, which is one for all apps.
+        self.chats: dict[UUID, Talk] = {} if first is None else first.chats
 
     def is_elsewhere(self, app: str) -> bool:
         """Does another app here have this name? A question put to it is opened there. One of an
