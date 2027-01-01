@@ -1,6 +1,6 @@
 """The page of costs: what the house cost, month by month, and what that went to."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -12,8 +12,10 @@ from redoubt.app import Reading, ReadingField, ToolError, ToolResult
 from redoubt.app.screens import (
     Answers,
     Block,
+    Branch,
     Figure,
     Filters,
+    Flow,
     Listing,
     Option,
     Past,
@@ -26,6 +28,7 @@ from redoubt.app.screens import (
 
 COSTS = "costs"
 ALL = "all"
+SHOWN_THINGS, SHOWN_JOBS = 7, 4  # parts of the drawing, with the small ones together as the last
 MONTHS = 12  # columns, with this month as the last
 ITEMS = "SELECT item FROM home.jobs UNION SELECT item FROM home.repairs ORDER BY item"
 # Work that comes back and repairs are both paid for, so they are one list here.
@@ -165,7 +168,10 @@ class CostScreen:
                 note = f"{many} open and have an estimate."
             blocks.append(Figure("Still to repair, about", dollars(total), "open", note))
         if any(one.cost for one in paid):
-            blocks += [_months(paid, start), _parts(paid)]
+            blocks.append(_months(paid, start))
+            if self._item is None and (flow := divided(paid, items)) is not None:
+                blocks.append(flow)
+            blocks.append(_parts(paid))
         return ScreenView(
             f"What the {'house' if self._item is None else self._item.lower()} cost",
             "Added up from the work and repairs in the log.",
@@ -184,6 +190,47 @@ def _months(paid: Sequence[Paid], start: date) -> Past:
         name = f"{first:%B %Y}"
         steps.append(Step(name, f"{first:%b}", size, dollars(size), over, unfinished=last))
     return Past("What each month cost", steps, "", "since", "This month is not over yet.")
+
+
+def divided(paid: Sequence[Paid], items: Sequence[str]) -> Flow | None:
+    """The cost of each thing, and of each job on it. One thing alone divides into nothing."""
+    sums: dict[str, dict[str, Decimal]] = {}
+    for one in paid:
+        if one.cost:
+            named = (item for item in items if one.what.startswith(f"{item}: "))
+            item = max(named, key=len, default=one.what)
+            jobs = sums.setdefault(item, {})
+            job = one.what.removeprefix(f"{item}: ")
+            jobs[job] = jobs.get(job, Decimal(0)) + one.cost
+    if len(sums) < 2:
+        return None
+    parts = [(item, _few(jobs, SHOWN_JOBS, "more")) for item, jobs in sums.items()]
+    parts.sort(key=lambda part: (-_sum(part[1]), part[0]))
+    small = parts[SHOWN_THINGS - 1 :] if len(parts) > SHOWN_THINGS else []
+    branches = [_branch(item, jobs) for item, jobs in parts[: len(parts) - len(small)]]
+    if small:
+        each = {item: _sum(jobs) for item, jobs in small}
+        branches.append(_branch(f"{len(small)} other things", _few(each, SHOWN_JOBS, "more")))
+    whole = _total(paid)
+    return Flow("Where it went", "Paid in all", whole, dollars(whole), branches, "since")
+
+
+def _sum(jobs: Sequence[tuple[str, Decimal]]) -> Decimal:
+    return sum((size for _, size in jobs), Decimal(0))
+
+
+def _few(sums: Mapping[str, Decimal], most: int, rest: str) -> list[tuple[str, Decimal]]:
+    """The largest of them, and the others together."""
+    ordered = sorted(sums.items(), key=lambda part: (-part[1], part[0]))
+    if len(ordered) <= most:
+        return ordered
+    others = ordered[most - 1 :]
+    return [*ordered[: most - 1], (f"{len(others)} {rest}", _sum(others))]
+
+
+def _branch(name: str, jobs: Sequence[tuple[str, Decimal]]) -> Branch:
+    rows = [Row(job, size, dollars(size)) for job, size in jobs]
+    return Branch(name, _sum(jobs), dollars(_sum(jobs)), rows)
 
 
 def _parts(paid: Sequence[Paid]) -> Listing:
