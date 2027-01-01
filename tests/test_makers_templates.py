@@ -181,6 +181,7 @@ def test_gemma_is_shown_what_googles_template_shows(gemma: Any, talk: str) -> No
 KNOWN = {
     "tools": "the MLX copy's template shows the arguments without `type` and `required`",
     "results": "the MLX copy's template shows a result as text inside text",
+    "thoughts": "the MLX copy's template writes an empty thought before a call with no plan",
 }
 TURN = "<|START_OF_TURN_TOKEN|>"
 TOOLS = re.compile(r"```json\n(.*?)\n?```", re.S)
@@ -226,6 +227,7 @@ def parts(prompt: str) -> dict[str, Any]:
         found = re.findall(rf"<\|START_{name}\|>(.*?)<\|END_{name}\|>", "".join(turns), re.S)
         return [json.loads(one) for one in found]
 
+    thought = re.compile(r"<\|START_THINKING\|>(.*?)<\|END_THINKING\|>", re.S)
     both = r"(<\|START_(ACTION|TOOL_RESULT)\|>).*?(<\|END_\2\|>)"
     return {
         "Cohere's instructions": TOOLS.sub("", before).split(),
@@ -233,22 +235,20 @@ def parts(prompt: str) -> dict[str, Any]:
         "tools": json.loads(shown[1]) if shown else None,
         "calls": blocks("ACTION"),
         "results": blocks("TOOL_RESULT"),
-        "turns": [re.sub(both, r"\1\3", one, flags=re.S).split() for one in turns],
+        "thoughts": [thought.findall(one) for one in turns],
+        "turns": [re.sub(both, r"\1\3", thought.sub("", one), flags=re.S).split() for one in turns],
     }
 
 
-def different(r7b: Any, messages: list[Message], tools: list[ToolSpec]) -> set[str]:
-    ours = parts(redoubts(r7b, "command-r7b", messages, tools))
-    theirs = parts(cohere(messages, tools))
-    return {name for name in ours if ours[name] != theirs[name]}
-
-
-def test_r7b_is_shown_what_coheres_template_shows_but_for_the_known_parts(r7b: Any) -> None:
+@pytest.mark.parametrize("talk", TALKS)
+def test_r7b_is_shown_what_cohere_shows_but_for_the_known_parts(r7b: Any, talk: str) -> None:
     tools = [tool("look", Line), tool("pay", PayArgs)]
-    found = {name: different(r7b, messages, tools) for name, messages in TALKS.items()}
-    results = {"a result", "two calls at once, and one more"}
-    assert found == {name: {"tools", "results"} if name in results else {"tools"} for name in TALKS}
-    assert set().union(*found.values()) == set(KNOWN)
+    ours = parts(redoubts(r7b, "command-r7b", TALKS[talk], tools))
+    theirs = parts(cohere(TALKS[talk], tools))
+    found = {name for name in ours if ours[name] != theirs[name]}
+    shown = {name: {"ours": ours[name], "Cohere's": theirs[name]} for name in found - set(KNOWN)}
+    assert not shown  # so that a failure shows both
+    assert found == (set(KNOWN) if "result" in talk or "calls" in talk else {"tools"})
 
 
 # Both: nothing of a tool is lost. The maker's template can lose something too, as Gemma's does with
