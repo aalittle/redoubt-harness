@@ -22,10 +22,10 @@ def sets(which: str) -> str:
     return found[0]
 
 
-def looked_at_next(messages: str) -> str | None:
+def looked_at_next(messages: str) -> int | None:
     script = (
         f"import {{ next }} from {json.dumps((WEB / 'said.ts').as_uri())};"
-        f"console.log(JSON.stringify(next({messages})?.text ?? null));"
+        f"console.log(JSON.stringify(next({messages})));"
     )
     run = subprocess.run(
         [str(NODE), "--experimental-strip-types", "--input-type=module", "-e", script],
@@ -40,13 +40,13 @@ def looked_at_next(messages: str) -> str | None:
     ("messages", "expected"),
     [
         ("[]", None),
-        ("[{ text: 'Undone', at: 0 }]", "Undone"),
-        ("[{ text: 'Saved', at: 0, undo: () => {} }]", None),
+        ("[{ text: 'Undone', at: 0 }]", 10_000),
+        ("[{ text: 'Removed', at: 0, undo: () => {}, stands: true }]", None),
         ("[{ text: 'It failed', at: 0, bad: true }]", None),
-        ("[{ text: 'a', at: 0, undo: () => {} }, { text: 'b', at: 1, undo: () => {} }]", "a"),
+        ("[{ text: 'a', at: 0, undo: () => {} }, { text: 'b', at: 1, undo: () => {} }]", 10_000),
     ],
 )
-def test_a_message_with_nothing_to_do_goes_by_itself(messages: str, expected: str | None) -> None:
+def test_a_message_with_nothing_to_do_goes_by_itself(messages: str, expected: int | None) -> None:
     assert looked_at_next(messages) == expected
 
 

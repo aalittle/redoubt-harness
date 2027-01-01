@@ -127,5 +127,7 @@ def submit_form(here: Here, name: str, body: FormBody, request: Request) -> dict
             )
             if outcome.status != "done":
                 raise HTTPException(409, outcome.message)
-    said = {"said": draft.said, "undo": draft.undo} if draft.undo else {}
+    said: dict[str, Any] = {}
+    if draft.undo:
+        said = {"said": draft.said, "undo": draft.undo, "mendable": draft.mendable}
     return strip_controls_value({"proposal": str(proposal), **said})

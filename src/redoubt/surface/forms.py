@@ -48,6 +48,9 @@ class Draft:
     # in the form says all that it does, so the page approves the change on the press.
     undo: str = ""
     said: str = ""  # what is so once it is saved, in a sentence
+    # It can also be changed back on a page of the pack, with nothing lost, so the message with its
+    # Undo may hide by itself. Without this it stays, because its Undo is the only way back.
+    mendable: bool = False
 
 
 class Form(Protocol):

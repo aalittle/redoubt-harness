@@ -26,3 +26,8 @@ def test_only_what_the_pack_gave_a_way_back_is_approved() -> None:
 
 def test_a_form_has_no_way_back_unless_it_says_so() -> None:
     assert Draft("weed", {}).undo == ""
+
+
+def test_an_undo_is_the_only_way_back_unless_the_form_says_otherwise() -> None:
+    assert not Draft("weed", {}, undo="unweed").mendable
+    assert "stands: way ? !way.mendable : false" in AT_ONCE

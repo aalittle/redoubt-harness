@@ -17,7 +17,7 @@ import { asText, done, Ending, Heading, NoModel, plural, sentence, useAction, us
 import type { Target } from "./Ask";
 
 const stay = async () => undefined; // while the model suggests, no row closes
-const NO_QUEUE: Queue = { items: [], choices: [], sections: [], first: [], aside: null, undo: "" };
+const NO_QUEUE: Queue = { items: [], choices: [], sections: [], first: [], aside: null, undo: "", mendable: false };
 
 const stored = (payload: Proposal["payload"]): [string, string][] =>
   Object.entries(payload).map(([name, value]) => [sentence(name), asText(value)]);

@@ -10,8 +10,9 @@ import { useAction } from "./shared";
  * `stay`: whoever asks moves the keyboard. */
 export type Ask = (form: string, values: Record<string, string>, stay?: boolean) => Promise<string | void>;
 /** What takes a change back: a form of the pack and what goes into it, or a way of the harness's own.
- * `of` is what it is about, so that a later change to the same thing takes its place. */
-type Back = { form: string; values: Record<string, string> } | { path: string; body: Record<string, string>; of: string };
+ * `of` is what it is about, so that a later change to the same thing takes its place. `mendable`: it can
+ * also be changed back on a page, so what says it may hide by itself. */
+type Back = ({ form: string; values: Record<string, string> } | { path: string; body: Record<string, string>; of: string }) & { mendable?: boolean };
 /** Says what was saved, and how to take it back. */
 export type Tell = (saved: string, back: Back | null, stand?: boolean) => void; // `stand`: with the keyboard beside Undo
 
@@ -37,9 +38,9 @@ export function AtOnce({
   onChanged: () => void;
   children: ReactNode;
 }) {
-  const { all, say, drop, leave } = useSaid();
   const { busy, act } = useAction();
   const bar = useRef<HTMLDivElement>(null);
+  const { all, say, drop, leave } = useSaid(bar);
   useEffect(() => {
     leave();
   }, [view, leave]);
@@ -60,19 +61,19 @@ export function AtOnce({
       }
     });
   const tell: Tell = (saved, way, stand = false) => {
-    say({ text: `Saved. ${saved}`, of: way ? ("of" in way ? way.of : way.values.change) : undefined, undo: way ? () => back(way) : undefined });
+    say({ text: `Saved. ${saved}`, of: way ? ("of" in way ? way.of : way.values.change) : undefined, undo: way ? () => back(way) : undefined, stands: way ? !way.mendable : false });
     if (stand) bar.current?.focus({ preventScroll: true });
   };
   const ask: Ask = async (form, values, stay = false) => {
     const from = document.activeElement;
-    const { proposal, said, undo } = await send(form, values);
+    const { proposal, said, undo, mendable } = await send(form, values);
     if (!undo) {
       onAsked(pressed(form, values), proposal);
       return "Nothing has changed yet. Approve it in To do.";
     }
     try {
       await approve(proposal);
-      tell(said ?? "", { form: undo, values: { change: proposal } });
+      tell(said ?? "", { form: undo, values: { change: proposal }, mendable });
       if (stay) return;
       // The button goes with the rows that are read again. Not if the person has moved on since.
       const now = document.activeElement;
@@ -85,7 +86,15 @@ export function AtOnce({
     <Asks.Provider value={ask}>
       <Tells.Provider value={tell}>{children}</Tells.Provider>
       <div ref={bar} tabIndex={-1} role="status" className="saves">
-        <Said all={all} busy={busy} onDrop={drop} />
+        <Said
+          all={all}
+          busy={busy}
+          onDrop={drop}
+          onClose={(one) => {
+            drop(one);
+            bar.current?.focus({ preventScroll: true }); // Close was in it, and is gone
+          }}
+        />
       </div>
     </Asks.Provider>
   );

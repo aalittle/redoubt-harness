@@ -112,7 +112,7 @@ export function Questions({
       const ids = done(question);
       setOffer(null);
       const text = `${plural(items.length, item)} at ${group.name} ${items.length === 1 ? "is" : "are"} in ${choice}.`;
-      tell(text, change && queue.undo ? { form: queue.undo, values: { change } } : null);
+      tell(text, change && queue.undo ? { form: queue.undo, values: { change }, mendable: queue.mendable } : null);
       if (choice === suggested || !change) return;
       // A choice made by hand has something to add for next time. The next question doesn't wait for it.
       void post<{ next: NextTime | null }>("/api/queue/next", { items: sent })
@@ -133,7 +133,7 @@ export function Questions({
       setOffer(null);
       first.current?.focus(); // its button is gone
       const text = `The next one like ${one.group} is suggested as ${one.choice}.`;
-      tell(text, also && queue.undo ? { form: queue.undo, values: { change: one.change, also } } : null);
+      tell(text, also && queue.undo ? { form: queue.undo, values: { change: one.change, also }, mendable: queue.mendable } : null);
       onChanged();
     });
 

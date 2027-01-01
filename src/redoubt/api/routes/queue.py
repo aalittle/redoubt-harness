@@ -65,6 +65,7 @@ def queue(here: Here, request: Request) -> dict[str, Any]:
         "sections": [asdict(section) for section in view.sections],
         "aside": None if view.aside is None else asdict(view.aside),
         "undo": view.undo,
+        "mendable": view.mendable,
     }
 
 

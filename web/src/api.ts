@@ -387,6 +387,7 @@ export type Queue = {
   /** The answer that a group needs no choice. Its rows go into the form's `rows`, one to a line. */
   aside: { label: string; form: string; values: Record<string, string> } | null;
   undo: string; // the form that takes a decision back, or ""
+  mendable: boolean; // a decision can also be changed on another page
 };
 /** A second change that would go with a choice. All of it is shown before anyone decides. */
 export type NextTime = { label: string; lines: [string, string][]; values: Record<string, string> };
@@ -409,7 +410,7 @@ export type StartingShown = {
 /** The newest signature that was not taken back. */
 export type LastSigned = { id: string; at: string; by: string; changes: number };
 /** What a form asked for. With `undo`, the form that takes it back, the page may save it at once. */
-export type Asked = { proposal: string; said?: string; undo?: string };
+export type Asked = { proposal: string; said?: string; undo?: string; mendable?: boolean };
 export type Outcome = { status: string; message: string; changes: number; proposal?: string | null; change?: string };
 export type Answer = {
   inquiry: null;
