@@ -95,6 +95,7 @@ class QueueView:
     sections: Sequence[Section] = ()  # `choices` again, each one once; empty for a plain list
     aside: PutAside | None = None
     undo: str = ""  # the form that takes a decision back, given its id in `change`
+    mendable: bool = False  # a decision can also be changed on another page, as in `Draft`
 
 
 @dataclass(frozen=True)

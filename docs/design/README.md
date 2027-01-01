@@ -28,8 +28,9 @@ An app picks one of the themes that the page has ([ADR 0147](../adr/0147-a-name-
 | Tick box, radio | 18 px on a computer and 24 px on a phone, in a larger place to press |
 | Row | A ticked row has a tint, a tick and a count beside the list. A category is changed in the row, and saved |
 | Bar for ticked rows | Beside the list, or under it on a phone |
-| Message with Undo | Stays until the next change or 20 seconds, whichever is later |
-| Message with nothing to undo | Goes after 20 seconds, or with the next one. A failure stays until the next one |
+| Message about a change | Has Close. Hides after 10 seconds, and not while the pointer or the keyboard is on it |
+| Its Undo is the only way back | Stays until it is closed, or until the next change or 20 seconds, whichever is later |
+| Message with nothing to undo | Goes after 10 seconds, or with the next one. A failure stays until it is closed or the next one comes |
 | Where a message stands | At the bottom of the window, and at the top where a bar with buttons has the bottom |
 | Question | Only before something that has no Undo |
 | Guess, as before, chosen | Three marks, in words and in shape. No button confirms every guess |

@@ -5,6 +5,7 @@ import json
 import re
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import nodejs_wheel
 
@@ -15,14 +16,19 @@ STYLES = (WEB / "app" / "globals.css").read_text()
 VIEWS = {path.name: path.read_text() for path in WEB.rglob("*.tsx") if path.name != "messages.tsx"}
 
 
-def stays(now: int, *said: tuple[str, int, bool]) -> list[str]:
-    """Which messages are still there. Each has its words, when it came and if it has an Undo."""
+Said = tuple[str, int, str]  # its words, when it came, and what it is
+
+
+def run(what: str, *said: Said) -> Any:
+    """What said.ts makes of these messages. "only" has an Undo that is the only way back,
+    "undo" one that is not, "bad" says what failed, and "" can't be undone."""
+    kinds = {"only": "undo: () => {}, stands: true", "undo": "undo: () => {}", "bad": "bad: true"}
     all_of_them = ", ".join(
-        f"{{ text: {json.dumps(text)}, at: {at}, undo: {'() => {}' if undo else 'undefined'} }}"
-        for text, at, undo in said
+        f"{{ id: {json.dumps(text)}, text: {json.dumps(text)}, at: {at}, {kinds.get(kind, '')} }}"
+        for text, at, kind in said
     )
-    source = f"import {{ left }} from {json.dumps((WEB / 'said.ts').as_uri())};"
-    script = f"console.log(JSON.stringify(left([{all_of_them}], {now}).map((one) => one.text)));"
+    source = f"import {{ held, left, next }} from {json.dumps((WEB / 'said.ts').as_uri())};"
+    script = f"const all = [{all_of_them}]; console.log(JSON.stringify({what}));"
     done = subprocess.run(
         [*(NODE, "--experimental-strip-types", "--input-type=module", "-e"), source + script],
         capture_output=True,
@@ -32,24 +38,61 @@ def stays(now: int, *said: tuple[str, int, bool]) -> list[str]:
     return json.loads(done.stdout)
 
 
-def test_a_way_to_undo_stays_until_the_next_change_or_20_seconds_whichever_is_later() -> None:
-    first, second = ("first", 0, True), ("second", 5_000, True)
+def stays(now: int, *said: Said) -> list[str]:
+    return run(f"left(all, {now}).map((one) => one.text)", *said)
+
+
+def test_the_only_way_back_stays_until_the_next_change_or_20_seconds() -> None:
+    first, second = ("first", 0, "only"), ("second", 5_000, "only")
     assert stays(60_000, first) == ["first"]  # no other change, however long ago
     assert stays(19_999, first, second) == ["first", "second"]
     assert stays(20_000, first, second) == ["second"]
 
 
-def test_a_message_with_nothing_to_undo_goes_with_the_next_one() -> None:
-    assert stays(1_000, ("Undone", 0, False), ("Saved", 900, True)) == ["Saved"]
+def test_what_can_be_changed_back_elsewhere_hides_after_10_seconds() -> None:
+    assert stays(9_999, ("Saved", 0, "undo")) == ["Saved"]
+    assert stays(10_000, ("Saved", 0, "undo")) == []
+    assert stays(10_000, ("Removed", 0, "only"), ("Saved", 1_000, "undo")) == ["Removed", "Saved"]
+    assert stays(11_000, ("Removed", 0, "only"), ("Saved", 1_000, "undo")) == ["Removed"]
 
 
-def test_a_message_with_nothing_to_undo_goes_after_20_seconds() -> None:
-    assert stays(19_999, ("Undone", 0, False)) == ["Undone"]
-    assert stays(20_000, ("Undone", 0, False)) == []
+def test_a_message_with_nothing_to_undo_goes_with_the_next_one_or_after_10_seconds() -> None:
+    assert stays(1_000, ("Undone", 0, ""), ("Saved", 900, "undo")) == ["Saved"]
+    assert stays(9_999, ("Undone", 0, "")) == ["Undone"]
+    assert stays(10_000, ("Undone", 0, "")) == []
+
+
+def test_a_failure_stays() -> None:
+    assert stays(600_000, ("Failed", 0, "bad")) == ["Failed"]
+
+
+def test_it_is_looked_at_again_when_the_first_one_goes() -> None:
+    assert run("next(all)", ("Saved", 500, "undo")) == 10_500
+    assert run("next(all)", ("Removed", 500, "only")) is None
+    assert run("next(all)", ("Removed", 0, "only"), ("Saved", 15_000, "undo")) == 20_000
+    assert run("next(all)") is None
+
+
+def test_what_is_in_use_gets_3_seconds_more_and_the_rest_keeps_its_time() -> None:
+    saved, later = ("Saved", 0, "undo"), ("Later", 6_000, "undo")
+    assert run("held(all, 10_000).map((one) => one.at)", saved, later) == [3_000, 6_000]
+    assert run("left(held(all, 10_000), 12_999).length", saved) == 1
+    assert run("left(held(all, 10_000), 13_000).length", saved) == 0
 
 
 def test_many_quick_changes_never_fill_the_window() -> None:
-    assert stays(500, *((str(n), n, True) for n in range(5))) == ["2", "3", "4"]
+    assert stays(500, *((str(n), n, "only") for n in range(5))) == ["2", "3", "4"]
+
+
+def test_every_message_can_be_closed_and_none_hides_while_it_is_used() -> None:
+    drawn = MESSAGES.split("export function Said(")[1].split("\n}\n")[0]
+    close = drawn.index("onClick={() => onClose(one)}")
+    assert (
+        drawn.rindex("{one.undo && (") < drawn.index("      )}\n") < close
+    )  # also without an Undo
+    assert "left(used ? held(before, now) : before, now)" in MESSAGES
+    assert 'bar.matches(":focus-visible, :has(:focus-visible)")' in MESSAGES
+    assert 'bar.matches(":hover") && window.matchMedia("(hover: hover)")' in MESSAGES
 
 
 def test_no_view_has_a_failure_or_a_wait_of_its_own() -> None:

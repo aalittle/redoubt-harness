@@ -234,7 +234,10 @@ pre { margin: 0; padding: 16px 20px; border: 1px solid var(--line); border-radiu
    only a color. One that is only said, and never comes or goes, is a tint. */
 .note { margin: 12px 0; padding: 12px 16px; border-radius: 4px; background: var(--tick); overflow-wrap: anywhere; }
 [role="status"].note:not(.bad), .note.done { background: var(--ink); color: var(--ground); }
-.note.done { display: flex; justify-content: space-between; align-items: center; gap: 4px 16px; }
+.note.done, .saves > .note { display: flex; align-items: center; gap: 4px 16px; }
+.saves > .note > span { flex: 1; min-width: 0; }
+.saves > .note.bad::before { flex: none; margin: 0; }
+.saves > .note.bad .link { flex: none; min-height: 32px; }
 .note.done .link { flex: none; min-height: 32px; color: inherit; font-weight: 600; text-decoration-color: currentColor; }
 .note.done button.link:hover:not([aria-disabled]) { background: none; text-decoration-thickness: 3px; }
 .note.done button.link:active:not([aria-disabled]) { background: none; opacity: 0.72; }

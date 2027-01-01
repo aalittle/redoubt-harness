@@ -46,7 +46,7 @@ export function Models({
       try {
         const { label } = await post<{ label: string }>(PATH, { was: chosen, to });
         const said = `${label} answers from the next question on. Its first answer takes longer, because it has to load.`;
-        tell(said, { path: PATH, body: { was: to, to: chosen }, of: "model" }, true);
+        tell(said, { path: PATH, body: { was: to, to: chosen }, of: "model", mendable: true }, true);
       } finally {
         await load();
         onChanged(); // also after a refusal: something is not as it was shown

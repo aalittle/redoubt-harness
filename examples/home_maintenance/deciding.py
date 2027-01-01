@@ -524,7 +524,7 @@ class PlaceForm(_Unlisted):
             writes = len(_new_ranks(conn, Placed.model_validate(payload)))
         except ApplyError as error:
             raise SurfaceError(str(error)) from None
-        return Draft(PLACED, payload, writes, undo=TAKEN_BACK, said=said)
+        return Draft(PLACED, payload, writes, undo=TAKEN_BACK, said=said, mendable=True)
 
 
 class EditForm(_Unlisted):
@@ -549,6 +549,7 @@ class EditForm(_Unlisted):
                 1 if there else 2,
                 undo=TAKEN_BACK,
                 said=said,
+                mendable=True,
             )
         if field == "done_on" and row[0] == "W" and value is not None:
             self._no_other(conn, int(row[1:]), value)
@@ -557,7 +558,12 @@ class EditForm(_Unlisted):
         if all(now.get(name) == one for name, one in _columns(row[0], field, value).items()):
             raise SurfaceError("That is what it says already")
         payload = {"row": row, "field": field, "value": value}
-        return Draft(EDITED, payload, 1, undo=TAKEN_BACK, said=said)
+        # What was written about it is long, and gone once it is written over. A date that
+        # has passed can't be chosen again.
+        was = f"{now.get('do_by_span')} {now['do_by']}" if now.get("do_by") else None
+        passed = was is not None and was not in spans(self._today()).values()
+        mendable = field != "details" and not (field == "do_by" and passed)
+        return Draft(EDITED, payload, 1, undo=TAKEN_BACK, said=said, mendable=mendable)
 
     def _no_other(self, conn: Connection, id: int, on: str) -> None:
         try:
@@ -627,7 +633,7 @@ class DoneForm(_Unlisted):
                 raise SurfaceError("This is done already.")
             payload = {"repair_id": id, "fixed_on": today.isoformat(), "cost_cents": None}
             said = f"{title} is done. You can add what it cost under Done."
-            return Draft(FIXED, payload, 1, undo=TAKEN_BACK, said=said)
+            return Draft(FIXED, payload, 1, undo=TAKEN_BACK, said=said, mendable=True)
         try:
             _only_time(conn, id, today.isoformat())
         except ApplyError as error:
@@ -635,7 +641,7 @@ class DoneForm(_Unlisted):
         next_time = day(today + timedelta(days=int(now["every_days"])))
         payload = {"job_id": id, "done_on": today.isoformat(), "cost_cents": None}
         said = f"{title} is done. It comes back on {next_time}."
-        return Draft(DONE, payload, 1, undo=TAKEN_BACK, said=said)
+        return Draft(DONE, payload, 1, undo=TAKEN_BACK, said=said, mendable=True)
 
 
 class ReopenForm(_Unlisted):
@@ -677,7 +683,8 @@ class NewWorkForm(_Unlisted):
             "priority": _priority(values.get("priority", UNSET)),
         }
         said = f"{about if there is None else there[1]}: {name} is on the list."
-        return Draft(REPAIR, payload, 1 if there else 2, undo=TAKEN_BACK, said=said)
+        writes = 1 if there else 2
+        return Draft(REPAIR, payload, writes, undo=TAKEN_BACK, said=said, mendable=True)
 
 
 class TakeBackForm(_Unlisted):

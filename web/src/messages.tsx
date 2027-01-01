@@ -1,9 +1,9 @@
 // What the app says about itself, each in one way (docs/design): what was saved, a question, nothing
 // here, a failure, a wait, and what it can't tell.
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Button } from "./parts";
-import { left, next, STAYS, type One } from "./said";
+import { held, left, next, STAYS, type One } from "./said";
 
 export type Note = { text: string; bad: boolean } | null;
 
@@ -17,33 +17,42 @@ export function Message({ note, low = false }: { note: Note; low?: boolean }) {
   );
 }
 
-/** The changes saved here, and the way to undo each. */
-export function useSaid() {
+/** The pointer is over it, or the keyboard is in it. A press with a pointer moves the focus there too,
+ * and doesn't count. Nor does the last touch on a phone, which has no pointer to take away. */
+const inUse = (bar: HTMLElement | null) =>
+  bar !== null && (bar.matches(":focus-visible, :has(:focus-visible)") || (bar.matches(":hover") && window.matchMedia("(hover: hover)").matches));
+
+/** The changes saved here, and the way to undo each. They stand in `bar`. */
+export function useSaid(bar: RefObject<HTMLElement | null>) {
   const [all, setAll] = useState<One[]>([]);
   const say = useCallback(
-    (one: Omit<One, "at">) =>
+    (one: Omit<One, "at" | "id">) =>
       setAll((before) => {
         const others = one.of === undefined ? before : before.filter(({ of }) => of !== one.of);
-        return left([...others, { ...one, at: Date.now() }], Date.now());
+        return left([...others, { ...one, id: crypto.randomUUID(), at: Date.now() }], Date.now());
       }),
     [],
   );
   const drop = useCallback((one: One) => setAll((before) => before.filter((other) => other !== one)), []);
   /** Something else was opened: what can still be undone goes along. */
   const leave = useCallback(() => setAll((before) => before.filter((one) => one.undo && Date.now() - one.at < STAYS)), []);
-  const first = next(all);
+  const soon = next(all);
   useEffect(() => {
-    if (!first) return;
-    const timer = window.setTimeout(() => setAll((before) => left(before, Date.now())), first.at + STAYS - Date.now());
+    if (soon === null) return;
+    const timer = window.setTimeout(() => {
+      const now = Date.now();
+      const used = inUse(bar.current);
+      setAll((before) => left(used ? held(before, now) : before, now));
+    }, soon - Date.now() + 50); // a timer can be a little early, and would then find nothing to do
     return () => window.clearTimeout(timer);
-  }, [first]);
+  }, [soon, bar]);
   return { all, say, drop, leave };
 }
 
 /** What `useSaid` holds, the newest last. Where it stands decides how it is read out. */
-export function Said({ all, busy, onDrop }: { all: One[]; busy: boolean; onDrop: (one: One) => void }) {
+export function Said({ all, busy, onDrop, onClose }: { all: One[]; busy: boolean; onDrop: (one: One) => void; onClose: (one: One) => void }) {
   return all.map((one) => (
-    <p key={one.at} className={one.bad ? "note bad" : "note done"}>
+    <p key={one.id} className={one.bad ? "note bad" : "note done"}>
       <span>{one.text}</span>
       {one.undo && (
         <Button
@@ -57,6 +66,9 @@ export function Said({ all, busy, onDrop }: { all: One[]; busy: boolean; onDrop:
           Undo<span className="heard">: {one.text}</span>
         </Button>
       )}
+      <Button className="link" onClick={() => onClose(one)}>
+        Close<span className="heard"> this message</span>
+      </Button>
     </p>
   ));
 }
