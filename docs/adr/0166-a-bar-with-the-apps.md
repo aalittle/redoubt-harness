@@ -1,6 +1,6 @@
 # ADR 0166: A bar along the top goes from one app to another
 
-Status: accepted, Dec 31, 2026 (#124). Adds to [ADR 0171](0171-several-apps-in-one-window.md), which left the page with no way between apps.
+Status: accepted, Dec 31, 2026 (#124). [ADR 0174](0174-the-chat-on-a-page-of-its-own.md) adds the chat to the bar, also where there is one app. Adds to [ADR 0171](0171-several-apps-in-one-window.md), which left the page with no way between apps.
 
 ## Context
 

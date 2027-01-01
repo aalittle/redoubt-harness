@@ -11,7 +11,7 @@ import { Message } from "../messages";
 import { Nav, Tabs } from "../Nav";
 import { counted, useNeeds } from "../Needs";
 import { Button, List } from "../parts";
-import { address, belongs, keep } from "../places";
+import { address, belongs, CHAT, keep, LETTER } from "../places";
 import { Promised, Proofs, Unkept, useKept } from "../Proof";
 import { useAction } from "../shared";
 import { Named } from "../SeeRows";
@@ -20,12 +20,12 @@ import type { Target, Wanted } from "../Ask";
 import { usePlace } from "../usePlace";
 import { Banner, useTrouble } from "../Banner";
 import { useBeside } from "../beside";
-import { Apps, useApps } from "../Apps";
+import { Alone } from "../Alone";
+import { Apps, hasBar, useApps } from "../Apps";
 import { Chat } from "../Chat";
 import { AsksAbout, type Subject } from "../subject";
 import { FILES, LIMITS, lookAt, looksAt, REVIEW, spots, STEPS, TAUGHT, titleOf, viewOf, within, type View } from "../views";
 
-const LETTER = "Letter";
 const START = "Import"; // the first file and the first list, before there is a letter to read
 
 /** Said once to a person who could change things a moment ago. */
@@ -36,18 +36,19 @@ const MOVED: Record<string, string> = { Ask: STEPS, Review: REVIEW, Memory: TAUG
 
 /** What stays when the app changes: the bar with the apps, and what is typed in the chat. */
 export default function Page() {
-  const { apps, app, here, open } = useApps();
+  const { apps, app, here, from, open } = useApps();
   const [draft, setDraft] = useState({ of: "", text: "" });
   const [under, setUnder] = useState(false);
   return (
     <>
       <Apps apps={apps} here={here} under={under} onOpen={open} />
-      {app !== null && <InApp key={app} several={apps.length > 1} draft={draft} onDraft={setDraft} onUnder={setUnder} onApp={open} />}
+      {app === CHAT && apps.length > 0 && <Alone apps={apps} from={from} draft={draft} onDraft={setDraft} onApp={open} />}
+      {app !== null && app !== CHAT && <InApp key={app} several={hasBar(apps)} draft={draft} onDraft={setDraft} onUnder={setUnder} onApp={open} />}
     </>
   );
 }
 
-type Draft = { of: string; text: string }; // whose it is, so that nobody else finds it
+export type Draft = { of: string; text: string }; // whose it is, so that nobody else finds it
 
 function InApp({
   several,
@@ -187,7 +188,7 @@ function InApp({
     setWanted({ ...target, at: Date.now(), member: member.id });
   };
   /** Where a question that was asked before opens again. */
-  const again = ({ id }: Pick<Run, "id">) => address({ screen: LETTER, part: STEPS, pick: id });
+  const again = ({ id }: Run) => address({ screen: LETTER, part: STEPS, pick: id });
   const onPage = `${place?.screen} ${place?.part}`;
   useEffect(() => {
     setLowered(false); // they went on to another page
@@ -443,13 +444,13 @@ function InApp({
           open={chat.open}
           over={chat.over}
           owner={owner}
-          fix={pack.model_fix}
           fresh={`${changes} ${looks} ${sent} ${mended}`}
           onHide={() => showChat(false)}
-          onSteps={(id, app) => {
-            if (app) return onApp(app, again({ id }));
+          onPlace={(app, to, pick) => {
+            if (app) return onApp(app, address({ screen: LETTER, part: to, pick }));
             if (chat.over) showChat(false);
-            openSteps({ id });
+            if (to === STEPS && pick) openSteps({ id: pick });
+            else go({ screen: LETTER, part: to, pick });
           }}
           onChanged={reload}
         />

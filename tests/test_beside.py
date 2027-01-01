@@ -51,7 +51,7 @@ def test_an_answer_is_said_to_be_the_models_and_is_heard() -> None:
 
 def test_another_app_is_looked_in_only_when_it_is_ticked() -> None:
     # Without a choice, those that this conversation looked in. Never one that isn't here any more.
-    assert "ticked ? ticked.includes(name) : looked.has(called)" in CHAT
+    assert "chosen ? chosen.includes(name) : looked.has(called)" in CHAT
     assert "others: also }" in CHAT and "<legend>Also look in</legend>" in CHAT
     # Another conversation starts without the choice, also the empty one after this was deleted.
     assert "ticks.chat === shown?.id ? ticks.apps : null" in CHAT
@@ -61,8 +61,22 @@ def test_another_app_is_looked_in_only_when_it_is_ticked() -> None:
 def test_a_question_to_another_app_leads_back_to_that_app() -> None:
     """Its steps open there, and its change is undone by a form of that app."""
     assert "app.name === shown?.app ? null : app" in CHAT
-    assert "elsewhere(turn)?.name ?? null)" in CHAT and "elsewhere(turn)?.name)}" in CHAT
-    assert "if (app) return onApp(app, again({ id }));" in PAGE
+    assert (
+        "elsewhere(turn)?.name ?? null, STEPS, turn.run_id)" in CHAT
+        and "elsewhere(turn)?.name)}" in CHAT
+    )
+    to = "if (app) return onApp(app, address({ screen: LETTER, part: to, pick }));"
+    assert to in PAGE
+
+
+def test_the_page_with_the_chat_alone_has_the_same_chat() -> None:
+    alone = (SRC / "Alone.tsx").read_text()
+    assert "<Chat\n" in alone and "key={`${switches} ${member.id} ${member.role}`}" in alone
+    assert "text={draft.of === member.id ? draft.text : " in alone  # and nobody else's
+    # The history of the browser would keep a title for good, so no question is in it.
+    assert 'document.title = "Chat · Redoubt";' in alone and alone.count("document.title") == 1
+    assert "document.title" not in CHAT
+    assert CHAT.count("|| nowhere") == 2  # the button and the Enter key, with no app ticked
 
 
 def test_an_example_leaves_what_was_typed() -> None:

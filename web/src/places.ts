@@ -8,6 +8,10 @@ export type Place = {
   pick?: string | null; // what the lists of the view are set to
 };
 
+export const LETTER = "Letter"; // every view but the first import
+
+export const CHAT = "/chat/"; // the address of the chat on a page of its own
+
 const START = "#/"; // any other "#", such as the skip link's, is not a place
 
 const said = () =>

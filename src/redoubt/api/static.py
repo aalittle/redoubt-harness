@@ -12,6 +12,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 from redoubt.surface import Theme
+from redoubt.surface.pack import CHAT
 
 
 @dataclass(frozen=True)
@@ -53,7 +54,7 @@ def load_static(
     root: Path, theme: Theme = "aubergine", apps: Mapping[str, Theme] | None = None
 ) -> dict[str, StaticFile]:
     """The theme is in the page itself, so that no other colors show before the app's do. Each of
-    `apps` gets the page at an address of its own, in its own colors."""
+    `apps` gets the page at an address of its own, in its own colors. So does the chat."""
     files: dict[str, StaticFile] = {}
     for path in sorted(root.rglob("*")):
         if path.is_symlink() or not path.is_file():
@@ -67,6 +68,7 @@ def load_static(
         files[url] = _themed(body, theme)
         if url == "/index.html":
             files["/"] = files[url]
+            files["/chat"] = files["/chat/"] = _themed(body, CHAT)
             for name, its_own in (apps or {}).items():
                 files[f"/apps/{name}"] = files[f"/apps/{name}/"] = _themed(body, its_own)
     return files

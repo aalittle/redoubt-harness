@@ -21,7 +21,7 @@ from redoubt.api.replies import proposal_json
 from redoubt.api.routes.screens import is_letter, screen_for
 from redoubt.api.server import Here, Server
 from redoubt.approvals import Connection, list_pending, saved_changes
-from redoubt.chat import Other, Turn, answer, read_skills, step_json
+from redoubt.chat import Other, Turn, answer, leads, read_skills, step_json
 from redoubt.chats import Talk
 from redoubt.history import still_applied, taken_back
 from redoubt.injection import strip_controls_value
@@ -29,6 +29,7 @@ from redoubt.loop import Became
 from redoubt.screens import open_screen
 
 MAX_TURNS = 50
+NEXT = 3  # questions under an answer
 NOT_KEPT = "This could not be saved. It is gone once you leave this chat, or Redoubt stops."
 
 routes = APIRouter()
@@ -92,8 +93,13 @@ def conversation(here: Here, request: Request) -> dict[str, Any]:
             and (way := _undo(apps, turn)) is not None
             and still_applied(conn, turn.proposal, way.kinds, way.by)
         }
+    parts = {name: one.part for name, one in apps.items()}
+    asked = {turn.asked.casefold() for turn in turns}
     shown: list[dict[str, Any]] = []
     for turn in turns:
+        led = leads(turn, parts) if turn.ended and turn.answer else []
+        pages = {(app, lead.screen, lead.pick): lead.button for app, lead in led}
+        questions = {text: None for _, lead in led for text in lead.ask}
         lost = not turn.ended and not working
         change = None if turn.proposal is None else waiting.get(turn.proposal)
         shown.append(
@@ -114,6 +120,16 @@ def conversation(here: Here, request: Request) -> dict[str, Any]:
                 "was": turn.change,
                 "problem": "It could not finish." if lost else turn.problem,
                 "notices": list(turn.notices),
+                "opens": [
+                    {
+                        "app": {"name": app, "called": _called(apps, app)},
+                        "screen": screen,
+                        "pick": pick,
+                        "button": button,
+                    }
+                    for (app, screen, pick), button in pages.items()
+                ],
+                "next": [text for text in questions if text.casefold() not in asked][:NEXT],
                 "run_id": None if turn.run_id is None else str(turn.run_id),
                 "working": not turn.ended and not lost,
             }
@@ -124,6 +140,7 @@ def conversation(here: Here, request: Request) -> dict[str, Any]:
             "turns": shown,
             "busy": working,
             "no_model": here.services.no_model(),
+            "model_fix": here.services.model_fix(),
             "examples": [] if part is None else list(part.examples),
             "app": pack.name,
             "others": [

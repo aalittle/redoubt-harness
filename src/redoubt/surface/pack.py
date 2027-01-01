@@ -11,7 +11,8 @@ from redoubt.surface.queue import ReviewQueue
 from redoubt.surface.screen import Screen
 
 # The sets of colors the page has, by the color of the side. The styles have the same names.
-Theme = Literal["aubergine", "pine"]
+Theme = Literal["aubergine", "pine", "harbor"]
+CHAT: Theme = "harbor"  # the page with the chat alone, which is no app's (ADR 0174)
 
 
 THEMES: tuple[Theme, ...] = get_args(Theme)

@@ -15,7 +15,7 @@ How the page looks, and why. [ADR 0109](../adr/0109-one-look-marigold.md) record
 
 ## Other themes
 
-An app picks one of the themes that the page has ([ADR 0147](../adr/0147-a-name-and-a-theme-for-each-app.md)). The first is `aubergine`. Redoubt Home has `pine`, where the side and what can be pressed are green. Each color keeps its job, and yellow and red are the same in every theme. `tokens.json` has the values, and `tests/test_design.py` checks the contrast of each.
+An app picks one of the themes that the page has ([ADR 0147](../adr/0147-a-name-and-a-theme-for-each-app.md)). The first is `aubergine`. Redoubt Home has `pine`, where the side and what can be pressed are green. The page with the chat alone has `harbor`, which is blue, so that it looks like no app ([ADR 0174](../adr/0174-the-chat-on-a-page-of-its-own.md)). Each color keeps its job, and yellow and red are the same in every theme. `tokens.json` has the values, and `tests/test_design.py` checks the contrast of each.
 
 ## The parts
 

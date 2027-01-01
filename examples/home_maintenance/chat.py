@@ -5,10 +5,12 @@ from datetime import date
 from pathlib import Path
 
 from home_maintenance.checks import checks
+from home_maintenance.cost_screen import COSTS
 from home_maintenance.deciding import CAN_UNDO, TAKEN_BACK, UNDOES
 from home_maintenance.log import DONE, FIXED, JOB, NOTE, REPAIR
 from home_maintenance.reminders import REMIND
-from redoubt.app import ChatPart, ToolResult, Undo
+from home_maintenance.work_screen import WorkScreen
+from redoubt.app import ChatPart, Lead, ToolResult, Undo
 
 TABLES = {
     "home.jobs": "regular work that comes back, one row for each job. Columns: id, item (the thing"
@@ -41,6 +43,23 @@ EXAMPLES = (
     "What have we spent on each thing in the house?",
     "What do I tell a plumber about the water heater?",
 )
+_WORK = "Open the work list"
+_COSTS = "Open the costs"
+LEADS = {
+    "what_is_due": Lead(WorkScreen.name, _WORK, ask=("What will the rest of this year cost?",)),
+    "home.jobs": Lead(
+        WorkScreen.name,
+        _WORK,
+        ask=("What is late now?", "Which regular jobs has nobody written down as done?"),
+    ),
+    "home.repairs": Lead(
+        WorkScreen.name,
+        _WORK,
+        ask=("Which repair should come first?", "What will all the repairs cost?"),
+    ),
+    "home.work": Lead(COSTS, _COSTS, ask=("What have we spent on each thing in the house?",)),
+    "what_it_costs": Lead(COSTS, _COSTS, ask=("Which job costs us the most?",)),
+}
 
 
 def chat(run: Callable[[str], ToolResult], today: Callable[[], date] = date.today) -> ChatPart:
@@ -52,4 +71,5 @@ def chat(run: Callable[[str], ToolResult], today: Callable[[], date] = date.toda
         skills=Path(__file__).parent / "skills",
         examples=EXAMPLES,
         undo=Undo(TAKEN_BACK, CAN_UNDO, UNDOES),
+        leads=LEADS,
     )

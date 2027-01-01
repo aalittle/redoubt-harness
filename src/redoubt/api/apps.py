@@ -42,11 +42,23 @@ class OfAnApp:
 
 @routes.get("/api/apps")
 def apps(here: Here) -> dict[str, Any]:
-    """The apps that have screens. Nothing of the household's, so nobody is asked who they are."""
+    """The apps that have screens. Nothing of the household's, so nobody is asked who they are.
+    `chat`: whether it can be asked about there, and `changes`: whether a change can be proposed."""
+    parts = {
+        one.app: one.pack().chat
+        for one in here.beside
+        if one.pack is not None and one.no_app is None
+    }
     return strip_controls_value(
         {
             "apps": [
-                {"name": one.app, "called": one.surface.called, "theme": one.surface.theme}
+                {
+                    "name": one.app,
+                    "called": one.surface.called,
+                    "theme": one.surface.theme,
+                    "chat": (part := parts.get(one.app)) is not None,
+                    "changes": part is not None and bool(part.changes),
+                }
                 for one in here.beside
             ],
             "here": here.services.app or None,
