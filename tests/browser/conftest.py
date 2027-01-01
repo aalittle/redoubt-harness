@@ -10,11 +10,13 @@ import os
 from collections.abc import Iterator
 from datetime import datetime, time
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 from counting import Counter
 from databases import build_database, template_database
 from garden.pack import DB as GARDEN
+from garden.surface import save_rows, suggest_crops
 from home_maintenance.demo import HOUSE, load_house
 from home_maintenance.pack import DB as HOME
 from home_world import TODAY
@@ -33,9 +35,22 @@ from redoubt.db.bootstrap import APP_ROLE
 from redoubt.db.packs import PackDb
 from redoubt.db.settings import DbSettings
 
+HARVESTS = [
+    ("North", 1200, "runner beans"),
+    ("North", 400, "runner beans"),
+    ("South", 300, "mystery squash"),
+    ("South", 250, "mystery squash"),
+    ("South", 90, "small leeks"),
+    ("South", 800, "pumpkin"),
+]
 FAILED = pytest.StashKey[bool]()
 
 expect.set_options(timeout=PATIENCE * 1000)
+
+
+def _form(url: str) -> str:
+    """Of /api/apps/garden/forms/crop, or the same with one app, `crop`."""
+    return urlsplit(url).path.partition("/forms/")[2]
 
 
 @pytest.hookimpl(wrapper=True)
@@ -97,7 +112,27 @@ def empty(fresh_settings: DbSettings, garden_template: str, tmp_path: Path) -> I
 
 
 @pytest.fixture
-def visit(browser: Browser, request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[Visit]:
+def planted(fresh_settings: DbSettings, garden_template: str, tmp_path: Path) -> Iterator[Redoubt]:
+    """The garden app alone, with six harvests to sort into two crops."""
+    build_database(fresh_settings, garden_template, [GARDEN])
+    with fresh_settings.connect(APP_ROLE, autocommit=True) as conn:
+        save_rows(conn, None, b"made up", "raised", HARVESTS)
+        conn.execute("insert into crop (name) values ('Beans'), ('Leeks')")
+        suggest_crops(conn)
+    with running(fresh_settings, tmp_path, "garden") as redoubt:
+        yield redoubt
+
+
+@pytest.fixture
+def refusals() -> set[str]:
+    """The forms that the server is meant to refuse in this test, by name."""
+    return set()
+
+
+@pytest.fixture
+def visit(
+    browser: Browser, request: pytest.FixtureRequest, tmp_path: Path, refusals: set[str]
+) -> Iterator[Visit]:
     """Opens the link in a browser of its own. The test fails if anything breaks behind the page.
 
     With REDOUBT_BROWSER_RESULTS set to a folder, a failed test leaves its picture, its recording
@@ -120,11 +155,13 @@ def visit(browser: Browser, request: pytest.FixtureRequest, tmp_path: Path) -> I
     broken: list[str] = []
 
     def answered(response: Response) -> None:
-        if response.status >= 400:
+        meant = response.status == 400 and _form(response.url) in refusals
+        if response.status >= 400 and not meant:
             broken.append(f"{response.status} for {response.request.method} {response.url}")
 
     def logged(said: ConsoleMessage) -> None:
-        if said.type == "error":
+        meant = "status of 400" in said.text and _form(said.location["url"]) in refusals
+        if said.type == "error" and not meant:
             broken.append(f"console: {said.text}")
 
     page.on("pageerror", lambda error: broken.append(f"error in the page: {error}"))

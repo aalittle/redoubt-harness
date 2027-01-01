@@ -26,8 +26,10 @@ if importlib.util.find_spec("{APP}"):
 import coverage, pytest
 if not os.environ.get("COVERAGE_FILE"):
     sys.exit(pytest.main(sys.argv[1:]))
-with coverage.Coverage().collect():
+counted = coverage.Coverage()
+with counted.collect():
     result = pytest.main(sys.argv[1:])
+counted.save()  # collect() only starts and stops
 sys.exit(result)
 """
 
