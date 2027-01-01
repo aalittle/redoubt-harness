@@ -464,6 +464,7 @@ function InApp({
             else go({ screen: LETTER, part: to, pick });
           }}
           onChanged={reload}
+          onWaiting={() => setSent((n) => n + 1)}
         />
       )}
     </div>

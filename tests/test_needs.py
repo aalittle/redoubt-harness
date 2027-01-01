@@ -34,6 +34,17 @@ def test_the_bar_shows_every_apps_own_number() -> None:
     assert "<Count waits={needs[id]} />" in bar
 
 
+def test_the_numbers_are_asked_for_again_when_the_chat_changes_something() -> None:
+    chat, alone, page = (
+        (WEB / name).read_text() for name in ("Chat.tsx", "Alone.tsx", "app/page.tsx")
+    )
+    assert "if (last.change) onWaiting();" in chat and "        onChanged();" in chat
+    for told in ("onChanged", "onWaiting"):
+        assert told + "={() => setChanges((n) => n + 1)}" in alone
+    assert "again: `${looks} ${changes}`" in alone
+    assert page.count("onWaiting={() => setSent((n) => n + 1)}") == 2  # the page and the chat
+
+
 def test_the_bar_keeps_what_the_last_page_said_until_the_next_one_knows() -> None:
     told = (WEB / "bar.ts").read_text()
     assert told.index("if (!known.current) return;") < told.index("onBar({")
