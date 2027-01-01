@@ -426,6 +426,19 @@ def test_a_model_that_is_not_downloaded_is_not_chosen(
     assert read_choice() is None and local_model().name == COMMAND_R7B.provider
 
 
+def test_nobody_is_told_to_download_a_model_that_nobody_chose(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, traces: Path
+) -> None:
+    """Command R7B is only what answers without a choice, and it is not for commercial use. The
+    script asks which one, and shows both licences."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    assert local_model().missing() is not None
+    assert "“scripts/prepare.sh”" in local_model().fix and "r7b" not in local_model().fix
+    assert "restart" in local_model().fix  # a server reads the choice once, when it starts
+    choice.make_choice(Ours(built_in="command-r7b"), traces, "chosen")
+    assert "“scripts/prepare.sh command-r7b”" in local_model().fix
+
+
 def test_reset_never_picks_a_model_that_is_missing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

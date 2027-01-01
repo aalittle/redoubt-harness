@@ -154,12 +154,19 @@ class MlxProvider:
         model_dir: Path | None = None,  # None: where scripts/prepare.sh puts it
         *,
         model: BuiltIn = COMMAND_R7B,
+        chosen: bool = True,  # False: nobody chose it, so nobody is told to download it
         backend_factory: Callable[[Path], Backend] | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.name = model.provider
         self.about = f"{model.label}, run by Redoubt itself"
-        self.fix = f"To get it, run “scripts/prepare.sh {model.id}” in a terminal."
+        self.fix = (
+            f"To get it, run “scripts/prepare.sh {model.id}” in a terminal."
+            if chosen
+            # A server that runs has read the choice already, so it can't see the new one.
+            else "To choose one and get it, run “scripts/prepare.sh” in a terminal."
+            " Then restart Redoubt."
+        )
         self._form = FORMS[model.id]
         self._model_dir = model_dir or model.path
         self._backend_factory = backend_factory or partial(
