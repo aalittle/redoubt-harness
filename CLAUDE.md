@@ -11,7 +11,7 @@ Every task goes **issue → branch → pull request → review → merge**. Noth
 1. **One issue per task.** Use the template in `.github/ISSUE_TEMPLATE/task.md`. It says why the work matters, what changes, what is out of scope, and has a "Done when" checklist someone else could verify.
 2. **One branch per issue**, named `<type>/<issue>-<short-slug>`, e.g. `feat/7-query-isolation`. Types: `feat`, `fix`, `docs`, `test`, `chore`, `spike`.
 3. **One pull request per issue**, using `.github/pull_request_template.md`. The body says `Closes #<issue>`. Keep it small enough to review in one sitting.
-4. **Review before merge.** The author reviews their own change as an attacker would first, with a fresh reviewer for a security boundary or a published number, and lists in the pull request what was and was not verified. `scripts/check.sh` passes, which needs tests that run at least 80% of the Python (ADR 0180). A Claude that did not write the change then reviews it on GitHub, once it is no draft (`docs/pull-request-reviews.md`). Andrew decides on each finding, and `/address-review` carries that out.
+4. **Review before merge.** The author reviews their own change as an attacker would first, with a fresh reviewer for a security boundary or a published number, and lists in the pull request what was and was not verified. `scripts/check.sh` passes, which needs tests that run at least 80% of the Python (ADR 0180), and the page's limit, which only goes up (ADR 0181). A Claude that did not write the change then reviews it on GitHub, once it is no draft (`docs/pull-request-reviews.md`). Andrew decides on each finding, and `/address-review` carries that out.
 5. **Work found along the way becomes a new issue**, not scope creep.
 
 ## Documentation
@@ -60,6 +60,7 @@ scripts/check.sh            # every check CI runs; --fast is lint, format, types
 uv run coverage html        # after scripts/check.sh: which lines no test runs, in htmlcov/index.html
 uv run python scripts/test_harness.py   # the harness's tests, where no app is installed (ADR 0105)
 uv run pytest tests/home_maintenance    # the sample app's tests
+uv run pytest tests/browser     # the page in a browser, after web/build.py and `playwright install --only-shell chromium` (ADR 0181)
 uv run redoubt --help       # db, app, household, model, memory, trace, proposals, approve, web and more
 ```
 
@@ -69,5 +70,6 @@ A Stop hook (`.claude/settings.json`) runs `scripts/check.sh --fast` when Claude
 
 - Internal message format is Cohere Chat v2 everywhere; providers translate at the edge.
 - Every UI inspector element gets an info disclosure linking to the relevant doc.
+- A change to the page's words or steps changes its test in `tests/browser/` in the same pull request.
 - A new or changed screen follows `.claude/rules/web-ui.md`, and its review is in the pull request.
 - Public docs explain choices on their merits.

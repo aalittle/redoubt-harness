@@ -4,7 +4,7 @@
 
 It builds the harness's package and installs it, with the locked versions of everything else, in an
 environment of its own. The sample app is a package too, and is not in it. The tests
-in tests/home_maintenance/ need the sample app and are left out.
+in tests/home_maintenance/ and tests/browser/ need the sample app and are left out.
 See docs/adr/0105-harness-tests-need-no-real-app.md.
 
 With COVERAGE_FILE set, as scripts/check.sh does, it also counts the lines that the tests run.
@@ -50,8 +50,8 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as made:
         run = [*harness_alone(Path(made), env), "python", "-c", RUN]
         tests = ["-ra", "tests", *sys.argv[1:]]
-        for app in ("home_maintenance",):
-            tests += ["--ignore", f"tests/{app}"]
+        for needs_the_app in ("home_maintenance", "browser"):
+            tests += ["--ignore", f"tests/{needs_the_app}"]
         return subprocess.run([*run, *tests], cwd=ROOT, env=env, check=False).returncode
 
 

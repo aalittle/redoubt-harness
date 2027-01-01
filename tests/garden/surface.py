@@ -346,7 +346,12 @@ class CropForm:
         return [FormField("names", "Names", "Separate several with commas.")]
 
     def draft(self, conn: Connection, values: Mapping[str, str]) -> Draft:
-        names = [name.strip() for name in values.get("names", "").split(",") if name.strip()]
+        said = values.get("names", "").split(",")
+        if "list" in values:  # the first list: a name for each crop, and which ones were joined
+            joined = {key.removeprefix("into:") for key in values if key.startswith("into:")}
+            named = {k.removeprefix("name:"): v for k, v in values.items() if k.startswith("name:")}
+            said = [name for crop, name in named.items() if crop not in joined]
+        names = [name.strip() for name in said if name.strip()]
         return Draft("add_crops", {"names": names}, len(names))
 
 
