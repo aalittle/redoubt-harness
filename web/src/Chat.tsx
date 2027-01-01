@@ -124,10 +124,12 @@ export function Chat({
   const wanted = useRef(alone ? (read()?.screen ?? null) : null); // the chat that the address names, until it is open
   useEffect(() => {
     void act(async () => {
-      await load();
+      const now = await get<Shown>(path);
+      setShown(now);
       const id = wanted.current;
       if (!id) return;
       try {
+        if (now.id === id) return; // it is open already, and while it answers no chat can be opened
         await post(`${PATH}/open`, { id }, false);
         await load();
       } finally {
@@ -177,7 +179,10 @@ export function Chat({
     if (!alone || id === null || wanted.current) return;
     const now = read()?.screen ?? null;
     if (kept && now !== id) (now === null || turned.current ? remark : goTo)({ screen: id, part: null });
-    if (!kept && now !== null) History.prototype.pushState.call(window.history, null, "", CHAT);
+    if (!kept && now !== null) {
+      History.prototype.pushState.call(window.history, null, "", CHAT);
+      sent(); // the page did this itself, so that Back to the last chat counts as a change
+    }
     turned.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, kept, addressed]);
@@ -252,6 +257,7 @@ export function Chat({
       const keep = alone && what === "new" ? can : null; // a new one goes on with the same apps
       asked.current = null;
       atEnd.current = true;
+      setTold(""); // that was the last chat's
       const now = await get<Shown>(path);
       setShown(now);
       if (keep) setTicks({ chat: now.id, apps: keep });

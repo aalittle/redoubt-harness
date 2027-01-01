@@ -79,6 +79,18 @@ def test_the_page_with_the_chat_alone_has_the_same_chat() -> None:
     assert CHAT.count("|| nowhere") == 2  # the button and the Enter key, with no app ticked
 
 
+def test_back_from_a_new_chat_opens_the_one_before() -> None:
+    """The address changed and the page did not, because the page took it for its own step."""
+    [step] = re.findall(r"pushState\.call\((.*?)\n    \}", CHAT, re.DOTALL)
+    assert "sent();" in step
+
+
+def test_a_reload_while_it_answers_asks_for_nothing() -> None:
+    """Opening a chat is refused while an answer is on its way, also the one that is open."""
+    [first] = re.findall(r"const id = wanted\.current;(.*?)finally", CHAT, re.DOTALL)
+    assert first.index("if (now.id === id) return;") < first.index("/open`")
+
+
 def test_an_example_leaves_what_was_typed() -> None:
     assert 'setText((now) => (now === typed ? "" : now));' in CHAT and 'setText("")' not in CHAT
 
