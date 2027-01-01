@@ -2,7 +2,7 @@
 
 **Use AI on your private data without sending it to the cloud.**
 
-Redoubt is one place, on your own computer, where you can chat with your private data. You plug in apps for things like your house, and the AI comes along into each one. It changes nothing until you say yes. Under it is a harness in Python that you can build your own apps on.
+Redoubt is open source software for your own computer. You chat with an AI about your private records, and you add apps for things like your house. The AI changes nothing until you say yes. Underneath is a harness in Python, which you can build your own apps on.
 
 [The website](https://aalittle.github.io/redoubt-harness/) · [Try the demo](#see-it-work) · [Build an app](docs/build-an-app.md) · [The design](docs/README.md)
 
@@ -10,11 +10,11 @@ Redoubt is one place, on your own computer, where you can chat with your private
 
 ## What you get
 
-- **Apps you can depend on.** An app's screens are made for one job, and they work the same way every time. On them, code adds up the amounts.
-- **A chat,** on a page of its own or right beside the app you have open. It's the same chat in both places. Ask an open question, and follow it from there. A local model decides what to look up, and you see each query and what came back.
+- **Apps you can depend on.** An app looks after one kind of record, such as the work on your house. Each screen does one job, and it works the same way every time. Code adds up the amounts, not the AI.
+- **A chat,** on a page of its own or right beside the app you have open. It's the same chat in both places. Ask in your own words, and keep asking. A model on your computer decides what to look up, and you see each query and what came back.
 - **Several apps in one Redoubt.** You tick the ones the chat may look in.
 
-And the harness holds the AI back:
+An AI can make mistakes, and it can be tricked. So the harness doesn't count on it to behave. It sets limits:
 
 - **It can't write without you.** A model can read and propose. A change is saved when a person approves it, and not before.
 - **Its queries can only read.** They run as a database role that sees the app's views and nothing else. The database enforces this, not a prompt.
