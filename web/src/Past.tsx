@@ -6,7 +6,7 @@ type Of<Name extends Block["type"]> = Extract<Block, { type: Name }>;
 type Step = Of<"past">["steps"][number];
 
 const ROOM = 24; // px, for the amount over the tallest column
-const FEW = 4; // columns that have room for their amounts and whole labels on a phone
+const FEW = 3; // columns that have room for their amounts and whole labels on a phone
 
 /** A label in three parts. Only the middle one is shown where there is little room: the first letter of
  * a month, and the end of a year. */
