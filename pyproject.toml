@@ -104,3 +104,10 @@ dev = [
     "ruff>=0.17.3",
     "sqlglot==30.41.0",
 ]
+# To check the prompts against the models' own templates, on any computer. Not installed by `uv sync`.
+# See docs/technical-design.md, "Checked against the makers' templates".
+templates = [
+    "cohere-melody==0.15.3",   # Cohere's own code for the prompts of its models. MIT
+    "jinja2>=3.1.6",
+    "transformers>=5.22.1",    # the version that mlx-lm uses on a Mac
+]

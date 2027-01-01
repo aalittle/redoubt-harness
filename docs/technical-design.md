@@ -572,7 +572,7 @@ Model output looks like `<|START_ACTION|>[{"tool_call_id": "0", "tool_name": "..
 
 The provider is `src/redoubt/providers/mlx_local.py` (`MlxProvider`). It loads the model on first use, behind one lock, because MLX streams belong to one thread and one model fits in memory. Generation sits behind a small `Backend` protocol, so tests use a fake and the module imports on Linux. `timeout_seconds` is checked between tokens, so a run overshoots by about one token (about 50 ms). Load and generation failures raise `ProviderError`; unparseable replies raise `ModelOutputError`.
 
-The code is `src/redoubt/providers/r7b_template.py`. It imports no MLX, so its unit tests run anywhere; the golden tests need only the tokenizer files and skip without them. Rendering always passes `chat_template="tool_use"` so the same template is used with or without tools.
+The code is `src/redoubt/providers/r7b_template.py`. It imports no MLX, so its unit tests run anywhere; the golden tests need only the tokenizer files, skip without them, and run on GitHub in a job of their own. Rendering always passes `chat_template="tool_use"` so the same template is used with or without tools.
 
 **Gemma 4 E4B** is the other model that Redoubt runs itself ([ADR 0153](adr/0153-a-person-picks-the-model.md)). `built_in.py` lists both, and `FORMS` in `mlx_local.py` says how each is written to and read. `gemma_template.py` does it for Gemma:
 
@@ -583,6 +583,18 @@ The code is `src/redoubt/providers/r7b_template.py`. It imports no MLX, so its u
 - Its template passes over arguments with one of five names, such as `type`, so those are shown with `_` after them, at any depth, and changed back when read. A name that ends so already gets one more.
 - After a tool's result the turn is still the model's. When the loop then asks again because a reply could not be read, an empty answer closes that turn first.
 - Its text has no mark at the end, so a reply that stopped at the token limit is told by mlx-lm's `finish_reason`, and refused as `truncated`.
+
+#### Checked against the makers' templates
+
+`tests/test_makers_templates.py` writes the same conversations with Redoubt and with each maker's own template, and compares them ([ADR 0182](adr/0182-prompts-are-checked-against-the-makers-templates.md)). `.github/workflows/prompts.yml` runs it, with the other tests that read a real template, when a change could touch a prompt and each Monday. To run it on any computer:
+
+```bash
+uv run --group templates python scripts/get_templates.py /tmp/models > /tmp/settings   # about 50 MB
+env $(grep '^REDOUBT_' /tmp/settings) uv run --group templates pytest tests/test_makers_templates.py
+```
+
+- **Gemma** gets the same text as from Google's template, letter for letter, in every conversation of the test. Three differences are on purpose and have tests of their own: the `_` after five names, the plan before a call that is left out, and the turn that is closed after a reply that could not be read. One is a fault: an argument that may be empty has no type (#186).
+- **Command R7B** differs from Cohere's Melody in the parts that `KNOWN` in the test lists, each with its reason.
 
 If tool calls are unreliable, the fallback is constrained decoding: mlx-lm accepts logits processors, and a JSON-schema grammar (via `outlines` or `llguidance`) forces output to match the tool-call schema. That is one more dependency and needs measuring for speed. On the API path, Cohere v2 does not allow `response_format` together with `tools`; use `strict_tools: true` instead.
 

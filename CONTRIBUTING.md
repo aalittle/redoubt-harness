@@ -20,7 +20,7 @@ uv run python scripts/demo.py      # makes the passwords in .env and starts Post
 scripts/check.sh --fast            # lint, format, types and screens, in a few seconds; no tests
 ```
 
-`scripts/check.sh` runs every check of the workflow named CI. GitHub also tests the sandbox on a Mac, and looks up known problems in the packages, when a change touches those. To run only some tests:
+`scripts/check.sh` runs every check of the workflow named CI. GitHub also tests the sandbox on a Mac, compares the prompts with the models' own templates, and looks up known problems in the packages, when a change touches those. To run only some tests:
 
 ```bash
 uv run python scripts/test_harness.py      # the harness's tests, where no app is installed

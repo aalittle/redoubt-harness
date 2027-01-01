@@ -1,19 +1,18 @@
 """Golden prompts: exact text from R7B's real chat template.
 
-Needs the tokenizer files from the downloaded model, so these skip where the model is absent
-(CI). Only the part after the template's built-in preamble is compared, which keeps Cohere's
-preamble text out of this repo.
+Needs the tokenizer files, so these skip where the model is absent. On GitHub they run in the job
+of .github/workflows/prompts.yml. Only the part after the template's built-in preamble is compared,
+which keeps Cohere's preamble text out of this repo.
 
 The expected text was read and checked by hand before being frozen here.
 """
 
 import json
-import os
 import re
-from pathlib import Path
 from typing import Any
 
 import pytest
+from model_files import R7B_DIR, tokenizer_in
 
 from redoubt.messages import (
     AssistantMessage,
@@ -31,12 +30,6 @@ from redoubt.messages import (
 )
 from redoubt.providers.r7b_template import CONTROL_TOKEN, v2_to_template
 
-MODEL_DIR = Path(
-    os.environ.get(
-        "REDOUBT_MODEL_DIR",
-        Path.home() / ".redoubt" / "models" / "c4ai-command-r7b-12-2024-4bit",
-    )
-)
 TOOL = ToolSpec(
     function=FunctionSpec(
         name="lookup",
@@ -55,10 +48,7 @@ REPLY = f"{TURN}<|CHATBOT_TOKEN|>"
 
 @pytest.fixture(scope="module")
 def tokenizer() -> Any:
-    if not (MODEL_DIR / "tokenizer_config.json").exists():
-        pytest.skip(f"model files not found at {MODEL_DIR}")
-    transformers = pytest.importorskip("transformers")
-    return transformers.AutoTokenizer.from_pretrained(str(MODEL_DIR))
+    return tokenizer_in(R7B_DIR)
 
 
 def render(tokenizer: Any, messages: list[Message], tools: tuple[ToolSpec, ...] = ()) -> str:

@@ -1,0 +1,53 @@
+name: Prompts
+
+# Writes the same conversations with Redoubt and with the template of each model's maker, and compares
+# them. It needs the models' tokenizer files, which CI doesn't have. It runs when a change could touch
+# a prompt, and once a week, because Google can change its template.
+on:
+  pull_request:
+    paths:
+      - src/redoubt/messages.py
+      - src/redoubt/tools.py
+      - src/redoubt/providers/**
+      - tests/model_files.py
+      - tests/test_gemma_template.py
+      - tests/test_makers_templates.py
+      - tests/test_r7b_golden.py
+      - scripts/get_templates.py
+      - scripts/prepare.sh   # which copy of each model
+      - uv.lock              # transformers, and Cohere's Melody
+      - .github/workflows/prompts.yml
+  schedule:
+    - cron: "11 9 * * 1"   # Mondays, in UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prompts-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      UV_PYTHON_PREFERENCE: only-managed
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.12.3"
+          enable-cache: true
+      - name: get the templates
+        run: |
+          uv sync --locked --quiet --group templates
+          uv run --locked --group templates python scripts/get_templates.py "$RUNNER_TEMP/models" > "$RUNNER_TEMP/settings"
+          grep '^REDOUBT_' "$RUNNER_TEMP/settings" >> "$GITHUB_ENV"
+      - name: compare the prompts
+        run: |
+          uv run --locked --group templates pytest \
+            tests/test_makers_templates.py tests/test_gemma_template.py tests/test_r7b_golden.py
