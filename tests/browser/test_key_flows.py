@@ -175,7 +175,7 @@ def test_people_and_notes(both: Redoubt, visit: Visit) -> None:
     with page.expect_response(re.compile("/memory$")) as notes:
         go(page, "Settings")
     assert "quiet mornings" not in notes.value.text()
-    expect(page.get_by_role("heading", name="Rules and notes")).to_be_visible()
+    expect(page.get_by_role("heading", name="0 rules and 0 notes.")).to_be_visible()
     expect(page.get_by_text("We like quiet mornings")).to_have_count(0)
     go(page, "Work list")
     expect(page.get_by_role("button", name=FILTER, exact=True)).to_be_visible()
