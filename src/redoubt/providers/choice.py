@@ -118,7 +118,9 @@ def model_of(choice: Ours | Choice | None) -> LocalModel:
         return LocalServerProvider(choice.model, choice.port)
     from redoubt.providers.mlx_local import MlxProvider  # slow to load, so only when it is used
 
-    return MlxProvider(model=DEFAULT if choice is None else BUILT_IN[choice.built_in])
+    if choice is None:
+        return MlxProvider(model=DEFAULT, chosen=False)
+    return MlxProvider(model=BUILT_IN[choice.built_in])
 
 
 def chosen_model(args: argparse.Namespace) -> LocalModel:
