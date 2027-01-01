@@ -191,8 +191,8 @@ export function Apps({
               aria-label="Chat panel"
               aria-expanded={chat?.open ?? false}
               aria-controls="chat"
-              aria-disabled={changing || undefined}
-              onClick={() => !changing && chat?.show(!chat.open)}
+              busy={changing}
+              onClick={() => chat?.show(!chat.open)}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 5h18v14H3zM15 5v14" />
