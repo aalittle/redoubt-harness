@@ -11,7 +11,6 @@ import {
   type Run,
   type ScreenShown,
   type Since,
-  type Way,
 } from "./api";
 import { AtOnce, pressed, useAsk } from "./AtOnce";
 import { address, Changed, explains, Figures, NoFigures, OLD, share, Unfolding, type Left } from "./Figures";
@@ -27,6 +26,7 @@ import { Ending, useAction } from "./shared";
 import { Review } from "./Review";
 import { Taught } from "./Taught";
 import { Ask, type Target, type Wanted } from "./Ask";
+import { Ways } from "./Ways";
 import { FILES, LIMITS, looksAt, MODEL, REVIEW, spots, STEPS, TAUGHT, viewOf } from "./views";
 
 type Around = {
@@ -441,7 +441,7 @@ function Part({ block, shown, around }: { block: Block; shown: ScreenShown; arou
   return (
     <>
       {block.title ? <h1>{said}</h1> : <p>{said}</p>}
-      {around.owner && block.ways.length > 0 && <Ways ways={block.ways} around={around} />}
+      {around.owner && block.ways.length > 0 && <Ways ways={block.ways} asked={around.asked} onReview={around.onReview} />}
       {fact !== undefined && typeof fact !== "string" && (
         <div
           className={fact.pick === null ? "opened" : undefined}
@@ -457,31 +457,6 @@ function Part({ block, shown, around }: { block: Block; shown: ScreenShown; arou
         </div>
       )}
     </>
-  );
-}
-
-/** The buttons that settle what a paragraph says. */
-function Ways({ ways, around }: { ways: Way[]; around: Around }) {
-  const ask = useAsk();
-  const { busy, note, act } = useAction();
-  return (
-    <div>
-      <Message note={note} />
-      <div className="settles">
-      {ways.map((way) => {
-        const key = pressed(way.form, way.values);
-        return around.asked.has(key) ? (
-          <Button key={key} className="small" onClick={around.onReview}>
-            Waiting in To do
-          </Button>
-        ) : (
-          <Button key={key} className="small" busy={busy} onClick={() => void act(() => ask(way.form, way.values))}>
-            {way.label}
-          </Button>
-        );
-      })}
-      </div>
-    </div>
   );
 }
 

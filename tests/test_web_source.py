@@ -278,6 +278,19 @@ def test_the_letter_gives_an_owner_the_buttons_on_its_rows_and_paragraphs() -> N
     assert "<Taught " in letter
 
 
+def test_every_page_draws_a_paragraphs_first_words_and_its_buttons() -> None:
+    """A page that left them out would say "Choose one" with nothing to choose."""
+    figures = " ".join((WEB / "src" / "Figures.tsx").read_text().split())
+    sentences = figures.split("function Sentences(")[1].split("function ")[0]
+    assert "start={block.start}" in sentences
+    assert "{owner && block.ways.length > 0 && <Ways ways={block.ways}" in sentences
+    drawn = figures.replace(sentences, "")
+    assert "block={led}" in drawn and "said={led.said}" not in drawn  # the one above the filters
+    assert "said={block.said}" not in drawn  # and those among the blocks
+    told = (WEB / "src" / "Told.tsx").read_text()
+    assert "<strong>{start}</strong>" in told and "{children}" in told
+
+
 def test_a_row_with_a_closer_look_opens_it_on_every_page() -> None:
     """It goes as to another screen, so that the page has a way back to the row."""
     figures = " ".join((WEB / "src" / "Figures.tsx").read_text().split())

@@ -834,6 +834,7 @@ button.part .what { text-decoration: underline; text-decoration-color: var(--qui
 /* Sentences among a screen's blocks, set close under its headline. */
 .told > p { max-width: 760px; font: 22px/32px var(--words); }
 .blocks > .told:first-child { margin-top: -24px; }
+.told > div > .settles { margin-top: 16px; }
 .higher > .told > p { font: inherit; }
 .figures > .told { margin-top: -16px; }
 .figures > .told ~ .finding { margin-top: -16px; }

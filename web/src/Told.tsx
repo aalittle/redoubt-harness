@@ -69,18 +69,30 @@ export function useTold(
 
 /** Sentences among a screen's blocks. */
 export function Told({
+  start = "",
   said,
   onPick,
   onGo,
+  children,
 }: {
+  start?: string; // the first words, which stand out
   said: Said["said"];
   onPick?: (pick: string) => void;
   onGo?: Go;
+  children?: ReactNode; // what settles it, before the rows that were opened
 }) {
   const { words, rows } = useTold(said, onPick, onGo);
   return (
     <div className="told">
-      <p>{words}</p>
+      <p>
+        {start && (
+          <>
+            <strong>{start}</strong>{" "}
+          </>
+        )}
+        {words}
+      </p>
+      {children}
       {rows}
     </div>
   );
