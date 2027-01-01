@@ -74,7 +74,7 @@ After that, nothing needs the network. Models are kept in `~/.redoubt/models/`. 
 
 The chat and the app for your house work today, and it takes a developer to set them up. It is early, so check the answers before you rely on them.
 
-- **A small model is often wrong, and sounds sure.** With Gemma 4 E4B, the agents got 16 of 22 questions about the house's log right, and 8 of 10 on general knowledge that they had never been asked (7 on a careful read). The agent that decides what to fix first got 28 of 31 made-up houses. The chat got 38 of 50, after its instructions were improved with those same questions. None of these is from a Mac, and most of the questions were used to improve it. [Every number, and how it was measured](docs/evals.md).
+- **A small model is often wrong, and sounds sure.** With Gemma 4 E4B, the agents got 16 of 22 questions about the house's log right, and 8 of 10 on general knowledge that they had never been asked (7 on a careful read). The agent that decides what to fix first got 28 of 31 made-up houses. The chat got [38 of 50](docs/spikes/open-chat.md), after its instructions were improved with those same questions. None of these is from a Mac, and most of the questions were used to improve it. [How the agents were measured](docs/evals.md).
 - **There is no login, and the database and backups are not encrypted.** Turn on your computer's disk encryption. Choosing a name on the page doesn't prove who you are.
 - **An app's Python has all of Redoubt's rights**, the internet included. Add only one whose author you trust.
 - **No outside firm has reviewed the security.** [Scanning tools have been run](docs/security-scan.md). To report a problem, see [SECURITY.md](SECURITY.md).
