@@ -276,6 +276,17 @@ def test_the_letter_gives_an_owner_the_buttons_on_its_rows_and_paragraphs() -> N
     assert "<Taught " in letter
 
 
+def test_a_row_with_a_closer_look_opens_it_on_every_page() -> None:
+    """It goes as to another screen, so that the page has a way back to the row."""
+    figures = " ".join((WEB / "src" / "Figures.tsx").read_text().split())
+    assert "onCloser={around.onGo && " in figures
+    assert "around.onGo?.({ screen: around.name, pick: to }, question)" in figures
+    # A list where only some rows have one is drawn with room for the button.
+    assert "row.details.length > 0 || row.pick !== null" in figures
+    assert "item.pick !== null && onCloser ? ( <Look " in figures
+    assert "data-question={question}" in figures.split("function Look(")[1].split("function ")[0]
+
+
 def test_the_letter_outlives_a_look_at_another_view() -> None:
     """It is hidden and not removed. What is removed starts again when it is next opened, such as an
     answer: it is worked out again, from its address."""

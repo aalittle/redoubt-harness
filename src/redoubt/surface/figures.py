@@ -88,7 +88,8 @@ class Row:
     high: Decimal | None = None  # the most it could be, while that isn't settled
     question: str | None = None  # when this row has rows of its own to open
     details: Sequence[str] = ()  # what there is to know about it, a sentence each
-    pick: str | None = None  # or a closer look at it, which `Picks` gives
+    # Or a closer look at it, which `Picks` gives. It comes before `question`.
+    pick: str | None = None
 
 
 @dataclass(frozen=True)

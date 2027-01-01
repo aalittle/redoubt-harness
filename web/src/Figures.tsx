@@ -335,7 +335,11 @@ function Blocks({
             <Told said={block.about.said} />
           </Offer>
         ) : block.type === "listing" ? (
-          <Parts key={index} block={block} />
+          <Parts
+            key={index}
+            block={block}
+            onCloser={around.onGo && ((to, question) => around.onGo?.({ screen: around.name, pick: to }, question))}
+          />
         ) : block.type === "notices" ? (
           <Looks
             key={index}
@@ -425,15 +429,27 @@ function Tile({ block }: { block: Of<"figure"> }) {
 /** How long a bar is, from 0 to 100. Money coming back can be more than money out: that is no bar. */
 export const share = (size: number, most: number) => (most > 0 ? Math.max(0, (size / most) * 100) : 0);
 
-function Parts({ block }: { block: Of<"listing"> }) {
+type Closer = (pick: string, question: string) => void;
+
+/** The button of a row with a closer look. It opens as another screen does, with a way back to the row. */
+function Look({ of, pick, question, onCloser }: { of: string; pick: string; question: string; onCloser: Closer }) {
+  return (
+    <Button className="small" data-question={question} onClick={() => onCloser(pick, question)}>
+      Look closer<span className="heard"> at {of}</span>
+    </Button>
+  );
+}
+
+function Parts({ block, onCloser }: { block: Of<"listing">; onCloser?: Closer }) {
   const most = Math.max(0, ...block.rows.map((row) => row.high ?? row.size));
-  if (block.rows.some((row) => row.details.length > 0)) {
+  if (block.rows.some((row) => row.details.length > 0 || row.pick !== null)) {
     return (
       <section>
         <h3>{block.label}</h3>
         <Described
           items={block.rows.map((row) => ({ ...row, question: row.question ?? block.question }))}
           top={most}
+          onCloser={onCloser}
         />
         <p className="quiet">{block.note}</p>
       </section>
@@ -472,9 +488,11 @@ function Parts({ block }: { block: Of<"listing"> }) {
 function Described({
   items,
   top,
+  onCloser,
 }: {
-  items: { label: string; size: number; value: string; question: string; details: string[] }[];
+  items: { label: string; size: number; value: string; question: string; details: string[]; pick: string | null }[];
   top: number;
+  onCloser?: Closer;
 }) {
   return (
     <ul className="lines">
@@ -494,7 +512,11 @@ function Described({
               </p>
             ))}
           </div>
-          <SeeRows of={item.label} question={item.question} />
+          {item.pick !== null && onCloser ? (
+            <Look of={item.label} pick={item.pick} question={item.question} onCloser={onCloser} />
+          ) : (
+            <SeeRows of={item.label} question={item.question} />
+          )}
         </li>
       ))}
     </ul>
