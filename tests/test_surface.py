@@ -149,6 +149,9 @@ def test_a_column_with_more_to_tell_apart_names_all_of_it() -> None:
         Past("Water", [SIDES], "", "water", columns="In", under="Out")
     with pytest.raises(ValueError, match="as its size: Water"):
         Past("Water", [replace(SIDES, under=Decimal(-1))], "", "water", columns="In", under="Out")
+    for silent in (replace(SIDES, under_value=""), replace(SIDES, line_value="")):
+        with pytest.raises(ValueError, match="as text too: Water"):
+            Past("Water", [silent], "", "water", columns="In", under="Out", line="Kept")
 
 
 def test_the_chat_is_told_each_amount_of_a_column_and_of_a_bar() -> None:

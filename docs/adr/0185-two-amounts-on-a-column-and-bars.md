@@ -8,7 +8,7 @@ An app about money wanted three drawings that no block could make: what came in 
 
 ## Decision
 
-1. **A step of a `Past` can have an amount under zero, and a line across.** All of it is on one scale. The app names each, and `Past` refuses a second amount without names for both. The names are in a key over the drawing, in **The numbers**, in what a screen reader says and in what the chat is told.
+1. **A step of a `Past` can have an amount under zero, and a line across.** All of it is on one scale. The app names each, and `Past` refuses a second amount without names for both, or without its text. The names are in a key over the drawing, in **The numbers**, in what a screen reader says and in what the chat is told.
 2. **They differ in shape, and not only in color.** What is under zero is striped and below the line of zero. The line across has an edge in the color of the page, so that it is seen on a column.
 3. **The line never crosses an amount.** An amount moves out of its way. `web/src/columns.ts` works that out with no browser, so a test tries it with numbers.
 4. **The line is level across each step and doesn't join them at a slant.** Each step has its own amount, and a slope would show amounts between them that nobody has.

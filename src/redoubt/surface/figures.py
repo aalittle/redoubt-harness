@@ -90,6 +90,11 @@ class Past:
     def __post_init__(self) -> None:
         if any(step.under < 0 for step in self.steps):
             raise ValueError(f"what is under zero is given as its size: {self.label}")
+        if any(
+            (step.under and not step.under_value) or (step.line is not None and not step.line_value)
+            for step in self.steps
+        ):
+            raise ValueError(f"what is drawn needs its amount as text too: {self.label}")
         for name, has in (
             (self.under, any(step.under or step.under_value for step in self.steps)),
             (self.line, any(step.line is not None for step in self.steps)),
