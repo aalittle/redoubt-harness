@@ -1,0 +1,182 @@
+"""The key flows, as a person goes through them: what the page says, and what was stored."""
+
+import re
+from pathlib import Path
+
+from playwright.sync_api import Page, expect
+from served import Redoubt, Visit
+from steps import choose, enter, go, loaded, press, said, undo
+
+WORK = "select job_id, done_on::text from pack_home_maintenance.work order by id"
+LATE = "Front door: Oil the hinges"
+FILTER = "Furnace: Change the filter"
+
+
+def test_every_place_opens(both: Redoubt, visit: Visit) -> None:
+    """Every place in both apps opens, and every page in it."""
+    page = visit(both)
+    opened: list[str] = []
+    for app in ("Allotment", "Home"):
+        enter(page, app)
+        menu = page.get_by_role("banner").get_by_role("link")
+        pages = page.locator("nav.tabs").get_by_role("link")
+        loaded(page)
+        for place in range(menu.count()):
+            menu.nth(place).click()
+            expect(menu.nth(place)).to_have_attribute("aria-current", "page")
+            loaded(page)
+            opened.append(f"{app} {page.url}")
+            for one in range(1, pages.count()):  # the place opened on its first page
+                pages.nth(one).click()
+                expect(pages.nth(one)).to_have_attribute("aria-current", "page")
+                loaded(page)
+                opened.append(f"{app} {page.url}")
+    assert len(set(opened)) == len(opened) >= 16, opened
+
+
+def test_what_to_fix_first(both: Redoubt, visit: Visit) -> None:
+    """Without a model, Find out runs its checks in order. What it proposes waits for a yes."""
+    reminders = "select count(*) from pack_home_maintenance.reminder"
+    page = visit(both)
+    enter(page, "Home")
+    press(page.get_by_role("button", name="Find out"))
+    first = page.get_by_role("heading", name="Water heater: Check and flush the tank, first")
+    expect(first).to_be_visible()
+    expect(
+        page.get_by_role("main").get_by_text("It is saved only if you approve it.")
+    ).to_be_visible()
+    assert both.stored(reminders) == [(0,)]
+    go(page, "To do")
+    press(page.get_by_role("button", name=re.compile("^Approve")))
+    said(page, "Done: 1 row changed.")
+    assert both.stored(reminders) == [(1,)]
+
+
+def test_to_do(both: Redoubt, visit: Visit) -> None:
+    """Late work is said to be done with one button. It is stored once a person approves it."""
+    before = both.stored(WORK)
+    page = visit(both)
+    enter(page, "Home", "To do")
+    expect(page.get_by_role("heading", name="3 things need you.")).to_be_visible()
+    row = page.get_by_role("main").get_by_role("listitem").filter(has_text=LATE)
+    press(row.get_by_role("button", name="I did this today"))
+    expect(row.get_by_role("button", name="Waiting in To do")).to_be_visible()
+    assert both.stored(WORK) == before
+    press(page.get_by_role("button", name="Approve: Work done, 2026-11-02"))
+    said(page, "Done: 1 row changed.")
+    expect(page.get_by_role("heading", name="2 things need you.")).to_be_visible()
+    [new] = [one for one in both.stored(WORK) if one not in before]
+    assert new[1] == "2026-11-02"
+
+
+def test_work_list(both: Redoubt, visit: Visit) -> None:
+    """A priority is set in the table. It is still there after the page loads again, until Undo."""
+    stored = "select priority from pack_home_maintenance.job where name = 'Change the filter'"
+    page = visit(both)
+    enter(page, "Home", "Work list")
+    soon = page.get_by_role("group", name=f"Priority, {FILTER}").get_by_role("button", name="Soon")
+    soon.click()
+    said(page, f"Saved. {FILTER} is under Soon.")
+    assert both.stored(stored) == [("soon",)]
+    page.reload()
+    chosen = page.get_by_role("combobox", name=f"Priority, {FILTER}")
+    expect(chosen).to_have_text("Soon")
+    choose(page, f"Priority, {FILTER}", "Minor")
+    said(page, f"Saved. {FILTER} is under Minor.")
+    undo(page)
+    assert both.stored(stored) == [("soon",)]
+
+
+def test_add_a_note(both: Redoubt, visit: Visit) -> None:
+    """What somebody noticed is stored once a person approves it, and not before."""
+    notes = "select said from pack_home_maintenance.noticed where said like 'It beeps%%'"
+    page = visit(both)
+    enter(page, "Home", "Add to the log")
+    page.get_by_role("textbox", name="What you noticed").fill("It beeps at night")
+    page.get_by_role("button", name="Add the note").click()
+    said(page, "Nothing has changed yet.")
+    assert both.stored(notes) == []
+    go(page, "To do")
+    press(page.get_by_role("button", name=re.compile("^Approve: Note, Smoke alarms")))
+    said(page, "Done: 1 row changed.")
+    assert both.stored(notes) == [("It beeps at night",)]
+
+
+def test_costs(both: Redoubt, visit: Visit) -> None:
+    """A number opens the rows it was added up from, and they come to the same."""
+    page = visit(both)
+    enter(page, "Home", "Costs")
+    total = page.get_by_role("button", name=re.compile(r"^Since December 2025 \$484\.00"))
+    total.click()
+    rows = page.get_by_role("region", name="Behind this number")
+    expect(rows.get_by_role("row", name="Together $484.00")).to_be_visible()
+    rows.get_by_role("button", name="Close").click()
+    expect(rows).to_have_count(0)
+    expect(total).to_be_focused()
+
+
+def test_ask(both: Redoubt, visit: Visit) -> None:
+    """A question gets its rows with no model. It opens again from the earlier ones."""
+    page = visit(both)
+    enter(page, "Home", "Ask")
+    field = page.get_by_role("textbox", name="Ask about the house")
+    field.fill("What is late?")
+    field.press("Enter")
+    row = page.get_by_role("row", name=re.compile("^Front door Oil the hinges"))
+    expect(row).to_contain_text("105 days late")
+    field.fill("Which repairs are open?")
+    field.press("Enter")
+    expect(page.get_by_role("heading", name="Which repairs are open?")).to_be_visible()
+    expect(row).to_have_count(0)
+    page.get_by_role("main").get_by_role("link", name=re.compile("What is late")).click()
+    expect(row).to_be_visible()
+
+
+def test_first_file(empty: Redoubt, visit: Visit, tmp_path: Path) -> None:
+    """A first file makes the household, and its first list is saved. Nothing goes in before."""
+    harvests = "select note, grams from pack_garden.harvest order by grams"
+    file = tmp_path / "june.csv"
+    file.write_text("North,1200,runner beans\nSouth,300,mystery squash\n")
+    page = visit(empty)
+    page.locator("input[type=file]").set_input_files(file)
+    page.get_by_role("button", name="Next").click()
+    expect(page.get_by_role("heading", name="What beds are in june.csv?")).to_be_visible()
+    choose(page, "Kind of bed", "ground")
+    assert empty.stored(harvests) == []
+    press(page.get_by_role("button", name="Add what is new"))
+    expect(page.get_by_role("heading", name="2 harvests are in.")).to_be_visible()
+    assert empty.stored(harvests) == [("mystery squash", 300), ("runner beans", 1200)]
+
+    page.get_by_role("textbox", name="Name for Leeks").fill("Squash")
+    press(page.get_by_role("button", name="Save 2"))
+    expect(page.get_by_role("heading", name="Saved")).to_be_visible()
+    assert empty.stored("select name from pack_garden.crop order by name") == [
+        ("Beans",),
+        ("Squash",),
+    ]
+
+
+def test_people_and_notes(both: Redoubt, visit: Visit) -> None:
+    """An owner adds a person, who can look but not change, and does not see the owner's note."""
+    page = visit(both)
+    enter(page, "Home", "Settings")
+    page.get_by_role("textbox", name="Note").fill("We like quiet mornings")
+    press(page.get_by_role("button", name="Remember this"))
+    mine = page.get_by_role("group", name="Your notes")
+    expect(mine.get_by_text("We like quiet mornings")).to_be_visible()
+    page.get_by_role("link", name="People and permissions").click()
+    page.get_by_role("textbox", name="Name").fill("Robin")
+    press(page.get_by_role("button", name="Add this person"))
+    said(page, "Robin is added.")
+    as_person(page, "Robin, viewer")
+    go(page, "Settings")
+    loaded(page)
+    expect(page.get_by_text("We like quiet mornings")).to_have_count(0)
+    go(page, "Work list")
+    loaded(page)
+    expect(page.get_by_role("button", name=f"Done: {FILTER}")).to_have_count(0)
+
+
+def as_person(page: Page, who: str) -> None:
+    choose(page, re.compile("^Who uses this page"), who)
+    expect(page.get_by_role("combobox", name=re.compile("^Who uses"))).to_have_text(who)

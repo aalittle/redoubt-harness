@@ -35,15 +35,21 @@ check "types" uv run --locked pyright
 check "screens" uv run --locked python scripts/ui_check.py web/src --baseline scripts/ui_baseline.json
 if ! "$fast"; then
   # Uses the Node inside pyright[nodejs]. Also type-checks the page.
-  check "web page" uv run --locked python web/build.py
+  check "web page" uv run --locked python web/build.py --maps
   # Counts the lines that the tests run, into .coverage.* files. Old ones would count as well.
   export COVERAGE_FILE="$PWD/.coverage"
   rm -f .coverage .coverage.*
+  # And those of the page: from Node, which runs some of its files by themselves, and the browser.
+  counts="$PWD/.page-coverage"
+  rm -rf "$counts"
   # -ra prints the reason for every skip. It is also in pyproject.toml; repeated so it stays.
   # The harness's own tests run where no app is installed; the sample app's run where it is.
-  check "harness tests" uv run --locked python scripts/test_harness.py
+  check "harness tests" env NODE_V8_COVERAGE="$counts/node" uv run --locked python scripts/test_harness.py
   check "app tests" uv run --locked coverage run -m pytest -ra tests/home_maintenance
+  # Needs Chromium: uv run playwright install --only-shell chromium
+  check "page tests" env REDOUBT_PAGE_COUNTS="$counts" uv run --locked pytest -ra tests/browser
   check "test coverage" uv run --locked python scripts/check_coverage.py
+  check "page coverage" uv run --locked python scripts/check_page_coverage.py
 fi
 
 if ((${#failed[@]})); then

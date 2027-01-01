@@ -70,11 +70,12 @@ known-third-party = ["data"]
 pythonVersion = "3.12"
 include = ["src", "examples", "tests"]
 # Import roots: `redoubt`, `home_maintenance`, and what the tests share.
-extraPaths = ["src", "examples", "tests"]
+extraPaths = ["src", "examples", "tests", "tests/home_maintenance"]
 strict = ["src", "examples"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests/home_maintenance"]   # the browser tests use its house too
 addopts = "-ra"
 
 # How much of the Python the tests run (ADR 0180). scripts/check.sh counts it, and
@@ -92,6 +93,11 @@ sample_app = ["examples/home_maintenance", "*/site-packages/home_maintenance"]
 [tool.coverage.report]
 include = ["src/redoubt/*", "examples/home_maintenance/*"]   # not the copies that some tests make
 fail_under = 80
+
+# The same for the page (ADR 0181). scripts/check_page_coverage.py compares it. It goes up with each
+# piece of work on the page's tests, to 80, and never down.
+[tool.page_coverage]
+fail_under = 68
 
 [dependency-groups]
 dev = [
