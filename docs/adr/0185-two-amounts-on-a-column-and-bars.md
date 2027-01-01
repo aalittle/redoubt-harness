@@ -1,4 +1,4 @@
-# ADR 0183: A column can show what stands against it, and wholes can stand beside each other
+# ADR 0185: A column can show what stands against it, and wholes can stand beside each other
 
 Status: accepted, Jan 1, 2027 (#185). Adds to [ADR 0172](0172-a-drawing-of-how-an-amount-divides.md), by the rule of [ADR 0151](0151-the-page-has-no-parts-for-one-subject.md).
 
