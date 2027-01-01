@@ -1,5 +1,6 @@
 """A running `redoubt web` for one test, and what it stored."""
 
+import json
 import os
 import socket
 import subprocess
@@ -12,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from model import NAME
 from playwright.sync_api import Page
 
 from redoubt.db.settings import SUPERUSER, DbSettings
@@ -43,7 +45,10 @@ Visit = Callable[[Redoubt], Page]
 
 
 @contextmanager
-def running(settings: DbSettings, folder: Path, apps: str, *more: str) -> Iterator[Redoubt]:
+def running(
+    settings: DbSettings, folder: Path, apps: str, *more: str, model_port: int | None = None
+) -> Iterator[Redoubt]:
+    """Without a port it has no model, as on a computer where nobody has downloaded one."""
     with socket.socket() as free:
         free.bind(("127.0.0.1", 0))
         port = free.getsockname()[1]
@@ -57,6 +62,11 @@ def running(settings: DbSettings, folder: Path, apps: str, *more: str) -> Iterat
         "REDOUBT_DATABASE": settings.database,
         "REDOUBT_ENV_FILE": str(folder / "none"),
     }
+    if model_port is not None:
+        choice = folder / "model.json"
+        choice.write_text(json.dumps({"model": NAME, "port": model_port}))
+        choice.chmod(0o600)
+        env["REDOUBT_MODEL_CHOICE"] = str(choice)
     said = folder / "server.log"
     with said.open("w") as log:
         command = [sys.executable, str(SERVE), apps, *more, "--port", str(port)]

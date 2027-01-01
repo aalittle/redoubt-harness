@@ -7,6 +7,7 @@ question is put to the app that the address names. See docs/adr/0161-the-model-l
 """
 
 from collections.abc import Callable
+from copy import copy
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -72,7 +73,9 @@ def conversation(here: Here, request: Request) -> dict[str, Any]:
     with here.database() as conn:
         member = here.member_of(conn, request)
         talk = _open(conn, here, member.id)
-        turns = [*talk.turns]
+        # As they are now. One that goes on meanwhile could propose a change after the look at what
+        # waits below, and then it would be said that the person had turned that down.
+        turns = [copy(turn) for turn in talk.turns]
         kinds = here.services.kinds
         proposed = any(turn.proposal is not None for turn in turns)
         waiting = {p.id: p for p in list_pending(conn, kinds, member.id)} if proposed else {}

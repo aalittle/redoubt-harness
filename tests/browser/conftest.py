@@ -20,6 +20,7 @@ from garden.surface import save_rows, suggest_crops
 from home_maintenance.demo import HOUSE, load_house
 from home_maintenance.pack import DB as HOME
 from home_world import TODAY
+from model import Model, serving
 from playwright.sync_api import (
     Browser,
     ConsoleMessage,
@@ -89,11 +90,28 @@ def browser() -> Iterator[Browser]:
 
 
 @pytest.fixture
-def both(built_settings: DbSettings, tmp_path: Path) -> Iterator[Redoubt]:
+def model() -> Model:
+    """For a test that wants a model: with this, `both`, `empty` and `planted` have one."""
+    return Model()
+
+
+@pytest.fixture
+def model_port(request: pytest.FixtureRequest) -> Iterator[int | None]:
+    if "model" not in request.fixturenames:
+        yield None
+        return
+    with serving(request.getfixturevalue("model")) as port:
+        yield port
+
+
+@pytest.fixture
+def both(built_settings: DbSettings, tmp_path: Path, model_port: int | None) -> Iterator[Redoubt]:
     """Redoubt Home with its house, and the made-up garden app beside it."""
     with built_settings.connect(APP_ROLE, autocommit=True) as conn:
         load_house(conn, TODAY, HOUSE)
-    with running(built_settings, tmp_path, "home_maintenance,garden") as redoubt:
+    with running(
+        built_settings, tmp_path, "home_maintenance,garden", model_port=model_port
+    ) as redoubt:
         yield redoubt
 
 
@@ -104,22 +122,26 @@ def garden_template(base_settings: DbSettings) -> Iterator[str]:
 
 
 @pytest.fixture
-def empty(fresh_settings: DbSettings, garden_template: str, tmp_path: Path) -> Iterator[Redoubt]:
+def empty(
+    fresh_settings: DbSettings, garden_template: str, tmp_path: Path, model_port: int | None
+) -> Iterator[Redoubt]:
     """The garden app alone, before its first file, with nobody in it yet."""
     build_database(fresh_settings, garden_template, [GARDEN])
-    with running(fresh_settings, tmp_path, "garden") as redoubt:
+    with running(fresh_settings, tmp_path, "garden", model_port=model_port) as redoubt:
         yield redoubt
 
 
 @pytest.fixture
-def planted(fresh_settings: DbSettings, garden_template: str, tmp_path: Path) -> Iterator[Redoubt]:
+def planted(
+    fresh_settings: DbSettings, garden_template: str, tmp_path: Path, model_port: int | None
+) -> Iterator[Redoubt]:
     """The garden app alone, with six harvests to sort into two crops."""
     build_database(fresh_settings, garden_template, [GARDEN])
     with fresh_settings.connect(APP_ROLE, autocommit=True) as conn:
         save_rows(conn, None, b"made up", "raised", HARVESTS)
         conn.execute("insert into crop (name) values ('Beans'), ('Leeks')")
         suggest_crops(conn)
-    with running(fresh_settings, tmp_path, "garden") as redoubt:
+    with running(fresh_settings, tmp_path, "garden", model_port=model_port) as redoubt:
         yield redoubt
 
 

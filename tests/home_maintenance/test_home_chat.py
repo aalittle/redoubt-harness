@@ -21,6 +21,7 @@ from web_world import Browser, World
 
 from redoubt import chats as kept_chats
 from redoubt.api.app import create_app
+from redoubt.api.routes import chat as chat_routes
 from redoubt.api.routes.chat import NOT_KEPT
 from redoubt.chat import GO_ON, LOOK_WIDER, NOT_CHANGED, TRY_AGAIN, read_skills
 from redoubt.db.bootstrap import OWNER_ROLE
@@ -620,6 +621,31 @@ def test_a_turn_has_ended_only_once_it_is_saved(
     assert tab.http.get("/api/chat").json()["turns"][0]["working"]
     go_on.set()
     assert not until(tab, lambda shown: not shown["busy"])["turns"][0]["working"]
+
+
+def test_a_change_that_comes_during_a_look_is_not_said_to_be_turned_down(
+    web: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The page looks once more after a turn has ended, and never again. What it got then stayed."""
+    model = Slow(calls(("propose_job", json.dumps(PROPOSED["job"]))))
+    app = create_app(replace(web.services, local=model, pack=lambda: build_pack(web.settings)))
+    tab = Browser(app)
+    tab.become(str(web.owner()))
+    tab.post("/api/chat", {"text": "Add it"})
+    assert model.asked.wait(10)
+    apps = chat_routes._apps
+
+    def meanwhile(here: Any) -> Any:  # called after the look at what waits
+        monkeypatch.setattr(chat_routes, "_apps", apps)
+        model.go.set()
+        until(tab, lambda shown: not shown["busy"])
+        return apps(here)
+
+    monkeypatch.setattr(chat_routes, "_apps", meanwhile)
+    during = tab.http.get("/api/chat").json()["turns"][-1]
+    assert (during["working"], during["decided"]) == (True, None)
+    after = tab.http.get("/api/chat").json()["turns"][-1]
+    assert after["change"]["kind"] == "job" and after["decided"] is None
 
 
 def check(name: str, **args: Any) -> AssistantMessage:

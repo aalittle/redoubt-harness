@@ -94,10 +94,9 @@ sample_app = ["examples/home_maintenance", "*/site-packages/home_maintenance"]
 include = ["src/redoubt/*", "examples/home_maintenance/*"]   # not the copies that some tests make
 fail_under = 80
 
-# The same for the page (ADR 0181). scripts/check_page_coverage.py compares it. It goes up with each
-# piece of work on the page's tests, to 80, and never down.
+# The same for the page (ADR 0181). scripts/check_page_coverage.py compares it.
 [tool.page_coverage]
-fail_under = 77
+fail_under = 80
 
 [dependency-groups]
 dev = [
