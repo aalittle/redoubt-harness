@@ -82,6 +82,40 @@
     --side-open: #22362d;
   }
 }
+:root[data-theme="harbor"] {
+  --ground: #ffffff;
+  --ink: #16202b;
+  --quiet: #54616f;
+  --line: #d9e1e9;
+  --act: #1f4e79;
+  --on-act: #ffffff;
+  --tick: #e9f0f7;
+  --band: #e4ebf2;
+  --field: #ffffff;
+  --on-count: #16202b;
+  --side: #14283c;
+  --side-ink: #eef4fa;
+  --side-quiet: #b1c3d4;
+  --side-open: #26425d;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="harbor"] {
+    --ground: #10161d;
+    --ink: #e9f0f7;
+    --quiet: #a1b0bf;
+    --line: #2b3744;
+    --act: #9cc7f0;
+    --on-act: #0c2033;
+    --tick: #1b2733;
+    --band: #1c2631;
+    --field: #161e27;
+    --on-count: #16202b;
+    --side: #0a0f15;
+    --side-ink: #e8eff6;
+    --side-quiet: #9aabbc;
+    --side-open: #22303f;
+  }
+}
 /* Newsreader for words from 18 px, and Hanken Grotesk for amounts, controls and notes. */
 :root {
   --words: "Newsreader Variable", Georgia, serif;
@@ -357,6 +391,49 @@ html:has(.saves > .note) [role="status"].note.low:not(.empty) { position: static
 @media (pointer: coarse), (max-width: 700px) { .talk .talk-also > .tick { min-height: 44px; } .talk .talk-also input { width: 24px; } }
 .said > .quiet { display: block; }
 .talk textarea { display: block; width: 100%; max-height: 160px; padding: 8px 12px; border: 1px solid var(--quiet); border-radius: 4px; background: var(--field); resize: none; field-sizing: content; min-height: 60px; }
+.leads { display: grid; gap: 12px; }
+.leads > .row { margin: 0; }
+.leads > ul { display: grid; gap: 0; justify-items: start; padding: 0; list-style: none; }
+
+/* The chat on a page of its own: the chats at the side, and the conversation in the whole window. */
+.talk-also > p { flex: 0 0 100%; }
+body:has(> .alone) { display: flex; flex-direction: column; height: 100dvh; }
+.alone { flex: 1; min-height: 0; }
+.page.whole { display: flex; flex: 1; flex-direction: column; min-height: 0; padding: 0; }
+.whole > .talk { position: static; flex: 1; padding: 0; width: auto; height: auto; min-height: 0; border: 0; }
+.whole > .talk > * { --middle: calc(50% - 380px); padding-inline: max(var(--sides), var(--middle)); } /* lines that can be read */
+.chats .chats-new { min-height: 40px; }
+.chats-latest button { display: block; width: 100%; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 4px; background: none; color: inherit; font-weight: 400; text-align: left; }
+.chats-latest h2 { margin: 0; padding: 4px 12px; color: var(--side-quiet); font: 400 15px/1.47 var(--plain); }
+.chats-latest button > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 960px) {
+  :root:has(.alone) { --beside: 280px; }
+  .desk.alone { grid-template: minmax(0, 1fr) / var(--beside) minmax(0, 1fr); }
+  .alone > .side { height: auto; min-height: 0; overflow: hidden; }
+  .chats > h1 { margin-bottom: 16px; }
+  .chats > .chats-new { margin: 0 12px 16px; border-color: var(--side-quiet); background: none; color: var(--side-ink); }
+  .chats > .chats-latest { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+  .chats > .chats-all { min-height: 40px; margin: 4px 0 0; padding: 0 12px; border-radius: 4px; text-align: left; color: var(--side-ink); }
+  .chats > button:is(:hover, .chats-all[aria-expanded="true"]) { background: var(--side-open); }
+  .chats > .who { margin-top: auto; padding-top: 12px; }
+  .chats-latest button:is(:hover, [aria-current]) { background: var(--side-open); color: var(--side-ink); }
+  .chats-latest [aria-current] { font-weight: 600; }
+  .chats-latest button:focus-visible, .chats > button:focus-visible { outline-color: var(--side-ink); }
+  .chats-latest button:focus-visible { outline-offset: -4px; }
+}
+@media (max-width: 959px) {
+  .alone { display: flex; flex-direction: column; }
+  :root:has(.alone) { --under: 0px; }
+  .chats { flex-wrap: wrap; gap: 8px 20px; border-bottom: 1px solid var(--line); }
+  .chats > h1 { flex: 1; margin: 0; }
+  .chats-latest { display: none; }
+  .chats > .who { flex: 0 0 100%; }
+  .chats:not(:has([aria-expanded="true"])) > .who { display: none; }
+}
+@media (max-height: 480px) { /* also at a high zoom: the window scrolls, and not a part of it */
+  body:has(> .alone) { height: auto; min-height: 100dvh; }
+  .whole .talk-said { overflow: visible; }
+}
 .cap { display: inline-block; text-decoration: underline; text-decoration-color: var(--act); text-underline-offset: 0.17em; }
 #show-chat { color: inherit; }
 .talk p > .link { min-height: 24px; }

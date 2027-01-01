@@ -91,6 +91,17 @@ class Check[ArgsT: BaseModel]:
 
 
 @dataclass(frozen=True)
+class Lead:
+    """Where an answer leads that came from one view or check: a button to the page that has those
+    records, and what people often ask next. A question goes to the model only if they press it."""
+
+    screen: str  # its name, as in the address
+    button: str  # what the button says, such as "Open the work list"
+    pick: str | None = None  # what the lists of that page are set to
+    ask: Sequence[str] = ()
+
+
+@dataclass(frozen=True)
 class ChatPart:
     """What a pack adds to the open chat. See docs/adr/0161-the-model-leads-the-chat.md."""
 
@@ -102,6 +113,9 @@ class ChatPart:
     skills: Path | None = None  # a folder with one folder for each skill, with a SKILL.md in it
     examples: Sequence[str] = ()
     undo: Undo | None = None  # how a change that was saved from the chat is taken back
+    leads: Mapping[str, Lead] = field(
+        default_factory=dict[str, Lead]
+    )  # by view, as in `tables`, or check
 
 
 @dataclass(frozen=True)
@@ -170,6 +184,14 @@ class Registry:
 
         if pack.purpose is not None and (wrong := check(pack.purpose, pack)) is not None:
             raise RegistryError(f"the purpose of pack {pack.name}: {wrong}")
+
+        if pack.chat is not None:
+            known = {*pack.chat.tables, *(check.name for check in pack.chat.checks)}
+            if unknown := set(pack.chat.leads) - known:
+                raise RegistryError(
+                    f"the chat of pack {pack.name} leads on from what it can't use:"
+                    f" {sorted(unknown)}"
+                )
 
         # Only store anything once every check has passed.
         self._packs[pack.name] = pack

@@ -84,12 +84,13 @@ def test_every_link_goes_to_our_own_docs_or_stays_on_the_page() -> None:
     here = ["{back.to}>Back", "{to(one)}", "{to(run)}", "{to(views[0]"]
     # And one to each app here, by the name that the server gave it, under /apps/.
     app = "{`/apps/${name}/`}"
-    assert sorted(links) == ['"#main"', "{REPO", app, *here]
+    assert sorted(links) == ['"#main"', '"#main"', "{CHAT}", "{REPO", app, *here]
+    assert 'export const CHAT = "/chat/";' in (WEB / "src" / "places.ts").read_text()
     page = (WEB / "src" / "app" / "page.tsx").read_text()
     assert (
         "const way = ({ name, parts }: View) => address({" in page and page.count("to={way}") == 2
     )
-    assert 'const again = ({ id }: Pick<Run, "id">) => address({' in page  # what {to(run)} gets
+    assert "const again = ({ id }: Run) => address({" in page  # what {to(run)} gets
     places = (WEB / "src" / "places.ts").read_text()
     assert 'const START = "#/";' in places
     assert 'return START + names.map((name) => encodeURIComponent(name ?? "")).join("/");' in places
@@ -451,14 +452,15 @@ def test_a_page_that_is_gone_moves_nothing_and_a_new_one_knows_what_is_wrong() -
     assert 'setFirst(all[0]?.name ?? "")' in (WEB / "src" / "Apps.tsx").read_text()
 
 
-def test_the_bar_with_the_apps_is_links_and_only_where_there_are_several() -> None:
+def test_the_bar_is_links_and_only_where_there_is_more_than_one() -> None:
     bar = (WEB / "src" / "Apps.tsx").read_text()
     page = (WEB / "src" / "app" / "page.tsx").read_text()
-    assert "if (apps.length < 2) return null;" in bar
+    assert "apps.length > 1 || apps.some(({ chat }) => chat)" in bar
+    assert "if (!hasBar(apps)) return null;" in bar and "several={hasBar(apps)}" in page
     assert "href={`/apps/${name}/`}" in bar and "event.metaKey || event.ctrlKey" in bar
     # The last app's page is gone before the page is the next one's.
-    assert bar.index("void quiet().then") < bar.index("enter(next ?") < bar.index("setApp(next);")
-    assert "{app !== null && <InApp key={app}" in page
+    assert bar.index("void quiet().then") < bar.index("enter(next &&") < bar.index("setApp(next);")
+    assert "{app !== null && app !== CHAT && <InApp key={app}" in page
     assert "text={draft.of === member.id ? draft.text : " in page  # and nobody else's
     adding = (WEB / "src" / "adding.ts").read_text()
     reads = adding.index("data: await read(file)")

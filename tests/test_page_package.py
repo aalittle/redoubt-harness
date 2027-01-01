@@ -62,7 +62,7 @@ def ask(there: Path, cwd: Path) -> tuple[Path, list[str], str]:
 
 def test_a_package_carries_the_page(tmp_path: Path) -> None:
     _, urls, _ = installed(tmp_path, page=True)
-    assert urls == ["/", "/_next/a.js", "/index.html"]
+    assert urls == ["/", "/_next/a.js", "/chat", "/chat/", "/index.html"]
 
 
 def test_a_package_without_the_page_says_so(tmp_path: Path) -> None:

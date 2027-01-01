@@ -1,11 +1,50 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { get, post } from "./api";
+import { get, getQuietly, post } from "./api";
 import { Empty, Loading, Question } from "./messages";
 import { Button } from "./parts";
 import { when } from "./shared";
 
 type Kept = { id: string; asked: string; at: string; apps: string[] };
 const AT_ONCE = 200; // LISTED in chats.py
+
+const FEW = 30; // at the side
+
+/** The latest chats, at the side of the page that has the chat alone. Deleting is in the whole list. */
+export function Latest({
+  open,
+  fresh,
+  busy,
+  onOpen,
+}: {
+  open: string | null;
+  fresh: string; // changes when there can be another one, or one less
+  busy: boolean;
+  onOpen: (id: string) => void;
+}) {
+  const [chats, setChats] = useState<Kept[]>([]);
+  useEffect(() => {
+    const gone = new AbortController();
+    getQuietly(`/api/chats?most=${FEW}`, gone.signal)
+      .then((reply) => setChats((reply as { chats: Kept[] }).chats))
+      .catch(() => undefined); // the page says what is wrong with the server
+    return () => gone.abort();
+  }, [fresh]);
+  if (chats.length === 0) return null;
+  return (
+    <nav className="chats-latest" aria-labelledby="chats-latest">
+      <h2 id="chats-latest">Latest chats</h2>
+      <ul>
+        {chats.map((one) => (
+          <li key={one.id}>
+            <Button aria-current={one.id === open ? "true" : undefined} busy={busy} onClick={() => one.id !== open && onOpen(one.id)}>
+              <span>{one.asked}</span>
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
 
 /** The chats that this member had, the latest first. Each stays until they delete it. */
 export function Earlier({
@@ -63,13 +102,15 @@ export function Earlier({
         heading.current?.focus();
       }}
     >
+      {asked !== "all" && <strong>{asked.asked}</strong>}
+      {asked !== "all" && <br />}
       It can’t be brought back. What was saved from it stays saved.
     </Question>
   );
   return (
     <section className="earlier">
       <h3 ref={heading} tabIndex={-1}>
-        Earlier chats
+        All chats
       </h3>
       {chats === null ? (
         busy && <Loading what="Looking for your chats." />

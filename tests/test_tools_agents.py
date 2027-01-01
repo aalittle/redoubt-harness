@@ -7,7 +7,16 @@ import pytest
 from fakes import EchoArgs, Ran, make_agent, make_pack, make_tools
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from redoubt.agents import AgentSpec, MemoryType, PackSpec, Registry, RegistryError, RoutingPolicy
+from redoubt.agents import (
+    AgentSpec,
+    ChatPart,
+    Lead,
+    MemoryType,
+    PackSpec,
+    Registry,
+    RegistryError,
+    RoutingPolicy,
+)
 from redoubt.memory import memory_kind
 from redoubt.tools import Tool, ToolResult
 
@@ -263,3 +272,12 @@ def test_spec_shows_the_fields_inside_a_list() -> None:
 def test_an_argument_that_holds_itself_is_refused() -> None:
     with pytest.raises(ValueError, match="holds itself: Endless"):
         replace(tool(), args_model=Endless)
+
+
+def test_the_chat_leads_on_only_from_what_it_can_use() -> None:
+    def run(_: str) -> ToolResult:
+        return ToolResult({})
+
+    part = ChatPart(run, {"other_read.boats": "one row each"}, leads={"boats": Lead("boats", "Go")})
+    with pytest.raises(RegistryError, match=r"leads on from what it can't use: \['boats'\]"):
+        Registry().add_pack(PackSpec(name="other", read_schema="other_read", chat=part))

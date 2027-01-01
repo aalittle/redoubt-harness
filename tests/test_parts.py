@@ -91,8 +91,14 @@ def test_a_page_has_one_main_button() -> None:
     """Those that can be on a page together, by what decides between them."""
     main = {name: source.count('"main"') for name, source in VIEWS.items() if '"main"' in source}
     main["page.tsx"] -= 1  # the element's own id
+    main["Chat.tsx"] -= 1
+    # It has the element too, and gives it the keyboard. Its buttons are all plain.
+    assert main.pop("Alone.tsx") == sum(
+        VIEWS["Alone.tsx"].count(one) for one in ('id="main"', 'ById("main")')
+    )
     apart = {
-        "Chat.tsx": "main={over && turn.change === waits}",  # to save a change, or else Send
+        # To save a change, or else Send.
+        "Chat.tsx": "main={(over || alone !== undefined) && turn.change === waits}",
         "Grids.tsx": "owner && first && !adding && (",  # the button that opens a form, or the form
         "Import.tsx": "if (question) {",  # which file it is, or a question about it
         "Inquiry.tsx": 'className={found ? undefined : "main"}',  # or the next question

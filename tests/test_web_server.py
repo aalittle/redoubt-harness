@@ -1133,9 +1133,16 @@ def test_static_files_come_from_a_fixed_table(tmp_path: Path) -> None:
     (tmp_path / "secret").write_text("s")
     (out / "link").symlink_to(tmp_path / "secret")
     files = load_static(out)
-    assert set(files) == {"/", "/index.html", "/_next/x.js"}
+    assert set(files) == {"/", "/index.html", "/_next/x.js", "/chat", "/chat/"}
     assert files["/"].script_hashes == script_hashes("<script>a()</script>")
     assert len(files["/"].script_hashes) == 1
+
+
+def test_the_chat_alone_has_colors_of_its_own(tmp_path: Path) -> None:
+    (tmp_path / "index.html").write_text('<html lang="en"></html>')
+    files = load_static(tmp_path, "pine", {"garden": "pine"})
+    assert b'data-theme="harbor"' in files["/chat/"].body == files["/chat"].body
+    assert b'data-theme="pine"' in files["/apps/garden/"].body
 
 
 def test_the_page_has_the_colors_and_the_name_of_the_app(

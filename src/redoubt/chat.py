@@ -9,7 +9,7 @@ is the model's own words, so each query and all its rows go to the page beside i
 """
 
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -19,7 +19,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from redoubt.about import About
-from redoubt.agents import AgentSpec, AnyTool, ChatPart, Check, PackSpec
+from redoubt.agents import AgentSpec, AnyTool, ChatPart, Check, Lead, PackSpec
 from redoubt.approvals import Connection
 from redoubt.ask import Caller, run_question
 from redoubt.loop import Became, Limits, RunResult, settled
@@ -123,6 +123,7 @@ class Step:
     table: Table | None = None
     truncated: bool = False
     error: str = ""
+    check: str = ""  # its name, for where it leads
 
 
 @dataclass
@@ -254,10 +255,10 @@ def _check(check: Check[Any], tell: Callable[[Step], None]) -> AnyTool:
         try:
             found = check.run(args)
         except ToolError as error:
-            tell(Step("check", check.name.replace("_", " "), error=str(error)))
+            tell(Step("check", check.name.replace("_", " "), error=str(error), check=check.name))
             raise
         label = found.summary or check.name.replace("_", " ")
-        tell(Step("check", label, table=found.table, truncated=found.truncated))
+        tell(Step("check", label, table=found.table, truncated=found.truncated, check=check.name))
         return found
 
     anyone: frozenset[Role] = frozenset({"owner", "viewer"})
@@ -556,6 +557,23 @@ def answer(
     else:
         turn.problem = why_not(result)
     turn.messages = said if result.turn else ()
+
+
+def leads(turn: Turn, parts: Mapping[str, ChatPart]) -> list[tuple[str, Lead]]:
+    """Where this answer leads, with the app of each, in the order that it looked. `parts` has each
+    app that is here. A view is found by its name in the query, so a name in a comment or a text
+    counts too: at worst there is a button to a page that the answer isn't from."""
+    found: dict[tuple[str, str], tuple[str, Lead]] = {}
+    for step in turn.steps:
+        app = step.app or turn.app
+        part = parts.get(app)
+        if part is None or step.error:
+            continue
+        for name, lead in part.leads.items():
+            used = re.search(rf"(?<![\w.]){re.escape(name)}(?!\w)", step.sql, re.IGNORECASE)
+            if name == step.check or used:
+                found.setdefault((app, name), (app, lead))
+    return list(found.values())
 
 
 def step_json(step: Step) -> dict[str, Any]:

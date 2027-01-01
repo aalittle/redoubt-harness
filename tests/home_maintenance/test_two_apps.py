@@ -485,3 +485,41 @@ def test_a_chat_that_was_deleted_elsewhere_does_not_go_on(
     assert "oars" not in str(model.requests[1].messages)
     (only,) = owner.http.get(f"{IN_GARDEN}/chats").json()["chats"]
     assert only["id"] != old
+
+
+def test_an_answer_leads_to_the_page_it_came_from_and_to_what_comes_next(
+    owner: Browser, scripted: Callable[..., FakeProvider]
+) -> None:
+    scripted(
+        sql("run_query_garden", "SELECT count(*) FROM ask.beds"),
+        sql("run_query", "SELECT r.item, j.id FROM HOME.Jobs j JOIN home.repairs r ON true"),
+        sql("run_query", "SELECT nothing FROM home.work"),
+        answer("Some."),
+        answer("Some more."),
+        answer("The furnace."),
+    )
+    turn = chat_in_house(owner, "What is there?", "garden")
+    house = {"name": "home_maintenance", "called": "Redoubt Home"}
+    # One button for a page, whatever it was found by. None for a query that the database refused.
+    assert turn["opens"] == [
+        {"app": house, "screen": "work", "pick": None, "button": "Open the work list"}
+    ]
+    assert len(turn["next"]) == 3 and "What is late now?" in turn["next"]
+    chat_in(IN_GARDEN, owner, "what is late now?")
+    first = owner.http.get(f"{IN_GARDEN}/chat").json()["turns"][0]
+    assert first["opens"] == turn["opens"]  # also from another app
+    assert "What is late now?" not in first["next"]  # it was asked since
+
+
+def test_a_check_leads_to_its_page(owner: Browser, scripted: Callable[..., FakeProvider]) -> None:
+    scripted(calls(("what_is_due", "{}")), answer("Six jobs."))
+    turn = chat_in_house(owner, "What is late?")
+    assert [one["screen"] for one in turn["opens"]] == ["work"]
+
+
+def test_the_page_of_the_chat_hears_which_apps_it_can_use(owner: Browser) -> None:
+    apps = owner.http.get("/api/apps").json()["apps"]
+    assert [(one["name"], one["chat"], one["changes"]) for one in apps] == [
+        ("garden", True, False),
+        ("home_maintenance", True, True),
+    ]
