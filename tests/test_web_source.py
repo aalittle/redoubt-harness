@@ -89,7 +89,7 @@ def test_every_link_goes_to_our_own_docs_or_stays_on_the_page() -> None:
     assert (
         "const way = ({ name, parts }: View) => address({" in page and page.count("to={way}") == 2
     )
-    assert "const again = ({ id }: Pick<Run, \"id\">) => address({" in page  # what {to(run)} gets
+    assert 'const again = ({ id }: Pick<Run, "id">) => address({' in page  # what {to(run)} gets
     places = (WEB / "src" / "places.ts").read_text()
     assert 'const START = "#/";' in places
     assert 'return START + names.map((name) => encodeURIComponent(name ?? "")).join("/");' in places
