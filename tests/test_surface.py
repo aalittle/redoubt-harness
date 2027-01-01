@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 from garden.screens import ANSWERS, GardenLetter, GardenScreen
 
+from redoubt.about import about_page
 from redoubt.surface import (
     Branch,
     Fact,
@@ -94,6 +95,18 @@ def test_a_flow_is_refused_when_its_parts_do_not_come_to_the_whole() -> None:
         flow("1", "2", "-1")
     with pytest.raises(SurfaceError, match="did not ask"):
         screen_json(ScreenView("h", "s", [flow("1", "1", asked="made_up")]), asked)
+
+
+def test_the_chat_is_told_what_a_drawing_shows() -> None:
+    inside = [Row("Roses", Decimal(2), "2 l"), Row("Peas", Decimal(1), "1 l")]
+    branches = [Branch("Beds", Decimal(3), "3 l", inside), Branch("Pots", Decimal(1), "1 l")]
+    flow = Flow("Where it went", "In all", Decimal(4), "4 l", branches, "water")
+    view = screen_json(ScreenView("h", "", [flow]), GardenScreen().questions())
+    assert about_page("Water", view).data["lines"] == [
+        "Where it went: In all, 4 l",
+        "Where it went: Beds, 3 l (Roses, 2 l; Peas, 1 l)",
+        "Where it went: Pots, 1 l",
+    ]
 
 
 def test_a_letter_with_a_block_that_its_page_does_not_draw_is_refused() -> None:

@@ -75,6 +75,12 @@ def _lines(block: Shown) -> Iterator[str]:
         yield from (f"{block['label']}: {row['label']}, {row['value']}" for row in block["rows"])
     elif kind == "past":
         yield from (f"{block['label']}: {one['label']}, {one['value']}" for one in block["steps"])
+    elif kind == "flow":
+        yield f"{block['label']}: {block['whole']}, {block['value']}"
+        for branch in block["branches"]:  # a line for each, or its parts push out what comes after
+            parts = "; ".join(f"{part['label']}, {part['value']}" for part in branch["parts"])
+            value = _with(branch["value"], parts)
+            yield f"{block['label']}: {branch['label']}, {value}"
     elif kind == "notices":
         yield from (f"{one['label']}: {one['detail']}" for one in block["items"])
     elif kind == "inquiry":

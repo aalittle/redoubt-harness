@@ -16,7 +16,7 @@ export function Flow({ block }: { block: Of<"flow"> }) {
       <p>
         {block.whole}: <strong>{block.value}</strong>
       </p>
-      {[true, false].map((deep) => {
+      {block.size > 0 && [true, false].map((deep) => {
         const drawn = drawing(block.branches, block.size, deep);
         return (
           <div key={`${deep}`} className={deep ? "flow deep" : "flow"} style={{ height: drawn.height }} aria-hidden="true">
