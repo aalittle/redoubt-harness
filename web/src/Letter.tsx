@@ -26,6 +26,7 @@ import { Ending, useAction } from "./shared";
 import { Review } from "./Review";
 import { Taught } from "./Taught";
 import { Ask, type Target, type Wanted } from "./Ask";
+import { holding } from "./Told";
 import { Ways } from "./Ways";
 import { FILES, LIMITS, looksAt, MODEL, REVIEW, spots, STEPS, TAUGHT, viewOf } from "./views";
 
@@ -201,7 +202,7 @@ export function Letter({
       <Part
         // What is open under a sentence that still says the same things outlives new figures. The
         // rest starts again.
-        key={block.type === "paragraph" ? holding(block, index) : `${shown.run_id} ${index}`}
+        key={block.type === "paragraph" ? `${index} ${holding(block)}` : `${shown.run_id} ${index}`}
         block={block}
         shown={shown}
         around={around}
@@ -351,10 +352,6 @@ function Coming({ waiting }: { waiting: boolean }) {
     </div>
   );
 }
-
-/** A sentence is the same one while its numbers come from the same questions. */
-const holding = ({ said }: Extract<Block, { type: "paragraph" }>, index: number) =>
-  `${index} ${said.map((piece) => (typeof piece === "string" ? "" : piece.question)).join(" ")}`;
 
 const same = (a: ScreenShown, b: ScreenShown) =>
   JSON.stringify([a.view, a.error, a.questions]) === JSON.stringify([b.view, b.error, b.questions]);

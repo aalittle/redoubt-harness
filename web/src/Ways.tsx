@@ -2,7 +2,7 @@ import type { Way } from "./api";
 import { pressed, useAsk } from "./AtOnce";
 import { Message } from "./messages";
 import { Button } from "./parts";
-import { useAction } from "./shared";
+import { useAction, useMeant } from "./shared";
 
 /** The buttons that settle what a paragraph says. Only an owner is shown them. */
 export function Ways({
@@ -16,6 +16,8 @@ export function Ways({
 }) {
   const ask = useAsk();
   const { busy, note, act } = useAction();
+  // Once one is saved, the next question's buttons can stand in the same place.
+  const meant = useMeant(ways.map(({ form, values }) => pressed(form, values)).join(" "));
   return (
     <div>
       <Message note={note} />
@@ -27,7 +29,7 @@ export function Ways({
               Waiting in To do
             </Button>
           ) : (
-            <Button key={key} className="small" busy={busy} onClick={() => void act(() => ask(way.form, way.values))}>
+            <Button key={key} className="small" busy={busy} onClick={() => meant() && void act(() => ask(way.form, way.values))}>
               {way.label}
             </Button>
           );

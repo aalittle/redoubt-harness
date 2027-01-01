@@ -281,12 +281,17 @@ def test_the_letter_gives_an_owner_the_buttons_on_its_rows_and_paragraphs() -> N
 def test_every_page_draws_a_paragraphs_first_words_and_its_buttons() -> None:
     """A page that left them out would say "Choose one" with nothing to choose."""
     figures = " ".join((WEB / "src" / "Figures.tsx").read_text().split())
-    sentences = figures.split("function Sentences(")[1].split("function ")[0]
+    sentences = figures.split("function Passage(")[1].split("function ")[0]
     assert "start={block.start}" in sentences
     assert "{owner && block.ways.length > 0 && <Ways ways={block.ways}" in sentences
     drawn = figures.replace(sentences, "")
     assert "block={led}" in drawn and "said={led.said}" not in drawn  # the one above the filters
     assert "said={block.said}" not in drawn  # and those among the blocks
+    assert drawn.count("<Passage block={block.about} around={around} />") == 2  # an inquiry's
+    # An error beside the buttons outlives the new figures that come right after it.
+    assert "run_id" not in "".join(re.findall(r"<Passage key=.*?/>", drawn))
+    ways = (WEB / "src" / "Ways.tsx").read_text()
+    assert "useMeant(" in ways and "meant() && void act(" in ways
     told = (WEB / "src" / "Told.tsx").read_text()
     assert "<strong>{start}</strong>" in told and "{children}" in told
 

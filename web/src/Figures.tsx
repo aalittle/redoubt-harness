@@ -23,7 +23,7 @@ import { Past } from "./Past";
 import { headed, written } from "./cells";
 import { Amount, Named, SeeRows, Unfolds, useUnfold } from "./SeeRows";
 import type { Target } from "./Ask";
-import { Told, useTold } from "./Told";
+import { holding, useTold, Told } from "./Told";
 import { Ways } from "./Ways";
 import { Grids } from "./Grids";
 import { Button } from "./parts";
@@ -218,7 +218,7 @@ export function Figures({
           )}
           {led && (
             <Unfolding pick={pick} shown={shown} around={around}>
-              <Sentences key={shown.run_id} block={led} around={around} />
+              <Passage key={`${pick} ${holding(led)}`} block={led} around={around} />
             </Unfolding>
           )}
           {filters && (
@@ -290,12 +290,12 @@ export const explains = (blocks: Block[], page = "figures") => [
 ];
 
 /** A paragraph among a screen's blocks, and the buttons that settle what it says. */
-function Sentences({
+function Passage({
   block,
   onPick,
   around: { owner, asked, onReview, onGo },
 }: {
-  block: Of<"paragraph">;
+  block: Sentences;
   onPick?: (pick: string) => void;
   around: Around;
 }) {
@@ -336,7 +336,7 @@ function Blocks({
       )}
       {view.blocks.map((block, index) =>
         block.type === "paragraph" && led && index === 0 ? null : block.type === "paragraph" ? (
-          <Sentences key={`${shown.run_id} ${index}`} block={block} onPick={onCloser} around={around} />
+          <Passage key={`${pick} ${index} ${holding(block)}`} block={block} onPick={onCloser} around={around} />
         ) : block.type === "past" ? (
           <Past key={index} block={block} onGo={around.onGo && ((to) => around.onGo?.(to, block.question))} />
         ) : block.type === "flow" ? (
@@ -349,11 +349,11 @@ function Blocks({
             onLook={around.onLook}
             onSteps={around.onSteps}
           >
-            <Told said={block.about.said} />
+            <Passage block={block.about} around={around} />
           </Why>
         ) : block.type === "inquiry" && around.onLook ? (
           <Offer key={index} block={block} model={around.pack.no_model === null} onLook={around.onLook}>
-            <Told said={block.about.said} />
+            <Passage block={block.about} around={around} />
           </Offer>
         ) : block.type === "listing" ? (
           <Parts

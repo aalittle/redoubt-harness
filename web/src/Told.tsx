@@ -67,6 +67,11 @@ export function useTold(
   };
 }
 
+/** A sentence is the same one while its numbers come from the same questions. As a key, it keeps what
+ * is open under it, and what was said about its buttons, when the figures are read again. */
+export const holding = ({ said }: Pick<Said, "said">) =>
+  said.map((piece) => (typeof piece === "string" ? "" : piece.question)).join(" ");
+
 /** Sentences among a screen's blocks. */
 export function Told({
   start = "",
