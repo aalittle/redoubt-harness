@@ -171,7 +171,7 @@ export function Proofs({
         <p className="note bad">
           <span>None of these can be confirmed. {problem}</span>
           <Button className="link" busy={checking} onClick={again}>
-            {checking ? "Checking…" : "Check again"}
+            Check again
           </Button>
         </p>
       )}

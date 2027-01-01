@@ -56,7 +56,7 @@ export function Banner({ trouble, onLook }: { trouble: Trouble | null; onLook: (
             <p>{words.todo}</p>
           </div>
           <Button busy={busy} onClick={() => void look(trouble)}>
-            {busy ? "Looking…" : words.button}
+            {words.button}
           </Button>
         </section>
       )}
