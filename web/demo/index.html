@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try Redoubt</title>
+<meta name="description" content="Redoubt Home with a made-up house, to press and ask. It runs in your browser alone.">
+<link rel="icon" href="../logo/tab.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: "Mona Sans"; src: url(../fonts/mona-sans.woff2) format("woff2"); font-weight: 200 900; font-stretch: 75% 125%; font-display: swap; }
+:root { --ground: #fff; --ink: #1b1f1d; --quiet: #55605a; --line: #d8dedb; --act: #1d5c43; }
+@media (prefers-color-scheme: dark) { :root { --ground: #161a18; --ink: #eef2f0; --quiet: #a9b4ae; --line: #343c38; --act: #8fd3b4; } }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; height: 100dvh; font: 15px/22px "Mona Sans", system-ui, sans-serif; color: var(--ink); background: var(--ground); }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+h1 { margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; }
+p { margin: 0; color: var(--quiet); font-size: 13px; line-height: 18px; }
+.says { flex: 1 1 320px; }
+nav { display: flex; gap: 16px; }
+a, button { font: inherit; font-size: 13px; color: var(--act); background: none; border: 0; padding: 0; min-height: 32px; display: inline-flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--act); outline-offset: 2px; }
+@media (max-width: 700px) { header { gap: 0 16px; padding: 6px 14px; } .says { flex-basis: 100%; } }
+iframe { flex: 1; width: 100%; min-height: 0; border: 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="says">
+    <h1>A demo of Redoubt, with a made-up house</h1>
+    <p>The AI’s answers were recorded. Nothing you do here leaves your browser.</p>
+  </div>
+  <nav aria-label="Demo">
+    <button type="button" id="again">Start again</button>
+    <a href="../">About Redoubt</a>
+  </nav>
+</header>
+<iframe id="app" src="app/" title="Redoubt Home"></iframe>
+<script>
+  document.getElementById("again").addEventListener("click", () => {
+    const app = document.getElementById("app");
+    app.src = "app/"; // what it knew goes with the page
+    app.focus();
+  });
+</script>
+</body>
+</html>

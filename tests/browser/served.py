@@ -34,7 +34,7 @@ Visit = Callable[[Redoubt], Page]
 
 
 @contextmanager
-def running(settings: DbSettings, folder: Path, apps: str) -> Iterator[Redoubt]:
+def running(settings: DbSettings, folder: Path, apps: str, *more: str) -> Iterator[Redoubt]:
     with socket.socket() as free:
         free.bind(("127.0.0.1", 0))
         port = free.getsockname()[1]
@@ -50,7 +50,7 @@ def running(settings: DbSettings, folder: Path, apps: str) -> Iterator[Redoubt]:
     }
     said = folder / "server.log"
     with said.open("w") as log:
-        command = [sys.executable, str(SERVE), apps, "--port", str(port)]
+        command = [sys.executable, str(SERVE), apps, *more, "--port", str(port)]
         server = subprocess.Popen(command, env=env, stdout=log, stderr=subprocess.STDOUT)
     try:
         yield Redoubt(settings, _link(server, port, said))

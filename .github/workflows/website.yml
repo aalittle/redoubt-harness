@@ -1,11 +1,12 @@
 name: Website
 
-# Puts site/ on GitHub Pages, as it stands: nothing is built. It runs after a merge that changes the
-# site, and by hand. Pages must be on first, with "GitHub Actions" as its source (docs/website.md).
+# Puts site/ on GitHub Pages, with the demo, which is made from the app each time (ADR 0186). It runs
+# after a merge that changes either, and by hand. Pages must be on first, with "GitHub Actions" as its
+# source (docs/website.md).
 on:
   push:
     branches: [main]
-    paths: [site/**, .github/workflows/website.yml]
+    paths: [site/**, web/**, src/**, examples/**, scripts/website_demo.py, .github/workflows/website.yml]
   workflow_dispatch:
 
 permissions:
@@ -16,23 +17,44 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  # Runs the app and the packages it is built from, so it gets nothing that it could publish with.
+  make:
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      UV_PYTHON_PREFERENCE: only-managed
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.12.3"
+          enable-cache: true
+      # As in ci.yml: a random password for each role, for as long as this job lasts.
+      - name: generate database passwords
+        run: |
+          for name in $(grep -oE '^[A-Z_]+_PASSWORD' .env.example); do
+            echo "$name=$(openssl rand -hex 24)"
+          done > .env
+      - run: docker compose up --detach --wait --wait-timeout 60 postgres
+      - run: uv run --locked python web/build.py
+      - run: uv run --locked python scripts/website_demo.py
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+
+  publish:
+    needs: make
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
-      contents: read
       pages: write      # to publish
       id-token: write   # Pages checks with it that this workflow made the files
     environment:
       name: github-pages
       url: ${{ steps.publish.outputs.page_url }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with:
-          path: site
       - id: publish
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
