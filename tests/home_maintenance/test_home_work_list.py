@@ -397,7 +397,7 @@ def test_what_is_done_or_comes_back_or_is_gone_cannot_be_removed(
     assert web.value("select count(*) from repair where id = 2") == 1
 
 
-def test_only_what_loses_nothing_may_hide_its_undo(owner: Browser) -> None:
+def test_only_what_loses_nothing_may_hide_its_undo(owner: Browser, home: Home) -> None:
     def hides(form: str, **values: str) -> bool:
         return ask(owner, form, **values).json()["mendable"]
 
@@ -408,6 +408,13 @@ def test_only_what_loses_nothing_may_hide_its_undo(owner: Browser) -> None:
     # What was typed would be gone for good.
     assert not hides("repair_removed", row=FAN)
     assert not hides("work_edited", row=FAN, field="details", value="Another text")
+    # A date can be chosen again only while it is ahead.
+    save(owner, "work_edited", row=SHED, field="do_by", value="Spring 2027")
+    assert hides("work_edited", row=SHED, field="do_by", value="No date")
+    old = "update repair set do_by = '2020-12-31', do_by_span = 'year' where id = %s"
+    home.conn.execute(old, (int(SHED[1:]),))
+    assert not hides("work_edited", row=SHED, field="do_by", value="No date")
+    assert hides("work_edited", row=SHED, field="who", value="Ourselves")
     save(owner, "work_list_done", row=SHED)
     assert not hides("work_reopened", row=SHED)
 

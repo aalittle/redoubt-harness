@@ -558,8 +558,11 @@ class EditForm(_Unlisted):
         if all(now.get(name) == one for name, one in _columns(row[0], field, value).items()):
             raise SurfaceError("That is what it says already")
         payload = {"row": row, "field": field, "value": value}
-        # What was written about it is long, and gone once it is written over.
-        mendable = field != "details"
+        # What was written about it is long, and gone once it is written over. A date that
+        # has passed can't be chosen again.
+        was = f"{now.get('do_by_span')} {now['do_by']}" if now.get("do_by") else None
+        passed = was is not None and was not in spans(self._today()).values()
+        mendable = field != "details" and not (field == "do_by" and passed)
         return Draft(EDITED, payload, 1, undo=TAKEN_BACK, said=said, mendable=mendable)
 
     def _no_other(self, conn: Connection, id: int, on: str) -> None:

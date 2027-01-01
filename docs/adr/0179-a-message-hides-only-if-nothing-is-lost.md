@@ -12,7 +12,7 @@ The newest message with Undo stood over the bottom of the page until the next ch
 - **A message hides after 10 seconds.** If the pointer or the keyboard is on it then, it gets 3 seconds more, as often as needed. A press with a pointer also moves the focus there. That doesn't count.
 - **If the Undo is the only way back, it does not.** It stays until it is closed, or until the next change or 20 seconds, whichever is later. Opening another page after 20 seconds takes it away too, as before.
 - **The app says which changes these are.** `Draft.mendable` and `QueueView.mendable` say that a change can also be changed back on a page of the app. Without them the message stays, so an app that says nothing loses nothing.
-- In the sample app, removing an item, writing over what is known about it, and "not done after all" are not mendable. Each loses something that was typed.
+- In the sample app, removing an item, writing over what is known about it, changing a "Do by" that can no longer be chosen, and "not done after all" are not mendable. Each loses something that can't be chosen again.
 
 ## Rejected
 
