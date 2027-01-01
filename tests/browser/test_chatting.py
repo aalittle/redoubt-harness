@@ -7,6 +7,8 @@ from playwright.sync_api import Page, expect
 from served import Redoubt, Visit
 from steps import enter, press, said
 
+from redoubt.api.guard import COOKIE
+
 JOBS = "select count(*) from pack_home_maintenance.job"
 BASEMENT = "SELECT item FROM home.jobs WHERE place = 'Basement' GROUP BY item ORDER BY item"
 
@@ -159,3 +161,29 @@ def test_the_chat_asks_who_it_is(both: Redoubt, model: Model, visit: Visit) -> N
     expect(page.get_by_role("heading", name="Ask anything.")).to_be_visible()
     expect(page.get_by_text("A question of Sam")).to_have_count(0)
     expect(page.get_by_text("It can only read.")).to_be_visible()
+
+
+def test_the_address_of_a_chat_outlasts_the_question_of_who_it_is(
+    both: Redoubt, model: Model, visit: Visit
+) -> None:
+    """The page forgets who is there after twelve hours. A bookmark still leads to its own chat."""
+    both.add_viewer("Robin")
+    page = visit(both)
+    page.get_by_role("link", name="Chat", exact=True).click()
+    page.get_by_role("button", name="Sam, owner").click()
+    model.says("One.", "Two.")
+    ask(page, "The first question")
+    expect(page.get_by_text("One.", exact=True).first).to_be_visible()
+    expect(page).to_have_url(re.compile("/chat/#/.+"))
+    bookmark = page.url
+    page.get_by_role("button", name="New chat").click()
+    expect(page.get_by_role("heading", name="Ask anything.")).to_be_visible()
+    ask(page, "The second question")
+    expect(page.get_by_text("Two.", exact=True).first).to_be_visible()
+
+    page.goto("about:blank")
+    page.context.clear_cookies(name=COOKIE)
+    page.goto(bookmark)
+    page.get_by_role("button", name="Sam, owner").click()
+    expect(page.get_by_text("One.", exact=True).first).to_be_visible()
+    expect(page).to_have_url(bookmark)

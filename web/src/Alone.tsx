@@ -61,7 +61,9 @@ export function Alone({
     act(async () => {
       try {
         setToken((await post<{ csrf: string }>("/api/session", { member: id }, false)).csrf);
-        nameNoChat(); // before the chat of the next member begins, or it would ask for that one
+        // Before the chat of the next member begins, or it would ask for that one. With nobody here
+        // yet, the address is where this person wants to be.
+        if (before.current && before.current !== id) nameNoChat();
       } finally {
         // As in an app's page: it may have happened and only the reply been lost.
         setSwitches((n) => n + 1);
