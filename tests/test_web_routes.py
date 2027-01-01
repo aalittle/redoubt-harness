@@ -63,7 +63,7 @@ def until[T](look: Callable[[], T], done: Callable[[T], bool]) -> T:
 def test_the_page_learns_what_the_app_has(owner: Browser) -> None:
     pack = owner.http.get("/api/pack").json()
     assert pack["queue"] == {"title": "Crops"} and pack["starting"] is True
-    assert [form["name"] for form in pack["forms"]] == ["crop", "remove_crops"]
+    assert [form["name"] for form in pack["forms"]] == ["crop", "remove_crops", "unfile"]
     assert [field["name"] for field in pack["forms"][0]["fields"]] == ["names"]
     assert (pack["importer"]["questions"], pack["importer"]["intro"]) == (
         3,

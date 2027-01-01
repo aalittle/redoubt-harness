@@ -97,7 +97,7 @@ fail_under = 80
 # The same for the page (ADR 0181). scripts/check_page_coverage.py compares it. It goes up with each
 # piece of work on the page's tests, to 80, and never down.
 [tool.page_coverage]
-fail_under = 68
+fail_under = 77
 
 [dependency-groups]
 dev = [

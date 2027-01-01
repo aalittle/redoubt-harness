@@ -41,8 +41,10 @@ def said(page: Page, words: str) -> None:
     expect(page.get_by_role("status").filter(has_text=words).last).to_be_visible()
 
 
-def undo(page: Page) -> None:
-    press(page.get_by_role("button", name=re.compile("^Undo")).last)
+def undo(page: Page, words: str = "") -> None:
+    """Undo what was just said, or the message with these words if there are several."""
+    button = page.get_by_role("button", name=re.compile("^Undo"))
+    press(button.filter(has_text=words).last)
     said(page, "Undone.")
 
 
@@ -52,3 +54,8 @@ def loaded(page: Page) -> None:
     expect(main.get_by_role("heading").first).to_be_visible()
     expect(main.locator("[aria-busy=true], .loading")).to_have_count(0)
     expect(main.locator(".failed, .note.bad")).to_have_count(0)
+
+
+def as_person(page: Page, who: str) -> None:
+    choose(page, re.compile("^Who uses this page"), who)
+    expect(page.get_by_role("combobox", name=re.compile("^Who uses"))).to_have_text(who)

@@ -29,6 +29,15 @@ class Redoubt:
         with self.settings.connect(SUPERUSER, autocommit=True) as conn:
             return conn.execute(query.encode()).fetchall()
 
+    def add_viewer(self, name: str) -> None:
+        with self.settings.connect(SUPERUSER, autocommit=True) as conn:
+            conn.execute(
+                "with u as (insert into app_user (display_name) values (%s) returning id)"
+                " insert into membership (household_id, user_id, role)"
+                " select h.id, u.id, 'viewer' from household h, u",
+                (name,),
+            )
+
 
 Visit = Callable[[Redoubt], Page]
 

@@ -197,7 +197,7 @@ class CropQueue:
             for row in rows
         ]
         crops = conn.execute("select name from crop order by name").fetchall()
-        return QueueView(items, [row[0] for row in crops])
+        return QueueView(items, [row[0] for row in crops], undo=UnfileForm.name)
 
     def refresh(self, conn: Connection, member: Member, trace_root: Path) -> str:
         def work() -> tuple[int, str]:
@@ -366,6 +366,17 @@ class RemoveCropsForm:
         return Draft("remove_crops", {"change": values.get("change", "")})
 
 
+class UnfileForm:
+    name = "unfile"
+    title = "Take back which crop it was"
+
+    def fields(self, conn: Connection) -> Sequence[FormField]:
+        return []
+
+    def draft(self, conn: Connection, values: Mapping[str, str]) -> Draft:
+        return Draft("take_back", {"change": values.get("change", "")})
+
+
 class FirstCrops:
     title = "Your crops"
     form = "crop"
@@ -526,7 +537,7 @@ def build_surface() -> PackSurface:
         called="Allotment",
         letter=GardenLetter(),
         queue=CropQueue(),
-        forms=(CropForm(), RemoveCropsForm()),
+        forms=(CropForm(), RemoveCropsForm(), UnfileForm()),
         teaches=(CropForm.name,),
         importer=HarvestImporter(),
         starting=FirstCrops(),
