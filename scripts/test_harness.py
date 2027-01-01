@@ -6,6 +6,8 @@ It builds the harness's package and installs it, with the locked versions of eve
 environment of its own. The sample app is a package too, and is not in it. The tests
 in tests/home_maintenance/ need the sample app and are left out.
 See docs/adr/0105-harness-tests-need-no-real-app.md.
+
+With COVERAGE_FILE set, as scripts/check.sh does, it also counts the lines that the tests run.
 """
 
 import os
@@ -18,11 +20,15 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = "home_maintenance"
 # Without this check, an app that got in some other way would make the run prove nothing.
 RUN = f"""
-import importlib.util, sys
+import importlib.util, os, sys
 if importlib.util.find_spec("{APP}"):
     sys.exit("{APP} is installed here, so this can't show that the harness works without it")
-import pytest
-sys.exit(pytest.main(sys.argv[1:]))
+import coverage, pytest
+if not os.environ.get("COVERAGE_FILE"):
+    sys.exit(pytest.main(sys.argv[1:]))
+with coverage.Coverage().collect():
+    result = pytest.main(sys.argv[1:])
+sys.exit(result)
 """
 
 

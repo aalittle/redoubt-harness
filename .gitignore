@@ -12,4 +12,7 @@ node_modules/
 web/out/
 src/redoubt/api/page/
 .pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
 .ruff_cache/
