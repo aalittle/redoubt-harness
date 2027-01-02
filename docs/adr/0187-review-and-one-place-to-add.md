@@ -12,7 +12,7 @@ Redoubt Home had two places to add things. The Work list saved a repair at once,
 
 1. **The page is called Review,** in every app. It holds what Redoubt asks a person to decide. "Work list" is what the house needs.
 2. **Review stands at the foot of the side, above Ask and Settings.** The places above it are the app's. These three are about Redoubt, and are the same in every app.
-3. **On a phone it is the last of the row along the bottom,** not behind Menu. Its number has to be in sight, or nobody knows that something waits.
+3. **On a phone it is the last of the row along the bottom,** not behind Menu. Its number has to be in sight, or nobody knows that something waits. An app that names no places can have more than four others. The rest of those are then behind Menu.
 4. **Everything a person adds to a house is added in the Work list:** a repair, work that comes back, and a note. Each is saved at once, with Undo, as the rest of that list is. A `Grid` can have more than one such button (`Grid.also`).
 5. **Work that is done is marked in its row.** The Done tab takes another day and the cost.
 6. **What a model proposes still waits in Review,** and so does what a person types in the chat. A model can't use the forms of the Work list.
@@ -29,4 +29,4 @@ Redoubt Home had two places to add things. The Work list saved a repair at once,
 
 - An old bookmark of Add to the log opens the first page.
 - A note is no row in the Work list. After it is saved, the message with Undo is what says so, and it is listed under What was noticed, as before.
-- A note, or work that comes back, that a person adds by hand is no longer looked at twice before it is saved. The message with Undo stays until it is closed, because the page has no other way to take either back.
+- A note, or work that comes back, that a person adds by hand is no longer looked at twice before it is saved. The message with Undo stays until another change is saved, and for 20 seconds at least. After that the page has no way to take either back, as it had none once they were approved (#219).

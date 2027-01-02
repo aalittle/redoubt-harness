@@ -435,7 +435,7 @@ body:has(> .last:not(:empty, .fades)) > .desk { pointer-events: none; }
   .side [aria-current]:focus-visible::before { content: none; } /* the ring is there */
   .side a:focus-visible { outline-color: var(--side-ink); outline-offset: -4px; }
   .side .rest { margin-top: auto; padding-top: 48px; }
-  .side .menu, .five .review { display: none; }
+  .side .menu, .five .review, .rest .extra { display: none; }
   .side .who { margin-top: 12px; padding-left: 12px; }
   .side .list { flex: 1; min-width: 0; }
   .side .list:focus-within { outline: 1px solid var(--side-ink); outline-offset: 2px; border-radius: 4px; }
@@ -454,7 +454,7 @@ body:has(> .last:not(:empty, .fades)) > .desk { pointer-events: none; }
   .five a:focus-visible { outline-color: var(--side-ink); outline-offset: -4px; }
   .five .count { min-width: 20px; padding: 0 4px; line-height: 20px; }
   .rest > nav { display: flex; align-items: center; gap: 20px; }
-  .rest .review { display: none; } /* it is along the bottom, with its number */
+  .rest .review, .five .extra { display: none; } /* Review is along the bottom, with its number, and what has no room there is in the menu */
   .rest a { display: flex; align-items: center; min-height: 44px; }
   .rest a, .rest .link { color: inherit; text-decoration: underline; text-decoration-color: var(--name); text-underline-offset: 0.17em; }
   #menu { position: absolute; top: 100%; right: 16px; width: min(320px, calc(100vw - 32px)); padding: 12px 20px; border: 1px solid var(--quiet); border-radius: 8px; background: var(--ground); color: var(--ink); }

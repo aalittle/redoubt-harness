@@ -58,6 +58,10 @@ export const titleOf = (view: Pick<View, "title"> | null, app: string) => (view 
 /** Whether a tab with only part of a screen is the one for this `pick`. */
 export const within = (parts: string[], pick: string) => pick.split(".").some((word) => parts.includes(word));
 
+/** The places that the row along the bottom of a phone has no room for, beside Review. They are behind
+ * Menu there. Only an app that names no places can have so many. */
+export const without = (all: Spot[]): Spot[] => all.filter(({ id, five }) => five && id !== REVIEW).slice(4);
+
 /** The view to show for what the address says, which can be an old one or a wrong one, and the place
  * it is in. An address from someone who may do more still opens, and then it is in no place. */
 export const viewOf = (pack: Pack, name: string | null, pick: string | null, owner: boolean): View & { place: string } => {

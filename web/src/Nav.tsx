@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Button } from "./parts";
 import { useMenu } from "./useMenu";
-import { REVIEW, type Spot, type View } from "./views";
+import { REVIEW, type Spot, type View, without } from "./views";
 
 /** The way to every place: down the side, and on a narrow screen five along the bottom, with the
  * rest behind Menu at the top. Review is in both lists, and globals.css shows one of them: at the
@@ -23,8 +23,9 @@ export function Nav({
 }) {
   const { open, setOpen, box, onKeyDown } = useMenu<HTMLDivElement>(); // of a narrow screen
 
+  const extra = new Set(without(spots).map(({ id }) => id));
   const link = ({ id, title, views }: Spot) => (
-    <li key={id} className={id === REVIEW ? "review" : undefined}>
+    <li key={id} className={id === REVIEW ? "review" : extra.has(id) ? "extra" : undefined}>
       <a href={to(views[0] as View)} aria-current={id === here ? "page" : undefined} onClick={() => setOpen(false)}>
         <span>{title}</span>
         {id === REVIEW && waiting !== null && waiting > 0 && (
@@ -55,7 +56,7 @@ export function Nav({
             Menu
           </Button>
           <div id="menu">
-            <ul>{others.filter(({ id }) => id !== "ask").map(link)}</ul>
+            <ul>{[...without(spots), ...others.filter(({ id }) => id !== "ask")].map(link)}</ul>
             {children}
           </div>
         </nav>

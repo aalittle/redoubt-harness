@@ -78,6 +78,18 @@ def test_everything_has_a_place_and_the_five_come_first() -> None:
     assert five == ["Overview", "Beds", "Look back", "Plan", "Review"]
 
 
+def test_review_keeps_its_place_on_a_phone_when_an_app_has_many_screens() -> None:
+    """Four others fit beside it. The rest are behind Menu there, and still down the side."""
+    many = [{"name": name, "title": name} for name in ("a", "b", "c", "d", "e")]
+    pack = json.dumps({**NO_PLACES, "screens": many})
+    call = f"(({{ without, spots }}) => without(spots({pack}, true)))"
+    views = json.dumps((WEB / "views.ts").as_uri())
+    assert [one["title"] for one in run(f"{call}(await import({views}))")] == ["d", "e"]
+    assert run(f"{call}(await import({views}))".replace(pack, json.dumps(FULL))) == []
+    assert ".five .review, .rest .extra { display: none; }" in STYLES
+    assert ".rest .review, .five .extra { display: none; }" in STYLES
+
+
 def test_who_can_only_look_has_nothing_to_do_and_adds_no_file() -> None:
     assert set(places(FULL)) - set(places(FULL, owner=False)) == {"Review", "Add a list"}
 
