@@ -43,7 +43,7 @@ type Around = {
   name: string; // the screen
   pack: Pack;
   owner: boolean;
-  asked: ReadonlySet<string>; // changes that now wait in To do
+  asked: ReadonlySet<string>; // changes that now wait in Review
   onReview: () => void;
   onSteps: (open: Target) => void;
   onLook?: (pick: string) => Promise<void>;
@@ -628,7 +628,7 @@ export function Looks({
                 <SeeRows question={item.question} of={item.label} />
                 {asked.has(key) ? (
                   <Button className="small" onClick={onReview}>
-                    Waiting in To do
+                    Waiting in Review
                   </Button>
                 ) : owner && (
                   <Button className="small" busy={busy} onClick={() => meant() && void act(() => ask(item.form, item.values))}>
@@ -782,7 +782,7 @@ export function Rows({
                     <td role="cell">
                       {asked.has(keyOf(row)) ? (
                         <Button className="small" onClick={onReview}>
-                          Waiting in To do
+                          Waiting in Review
                         </Button>
                       ) : (
                         <Button className="small" busy={busy} onClick={() => void act(() => ask(action.form, wanted(row)))}>

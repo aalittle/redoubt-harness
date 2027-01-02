@@ -46,7 +46,7 @@ def test_what_to_fix_first(both: Redoubt, visit: Visit) -> None:
         page.get_by_role("main").get_by_text("It is saved only if you approve it.")
     ).to_be_visible()
     assert both.stored(reminders) == [(0,)]
-    go(page, "To do")
+    go(page, "Review")
     press(page.get_by_role("button", name=re.compile("^Approve")))
     said(page, "Done: 1 row changed.")
     assert both.stored(reminders) == [(1,)]
@@ -56,11 +56,11 @@ def test_to_do(both: Redoubt, visit: Visit) -> None:
     """Late work is said to be done with one button. It is stored once a person approves it."""
     before = both.stored(WORK)
     page = visit(both)
-    enter(page, "Home", "To do")
+    enter(page, "Home", "Review")
     expect(page.get_by_role("heading", name="3 things need you.")).to_be_visible()
     row = page.get_by_role("main").get_by_role("listitem").filter(has_text=LATE)
     press(row.get_by_role("button", name="I did this today"))
-    expect(row.get_by_role("button", name="Waiting in To do")).to_be_visible()
+    expect(row.get_by_role("button", name="Waiting in Review")).to_be_visible()
     assert both.stored(WORK) == before
     press(page.get_by_role("button", name="Approve: Work done, 2026-11-02"))
     said(page, "Done: 1 row changed.")
@@ -87,19 +87,55 @@ def test_work_list(both: Redoubt, visit: Visit) -> None:
     assert both.stored(stored) == [("soon",)]
 
 
-def test_add_a_note(both: Redoubt, visit: Visit) -> None:
-    """What somebody noticed is stored once a person approves it, and not before."""
+def test_add_to_the_work_list(both: Redoubt, visit: Visit) -> None:
+    """A note, and work that comes back, are saved on the press. Undo takes each out again."""
     notes = "select said from pack_home_maintenance.noticed where said like 'It beeps%%'"
+    jobs = "select every_days from pack_home_maintenance.job where name = 'Oil the chain'"
     page = visit(both)
-    enter(page, "Home", "Add to the log")
-    page.get_by_role("textbox", name="What you noticed").fill("It beeps at night")
-    page.get_by_role("button", name="Add the note").click()
-    said(page, "Nothing has changed yet.")
-    assert both.stored(notes) == []
-    go(page, "To do")
-    press(page.get_by_role("button", name=re.compile("^Approve: Note, Smoke alarms")))
-    said(page, "Done: 1 row changed.")
+    enter(page, "Home", "Work list")
+    press(page.get_by_role("button", name="Add a note"))
+    form = page.get_by_role("form", name="Add a note")
+    choose(page, "About", "Smoke alarms")
+    form.get_by_role("textbox", name="What you noticed").fill("It beeps at night")
+    press(form.get_by_role("button", name="Add the note"))
+    said(page, "Saved. The note about Smoke alarms is in the log.")
     assert both.stored(notes) == [("It beeps at night",)]
+    expect(page.get_by_role("button", name="Add a note")).to_be_focused()
+    undo(page)
+    assert both.stored(notes) == []
+
+    press(page.get_by_role("button", name="Add work that comes back"))
+    form = page.get_by_role("form", name="Add work that comes back")
+    form.get_by_role("textbox", name="About").fill("Garage door")
+    form.get_by_role("textbox", name="Work", exact=True).fill("Oil the chain")
+    form.get_by_role("textbox", name="How often").fill("every 6 months")
+    form.get_by_role("textbox", name="Day it was last done").fill("today")
+    press(form.get_by_role("button", name="Add the work"))
+    said(page, "Garage door: Oil the chain is on the list. It is due on")
+    assert both.stored(jobs) == [(180,)]
+    # It isn't due for months, and is shown all the same, or it would seem to be lost.
+    row = page.get_by_role("button", name="Garage door: Oil the chain", exact=True)
+    expect(row).to_be_focused()
+    undo(page)
+    expect(row).to_have_count(0)
+    assert both.stored(jobs) == []
+
+
+def test_review_is_at_the_foot_of_the_menu(both: Redoubt, visit: Visit) -> None:
+    """Above Ask on a computer, and last in the row of a phone, each time with its number."""
+    page = visit(both)
+    enter(page, "Home")
+    loaded(page)
+    foot = page.get_by_role("navigation", name="More places").get_by_role("link")
+    places = page.get_by_role("navigation", name="Places", exact=True).get_by_role("link")
+    expect(foot).to_have_text(["Review3 waiting", "Ask", "Settings"])
+    expect(places).to_have_text(["Overview", "Work list", "Costs"])
+    page.set_viewport_size({"width": 320, "height": 640})
+    expect(places).to_have_text(["Overview", "Work list", "Costs", "Review3 waiting"])
+    expect(foot).to_have_text(["Ask"])
+    places.last.click()
+    expect(page.get_by_role("heading", name="3 things need you.")).to_be_visible()
+    expect(places.last).to_have_attribute("aria-current", "page")
 
 
 def test_costs(both: Redoubt, visit: Visit) -> None:

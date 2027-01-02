@@ -13,7 +13,7 @@ SORTED = (
 def test_one_question_at_a_time(planted: Redoubt, visit: Visit) -> None:
     """An answer is saved at once. Undo asks it again, and a row that was unticked is asked next."""
     page = visit(planted)
-    enter(page, "Allotment", "To do")
+    enter(page, "Allotment", "Review")
     squash = page.get_by_role("region", name="What is mystery squash?")
     expect(squash).to_be_visible()
     choose(page, "Choose a crop or hint for mystery squash", "Leeks")
@@ -43,7 +43,7 @@ def test_one_question_at_a_time(planted: Redoubt, visit: Visit) -> None:
 def test_signing_for_what_is_known(planted: Redoubt, visit: Visit) -> None:
     """What matches an earlier choice is signed for together. One can be asked about first."""
     page = visit(planted)
-    enter(page, "Allotment", "To do")
+    enter(page, "Allotment", "Review")
     press(page.get_by_role("button", name="Ask me about small leeks instead"))
     press(page.get_by_role("button", name="Yes, Leeks"))
     said(page, "1 harvest at small leeks is in Leeks.")
@@ -59,6 +59,6 @@ def test_signing_for_what_is_known(planted: Redoubt, visit: Visit) -> None:
 def test_looking_for_suggestions(planted: Redoubt, visit: Visit) -> None:
     """With no model, the rules are still looked at, and the page says what they found."""
     page = visit(planted)
-    enter(page, "Allotment", "To do")
+    enter(page, "Allotment", "Review")
     page.get_by_role("button", name="Look for suggestions").click()
     said(page, "0 suggested.")

@@ -435,7 +435,7 @@ body:has(> .last:not(:empty, .fades)) > .desk { pointer-events: none; }
   .side [aria-current]:focus-visible::before { content: none; } /* the ring is there */
   .side a:focus-visible { outline-color: var(--side-ink); outline-offset: -4px; }
   .side .rest { margin-top: auto; padding-top: 48px; }
-  .side .menu { display: none; }
+  .side .menu, .five .review { display: none; }
   .side .who { margin-top: 12px; padding-left: 12px; }
   .side .list { flex: 1; min-width: 0; }
   .side .list:focus-within { outline: 1px solid var(--side-ink); outline-offset: 2px; border-radius: 4px; }
@@ -454,6 +454,7 @@ body:has(> .last:not(:empty, .fades)) > .desk { pointer-events: none; }
   .five a:focus-visible { outline-color: var(--side-ink); outline-offset: -4px; }
   .five .count { min-width: 20px; padding: 0 4px; line-height: 20px; }
   .rest > nav { display: flex; align-items: center; gap: 20px; }
+  .rest .review { display: none; } /* it is along the bottom, with its number */
   .rest a { display: flex; align-items: center; min-height: 44px; }
   .rest a, .rest .link { color: inherit; text-decoration: underline; text-decoration-color: var(--name); text-underline-offset: 0.17em; }
   #menu { position: absolute; top: 100%; right: 16px; width: min(320px, calc(100vw - 32px)); padding: 12px 20px; border: 1px solid var(--quiet); border-radius: 8px; background: var(--ground); color: var(--ink); }
@@ -472,6 +473,7 @@ body:has(> .last:not(:empty, .fades)) > .desk { pointer-events: none; }
   .five { padding: 0 4px; }
   .five a { position: relative; }
   .five .count { position: absolute; top: 0; right: -8px; }
+  .five .review .count { right: 0; } /* the edge of the window is there */
 }
 
 /* The chat, beside every page, or over it where there is no room. src/beside.ts has the same width. */
@@ -1100,6 +1102,7 @@ button.part .what { text-decoration: underline; text-decoration-color: var(--qui
 .grids { display: grid; gap: 24px; }
 .grids > * { min-width: 0; }
 .grid-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px 24px; }
+.grid-top > .row { margin: 0; }
 .grid-tabs { display: flex; gap: 24px; }
 button.grid-tab { min-height: 44px; padding: 0; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--quiet); font-weight: 400; }
 button.grid-tab[aria-pressed="true"] { border-color: var(--act); color: var(--ink); font-weight: 600; }
@@ -1108,6 +1111,7 @@ button.grid-tab[aria-pressed="true"] { border-color: var(--act); color: var(--in
 .grid-opened .grid-add { padding: 16px 0 0; }
 .grid-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 0 16px; }
 .grid-fields :is(input, .list) { width: 100%; }
+.grid-fields .field { align-content: start; } /* a longer one beside it moves nothing in it */
 .grid-rows { display: grid; gap: 16px; }
 .grid-rows > * { min-width: 0; }
 .grid-rows > .note.empty { display: none; }

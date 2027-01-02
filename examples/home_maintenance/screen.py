@@ -35,22 +35,8 @@ from home_maintenance.house import (
     dollars,
 )
 from home_maintenance.log import (
-    DONE,
-    FIXED,
-    JOB,
-    NOTE,
-    REPAIR,
-    FixedForm,
     JobForm,
-    NoteForm,
-    RepairForm,
     WorkForm,
-    fixed_fields,
-    job_fields,
-    labels,
-    note_fields,
-    repair_fields,
-    work_fields,
 )
 from home_maintenance.reminders import Connection
 from home_maintenance.todo_screen import HouseNeeds, TodoScreen
@@ -66,9 +52,7 @@ from redoubt.app import (
     limited,
 )
 from redoubt.app.screens import (
-    Adding,
     Answers,
-    Block,
     Cause,
     ColumnName,
     Drafted,
@@ -90,7 +74,6 @@ from redoubt.app.screens import (
 )
 
 FIRST = "first"  # the one thing there is to look into
-ADD = "add"
 NO_MODEL = "There is no model to ask on this computer, so the checks ran in a fixed order."
 OPEN = "ask:"  # before a question in the person's own words
 LONGEST_PICK = 300
@@ -114,7 +97,6 @@ COLUMNS = {
 }
 # The rows behind the work that is listed, without the ids that code needs.
 WORK_ROWS = "SELECT item, job, done_on, cost FROM home.work ORDER BY done_on DESC"
-LATELY = 6  # the newest times that work was done
 Run = Callable[[str], ToolResult]
 
 
@@ -212,7 +194,7 @@ class HouseScreen:
                 "Repairs that are open",
                 [Row(one.title, one.estimate or Decimal(0), one.priced()) for one in still],
                 "repairs",
-                "" if still else "None. You can add one under Add to the log.",
+                "" if still else "None. You can add one in the Work list.",
             ),
             Listing(
                 "Reminders",
@@ -231,64 +213,10 @@ class HouseScreen:
                     for note in reversed(house.notes)
                 ],
                 "noticed",
-                "" if house.notes else "Nothing yet. You can add it under Add to the log.",
+                "" if house.notes else "Nothing yet. You can add a note in the Work list.",
             ),
         ]
         return ScreenView(headline, "", blocks)
-
-
-class AddScreen(HouseScreen):
-    """Where a person adds to the log. It has a place of its own, one press from the first page."""
-
-    name = ADD
-    title = "Add to the log"
-
-    def draw(self, answers: Answers) -> ScreenView:
-        by_sql = {q.reading.sql: answers[q.id] for q in self.questions()}
-        if any(answer is None for answer in by_sql.values()):
-            return ScreenView("The house log can't be read", "Try again in a moment.", [])
-        today = self._today()
-        house = House.read(lambda sql: by_sql[sql] or ToolResult({}), today)
-        if not house.jobs and not house.repairs:
-            return ScreenView("There is nothing to add to yet", "The house log is empty.", [])
-        still = labels([(one.id, one.title) for one in house.open()])
-        done = [
-            (on, one, cost)
-            for one in house.jobs
-            for on, cost in zip(one.done, one.costs, strict=True)
-        ]
-        done.sort(key=lambda each: each[0], reverse=True)
-        waits = "It waits in To do until you approve it."
-        blocks: list[Block] = [
-            Adding(NoteForm.title, NOTE, note_fields(house.items(), today), "Add the note", waits),
-            Adding(RepairForm.title, REPAIR, repair_fields(), "Add the repair", waits),
-            Adding(JobForm.title, JOB, job_fields(), "Add the job", waits),
-        ]
-        if house.jobs:
-            fields = work_fields([one.title for one in house.jobs], today)
-            blocks.append(Adding(WorkForm.title, DONE, fields, "Add the work", waits))
-        if still:
-            fields = fixed_fields(still, today)
-            blocks.append(Adding(FixedForm.title, FIXED, fields, "Mark it as fixed", waits))
-        blocks.append(
-            Listing(
-                "Work done lately",
-                [
-                    Row(
-                        f"{one.title}, {day(on)}",
-                        cost or Decimal(0),
-                        "cost not known" if cost is None else dollars(cost),
-                    )
-                    for on, one, cost in done[:LATELY]
-                ],
-                "work",
-            )
-        )
-        return ScreenView(
-            "What happened in the house?",
-            "Find out counts what you add, once you approve it.",
-            blocks,
-        )
 
 
 def _only(title: str, then: str) -> ScreenView:
@@ -493,7 +421,7 @@ def _found(answer: Answer, note: str = "", tried: Answer | None = None) -> Found
         causes = [when, *(Cause(one.said, none, "", rows=one.rows) for one in look.because)]
         on = day(house.remind_on(job))
         sums.append(("Reminder", on))
-        summary = f"A reminder for {on} waits in To do. It is saved only if you approve it."
+        summary = f"A reminder for {on} waits in Review. It is saved only if you approve it."
         if answer.proposal is None:
             summary = "No reminder was proposed."
     if not answer.by_agent and (left := unranked(house)):
@@ -630,14 +558,11 @@ def build_surface(run: Run, today: Callable[[], date], reader: HouseReader) -> P
         called="Redoubt Home",
         theme="pine",
         letter=HouseScreen(run, today),
-        to_do=TodoScreen(run, today, ADD),
+        to_do=TodoScreen(run, today, WorkScreen.name),
         needs=HouseNeeds(run, today),
-        screens=[WorkScreen(run, today), AddScreen(run, today), CostScreen(run, today)],
+        screens=[WorkScreen(run, today), CostScreen(run, today)],
         forms=[
-            NoteForm(today),
             WorkForm(today),
-            RepairForm(today),
-            FixedForm(today),
             JobForm(today),
             *deciding(today),
         ],

@@ -8,7 +8,7 @@ Redoubt Home uses every kind of block there is. There were more, and [ADR 0151](
 
 Found by fixed checks in code, and not by a model. Each is a question for you and may be nothing. The button beside one asks for the change that settles it.
 
-A `Notices` block. Each answer is a form of the app. Redoubt Home asks about late work this way, in To do.
+A `Notices` block. Each answer is a form of the app. Redoubt Home asks about late work this way, in Review.
 
 ## Amounts, and how they changed
 
@@ -18,7 +18,7 @@ A `Figure` is one number, and a press on it lists the rows that it counts. A `Pa
 
 Fixed rules look at facts Redoubt has, in a fixed order. No model runs. Nobody has to do any of these, so they are not in the count. Hiding one saves nothing.
 
-A `Suggestions` block, in the app's own fixed order, in `PackSurface.to_do`. Redoubt Home lists the work that is due next. `PackSurface.needs` says how much of To do counts as something that needs you.
+A `Suggestions` block, in the app's own fixed order, in `PackSurface.to_do`. Redoubt Home lists the work that is due next. `PackSurface.needs` says how much of Review counts as something that needs you.
 
 ## What an agent found
 
@@ -38,9 +38,9 @@ Each question is about this one file. What the file says by itself is not asked.
 
 The app says what it could not read from the file, and the page asks only that.
 
-## What waits in To do
+## What waits in Review
 
-What a rule or your earlier choices know is ready to sign for. What the model on this computer thinks is only a guess, and To do asks you about each one. A suggestion changes nothing until you approve it.
+What a rule or your earlier choices know is ready to sign for. What the model on this computer thinks is only a guess, and Review asks you about each one. A suggestion changes nothing until you approve it.
 
 `PackSurface.queue`. A suggestion from a rule, from an earlier choice and from a model are marked apart.
 

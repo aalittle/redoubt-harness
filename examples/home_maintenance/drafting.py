@@ -105,7 +105,7 @@ def draft(text: str, items: Sequence[str], *, repeats: bool = False) -> Adding |
         [replace(one, default=filled.get(one.name, one.default)) for one in job_fields()],
         "Add the job",
         "Code drafted this from the words above, and it can be wrong. Check how often, and what is"
-        " at risk. It waits in To do until you approve it.",
+        " at risk. It waits in Review until you approve it.",
     )
 
 

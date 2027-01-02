@@ -1,6 +1,7 @@
-"""What a person adds to the house log: something they noticed, work that was done, or a repair.
+"""What can be added to the house log: something that was noticed, work, and a repair.
 
-Each is a proposal, like the agent's reminder, so it is saved once a person approves it.
+Each is a proposal, like the agent's reminder, so it is saved once a person approves it. What a
+person adds in the work list is approved on the press (deciding.py). The rest waits in Review.
 """
 
 import re
@@ -333,22 +334,6 @@ def work_fields(jobs: Sequence[str], today: date) -> list[FormField]:
     ]
 
 
-def repair_fields() -> list[FormField]:
-    return [
-        FormField("item", "About", example="Roof"),
-        FormField("name", "What is wrong", example="Two shingles are missing"),
-        FormField("details", "More about it", required=False, example="On the north side"),
-        FormField("on", "Day you noticed it", "Leave it empty if you don't know.", required=False),
-        FormField(
-            "estimate",
-            "What it could cost",
-            "Leave it empty if you don't know.",
-            required=False,
-            example="400",
-        ),
-    ]
-
-
 def job_fields() -> list[FormField]:
     return [
         FormField("item", "About", example="Chimney"),
@@ -360,26 +345,6 @@ def job_fields() -> list[FormField]:
             "Day it was last done",
             "Leave it empty if you don't know. The work is then due now.",
             required=False,
-        ),
-    ]
-
-
-def fixed_fields(repairs: Sequence[str], today: date) -> list[FormField]:
-    return [
-        FormField("repair", "Repair", options=tuple(repairs)),
-        FormField(
-            "on",
-            "Day it was fixed",
-            "Empty it if you don't know.",
-            default=day(today),
-            required=False,
-        ),
-        FormField(
-            "cost",
-            "What it cost",
-            "Leave it empty if you don't know.",
-            required=False,
-            example="85",
         ),
     ]
 
@@ -447,30 +412,6 @@ class WorkForm:
         return Draft(DONE, payload, affected_rows=1)
 
 
-class RepairForm:
-    name = REPAIR
-    title = "Something to repair"
-
-    def __init__(self, today: Callable[[], date]) -> None:
-        self._today = today
-
-    def fields(self, conn: Connection) -> Sequence[FormField]:
-        return repair_fields()
-
-    def draft(self, conn: Connection, values: Mapping[str, str]) -> Draft:
-        about = short(values, "item", 80, "what it is about")
-        payload = {
-            "item": about,
-            "name": short(values, "name", 80, "what is wrong"),
-            "details": short(values, "details", DETAILS, "more about it", least=0),
-            "noticed_on": day_or_none(values.get("on", ""), self._today()),
-            "estimate_cents": read_cost(values.get("estimate", "")),
-        }
-        # A new thing is a row of its own, and the card says so.
-        rows = 1 if thing(conn, about) else 2
-        return Draft(REPAIR, payload, affected_rows=rows)
-
-
 class JobForm:
     name = JOB
     title = "Work that comes back"
@@ -497,44 +438,3 @@ class JobForm:
             raise SurfaceError("This job is on the list already")
         rows = 1 + (thing(conn, payload.item) is None) + (payload.last_done is not None)
         return Draft(JOB, payload.model_dump(mode="json"), affected_rows=rows)
-
-
-class FixedForm:
-    name = FIXED
-    title = "A repair that is fixed"
-
-    def __init__(self, today: Callable[[], date]) -> None:
-        self._today = today
-
-    def _open(self, conn: Connection) -> dict[str, int]:
-        rows = conn.execute(
-            "select r.id, i.name || ': ' || r.name from repair r join item i on i.id = r.item_id"
-            " where not r.fixed order by r.id"
-        ).fetchall()
-        return dict(
-            zip(labels([(id, title) for id, title in rows]), [id for id, _ in rows], strict=True)
-        )
-
-    def fields(self, conn: Connection) -> Sequence[FormField]:
-        still = self._open(conn)
-        return fixed_fields([*still], self._today()) if still else []
-
-    def draft(self, conn: Connection, values: Mapping[str, str]) -> Draft:
-        still = self._open(conn)
-        payload = {
-            "repair_id": still[_chosen(values, "repair", still, "the repair")],
-            "fixed_on": day_or_none(values.get("on", ""), self._today()),
-            "cost_cents": read_cost(values.get("cost", "")),
-        }
-        return Draft(FIXED, payload, affected_rows=1)
-
-
-def labels(repairs: Sequence[tuple[int, str]]) -> list[str]:
-    """What the list of open repairs calls each. Two can have the same words, so the second then
-    has its number too."""
-    seen: set[str] = set()
-    named: list[str] = []
-    for id, title in repairs:
-        named.append(f"{title} (number {id})" if title in seen else title)
-        seen.add(title)
-    return named

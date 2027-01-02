@@ -1,4 +1,4 @@
-"""What To do shows for the house: late work to settle, and work that comes up next."""
+"""What Review shows for the house: late work to settle, and work that comes up next."""
 
 from collections.abc import Callable, Sequence
 from datetime import date, timedelta
@@ -38,9 +38,9 @@ class TodoScreen:
     name = "to_do"
     title = "Late work"
 
-    def __init__(self, run: Run, today: Callable[[], date], add: str) -> None:
+    def __init__(self, run: Run, today: Callable[[], date], work: str) -> None:
         self._run, self._today = run, today
-        self._add = add  # the screen where work is added
+        self._work = work  # the screen where work is said to be done
 
     def run(self, sql: str) -> ToolResult:
         return self._run(sql)
@@ -76,7 +76,8 @@ class TodoScreen:
                 Notices(
                     "Is this late work done?",
                     [_notice(job, today) for job in waiting],
-                    "Was it another day, or do you know the cost? Use Add to the log.",
+                    "Was it another day, or do you know the cost? Press Done in the"
+                    " Work list. You can change both in its Done tab.",
                 )
             )
         soon = [job for job in house.due() if house.lateness(job) <= 0]
@@ -97,7 +98,7 @@ class TodoScreen:
     def _suggest(self, job: Job, today: date) -> Suggested:
         due = today + timedelta(days=-(job.late(today) or 0))
         about = Paragraph(["It is due on ", Fact(day(due), "jobs"), "."])
-        return Suggested(f"job-{job.id}", job.title, about, "Add it when it is done", self._add)
+        return Suggested(f"job-{job.id}", job.title, about, "Open the Work list", self._work)
 
 
 def _times(job: Job) -> Question:

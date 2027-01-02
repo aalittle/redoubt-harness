@@ -45,7 +45,7 @@ On the page:
 
 1. **Ask the agent.** Press **Find out** under "What should be fixed first in this house?" Without a model, code runs the same checks in a fixed order, and the page says so. It picks the water heater.
 2. **See why.** Somebody noticed a puddle beside it, twice. Open the details under a reason to read the notes and dates behind it.
-3. **Decide.** The reminder it proposed waits in **To do**. Approve it or reject it. Nothing is saved until you approve.
+3. **Decide.** The reminder it proposed waits in **Review**. Approve it or reject it. Nothing is saved until you approve.
 4. **Chat.** With a model, ask something of your own in the panel beside the page.
 
 Ctrl-C stops it. Running it again is safe, and what you added stays. If port 8321 is taken, add `--port 8400`.

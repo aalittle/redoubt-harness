@@ -319,7 +319,7 @@ class MemberMemory:
             self._take_back(proposal)  # the caller will say that nothing was done, so make it true
             raise
         if outcome.status == "failed" and not self._conn.closed:
-            # They see the error now, and will type it again. It should not wait in To do too.
+            # They see the error now, and will type it again. It should not wait in Review too.
             if reject(self._conn, kinds, proposal, self._member, self._root).status != "done":
                 self._take_back(proposal)
             said = outcome.message.removesuffix(STILL_PENDING)

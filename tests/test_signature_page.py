@@ -1,4 +1,4 @@
-"""What one signature in To do holds. Runs the page's own code, web/src/signing.ts, as
+"""What one signature in Review holds. Runs the page's own code, web/src/signing.ts, as
 test_review_groups.py does for the groups."""
 
 import json
@@ -10,7 +10,7 @@ from test_review_groups import MODEL, NODE, RULE, item
 
 WEB = Path(__file__).resolve().parents[1] / "web" / "src"
 PAGE = (WEB / "Signature.tsx").read_text()
-HOOK = (WEB / "useSigning.ts").read_text()  # what To do and the end of adding a file share
+HOOK = (WEB / "useSigning.ts").read_text()  # what Review and the end of adding a file share
 RUN = """
 const page = await import(process.argv[1]);
 const { queue, pulled } = JSON.parse(process.argv[2]);

@@ -182,7 +182,7 @@ function InApp({
   const called = pack?.called ?? "Redoubt";
   const view = pack && viewOf(pack, letter ? named : FILES, at, owner || first === true);
   const part = view?.name ?? null;
-  // Only where it is shown: with the files, and in To do.
+  // Only where it is shown: with the files, and in Review.
   const folder = useFolder((owner || first === true) && pack?.importer != null && (part === FILES || part === REVIEW), `${changes} ${looks} ${mended} ${member?.id}`);
   const all = pack && member && !first ? spots(pack, owner) : [];
   const spot = all.find(({ id }) => id === view?.place);

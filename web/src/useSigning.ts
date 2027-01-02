@@ -1,4 +1,4 @@
-// Signing for what was chosen before, and taking that back. To do and the end of adding a file both
+// Signing for what was chosen before, and taking that back. Review and the end of adding a file both
 // use it, so the record is asked in the same way when a reply is lost.
 
 import { useEffect, useState } from "react";

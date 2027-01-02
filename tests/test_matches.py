@@ -74,7 +74,7 @@ def test_one_that_is_pulled_out_needs_the_person() -> None:
 
 
 def test_what_to_do_does_not_count_is_not_said_to_need_the_person() -> None:
-    """The page of a file said 62, and To do said 60."""
+    """The page of a file said 62, and Review said 60."""
     found = tally(ITEMS, ["1", "5", "6"], later=("ODD",))
     assert (found["match"], found["need"], found["later"], found["settled"]) == (1, 1, 1, 0)
     assert found["said"] == "1 matches what you chose before. 1 needs you. 1 can wait."

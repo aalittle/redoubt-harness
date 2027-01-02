@@ -1,4 +1,4 @@
-"""Faults that a closer try of To do in a browser found (#395): each press was followed into the
+"""Faults that a closer try of Review in a browser found (#395): each press was followed into the
 stored rows. What only a browser shows is held here by the code that prevents it."""
 
 import json

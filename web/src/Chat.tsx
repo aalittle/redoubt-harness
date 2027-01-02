@@ -158,7 +158,7 @@ export function Chat({
       void getQuietly(path, gone.signal).then((reply) => setShown(reply as Shown)).catch(() => undefined);
     if (!working) {
       setStopping(false);
-      look(); // a change in it can be decided in To do as well
+      look(); // a change in it can be decided in Review as well
       return () => gone.abort();
     }
     const timer = window.setInterval(look, EVERY);

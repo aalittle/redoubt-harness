@@ -34,7 +34,8 @@ def test_every_view_has_a_title_of_its_own() -> None:
     )
     titles = json.loads(done.stdout)
     assert len(set(titles)) == len(titles)
-    assert titles[:3] == ["Overview · Allotment", "To do · Allotment", "Beds · Allotment"]
+    assert titles[:2] == ["Overview · Allotment", "Beds · Allotment"]
+    assert "Review · Allotment" in titles
     assert "Plots · Allotment" in titles and "Import a list · Allotment" in titles
     assert titles[-1] == "Allotment"  # nobody is chosen yet, or there is no household
 

@@ -183,7 +183,7 @@ def main(args: Sequence[str]) -> int:
             env = env | {"REDOUBT_MODEL_CHOICE": str(Path.home() / ".redoubt/sample/model.json")}
             use_model(redoubt, env)
         step(f"Ready after {time.monotonic() - started:.0f} seconds")
-        print("On the page, press Find out. Then approve the reminder in To do.", flush=True)
+        print("On the page, press Find out. Then approve the reminder in Review.", flush=True)
         if not with_model and without_model(redoubt, env):
             how = f"add {WITH_MODEL}" if runs_models() else f"see {OTHER_MODELS}"
             print(f"No model is on, so code does all of it. To let an agent choose, {how}.")

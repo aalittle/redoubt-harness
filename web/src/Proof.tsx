@@ -246,7 +246,7 @@ function Proof({
               <li>
                 <strong>{plural(changes.waiting, "change")} waiting. Nothing is written until someone approves.</strong>
                 <Button className="small" onClick={onReview}>
-                  Open To do
+                  Open Review
                 </Button>
               </li>
             )}
@@ -337,7 +337,7 @@ const REFUSED: Record<string, string> = {
 
 const LIMITS: Record<Name, string> = {
   approval:
-    "Importing a file adds its rows at once, so answers can change. Demo data is loaded at once too, with the choices it came with. Suggestions in To do are not counted: they change nothing until you choose. And Redoubt can’t see a change made straight in the database.",
+    "Importing a file adds its rows at once, so answers can change. Demo data is loaded at once too, with the choices it came with. Suggestions in Review are not counted: they change nothing until you choose. And Redoubt can’t see a change made straight in the database.",
   cloud:
     "Only questions you may see are counted: your own, and for an owner also those from the terminal that don’t say who asked. A job, such as an import, is counted only if it used a model. Network traffic is not recorded, so this does not say that nothing left your computer.",
   blocked:

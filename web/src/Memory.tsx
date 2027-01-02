@@ -113,7 +113,7 @@ export function Notes({ kept }: { kept: Kept }) {
               <p className="quiet">
                 {kindOf(types, n.type)}. Kept until {n.expires_at === null ? "you erase it" : dayOf(n.expires_at)}.
                 {n.agent !== null && ` Only ${n.agent} may use it.`}
-                {n.status === "pending" && " An agent suggested this. Approve or reject it in To do."}
+                {n.status === "pending" && " An agent suggested this. Approve or reject it in Review."}
               </p>
             </div>
             <Erase

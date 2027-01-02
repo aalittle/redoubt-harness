@@ -28,6 +28,6 @@ A repair had no field for how much it matters, because nobody had written that d
 
 ## Consequences
 
-- "Add to the log" has a form for a repair too, and that one still waits in To do. Two ways to add the same thing work differently, until that page is changed.
+- "Add to the log" has a form for a repair too, and that one still waits in To do. Two ways to add the same thing work differently, until that page is changed. [ADR 0187](0187-review-and-one-place-to-add.md) removes it.
 - An arrow move that is less than a second old is lost if the window is closed right then.
 - Migration 0004 adds columns that are empty or have a default. What is in a log stays as it is.

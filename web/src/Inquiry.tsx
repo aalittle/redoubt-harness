@@ -153,7 +153,7 @@ export function Looking({
   from: string; // the title of the view to go back to
   onBack: () => void;
   onSteps: (open: Target) => void;
-  onFound: () => Promise<void>; // the agent may have proposed a change, which now waits in To do
+  onFound: () => Promise<void>; // the agent may have proposed a change, which now waits in Review
   onAsk: (run: string) => void; // opens the answer to a question
 }) {
   const look = useLook(pick);
@@ -337,7 +337,7 @@ export function InGeneral({ found }: { found: Found }) {
   );
 }
 
-/** A form that code filled in. What is sent waits in To do, and the form goes, so that it isn't sent twice. */
+/** A form that code filled in. What is sent waits in Review, and the form goes, so that it isn't sent twice. */
 function Filled({ adding, main, onClose }: { adding: AddingBlock; main: boolean; onClose?: () => void }) {
   const ask = useAsk();
   const { busy, note, act } = useAction();
@@ -368,7 +368,7 @@ function Filled({ adding, main, onClose }: { adding: AddingBlock; main: boolean;
         does={adding.does}
         busy={busy}
         main={main}
-        onAdd={(values) => void act(async () => setSaid((await ask(adding.form, values, true)) ? "Sent. It waits for approval in To do, and is on the list after that." : "Saved."))}
+        onAdd={(values) => void act(async () => setSaid((await ask(adding.form, values, true)) ? "Sent. It waits for approval in Review, and is on the list after that." : "Saved."))}
       />
       {onClose && (
         <Button className="link" onClick={onClose}>

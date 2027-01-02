@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { Button } from "./parts";
 import { useMenu } from "./useMenu";
-import type { Spot, View } from "./views";
+import { REVIEW, type Spot, type View } from "./views";
 
 /** The way to every place: down the side, and on a narrow screen five along the bottom, with the
- * rest behind Menu at the top. They are links, so Back, a bookmark and a new tab work. */
+ * rest behind Menu at the top. Review is in both lists, and globals.css shows one of them: at the
+ * foot of the side, or last along the bottom. They are links, so Back, a bookmark and a new tab work. */
 export function Nav({
   spots,
   here,
@@ -23,10 +24,10 @@ export function Nav({
   const { open, setOpen, box, onKeyDown } = useMenu<HTMLDivElement>(); // of a narrow screen
 
   const link = ({ id, title, views }: Spot) => (
-    <li key={id}>
+    <li key={id} className={id === REVIEW ? "review" : undefined}>
       <a href={to(views[0] as View)} aria-current={id === here ? "page" : undefined} onClick={() => setOpen(false)}>
         <span>{title}</span>
-        {id === "todo" && waiting !== null && waiting > 0 && (
+        {id === REVIEW && waiting !== null && waiting > 0 && (
           <span className="count">
             {waiting}
             <span className="heard"> waiting</span>
@@ -36,6 +37,7 @@ export function Nav({
     </li>
   );
   const others = spots.filter(({ five }) => !five);
+  const beside = spots.filter(({ id }) => id === REVIEW || id === "ask");
   return (
     <>
       <nav className="five" aria-label="Places">
@@ -47,7 +49,7 @@ export function Nav({
         onKeyDown={onKeyDown}
       >
         <nav aria-label="More places">
-          <ul>{others.filter(({ id }) => id === "ask").map(link)}</ul>
+          <ul>{beside.map(link)}</ul>
           {chat}
           <Button className="menu link" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
             Menu

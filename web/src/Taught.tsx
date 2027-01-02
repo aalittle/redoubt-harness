@@ -113,7 +113,7 @@ function Rules({
   return (
     <>
       {taught.length === 0 && (
-        <Empty title="No rules yet.">When you make a choice in To do, you can keep it as a rule right there.</Empty>
+        <Empty title="No rules yet.">When you make a choice in Review, you can keep it as a rule right there.</Empty>
       )}
       {long && (
         <Field name="Find a rule">
@@ -134,7 +134,7 @@ function Rules({
                     <p className="quiet">{one.detail}</p>
                   </div>
                   {asked.has(key) ? (
-                    <Button onClick={onReview}>Waiting in To do</Button>
+                    <Button onClick={onReview}>Waiting in Review</Button>
                   ) : (
                     owner && (
                       <Button aria-label={`Remove: ${one.label}`} busy={busy} onClick={() => change(one.form, one.values)}>

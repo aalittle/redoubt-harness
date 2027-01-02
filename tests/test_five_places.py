@@ -66,28 +66,28 @@ def places(pack: dict[str, Any], owner: bool = True) -> dict[str, list[str]]:
 def test_everything_has_a_place_and_the_five_come_first() -> None:
     assert places(FULL) == {
         "Overview": ["Overview"],
-        "To do": ["To do"],
         "Beds": ["Beds"],
         "Look back": ["The pond", "A season"],
         "Plan": ["Next season"],
+        "Review": ["Review"],
         "Ask": ["Ask"],
         "Add a list": ["Add a list"],
         "Settings": ["Plots", "Many plots", "Rules and notes", "Model", "People and permissions"],
     }
     five = [one["title"] for one in run(f"spots({json.dumps(FULL)}, true)") if one["five"]]
-    assert five == ["Overview", "To do", "Beds", "Look back", "Plan"]
+    assert five == ["Overview", "Beds", "Look back", "Plan", "Review"]
 
 
 def test_who_can_only_look_has_nothing_to_do_and_adds_no_file() -> None:
-    assert set(places(FULL)) - set(places(FULL, owner=False)) == {"To do", "Add a list"}
+    assert set(places(FULL)) - set(places(FULL, owner=False)) == {"Review", "Add a list"}
 
 
 def test_a_pack_that_names_no_places_loses_nothing() -> None:
     found = places(NO_PLACES)
-    assert list(found)[:5] == ["Overview", "To do", "Beds", "Season", "Pond"]
+    assert list(found)[:5] == ["Overview", "Beds", "Season", "Pond", "Review"]
     assert "Look back" not in found and "Plan" not in found
     assert places(NO_APP) == {
-        "To do": ["To do"],
+        "Review": ["Review"],
         "Settings": ["Notes", "Model", "People and permissions"],
     }
 
@@ -96,7 +96,7 @@ def test_a_pack_that_names_no_places_loses_nothing() -> None:
     ("name", "pick", "title", "place"),
     [
         (None, None, "Overview", "overview"),
-        ("review", None, "To do", "todo"),  # as the address has always said
+        ("review", None, "Review", "review"),  # as the address has always said
         ("season", None, "A season", "back"),
         ("season", "2026.grown.x", "A season", "back"),
         ("season", "next", "Next season", "plan"),
@@ -130,7 +130,7 @@ def test_the_page_says_where_a_person_is_and_what_waits() -> None:
     assert "spot.views.filter(({ within }) => within === null)" in NAV
     assert "one.name === (open.within ?? open.name)" in NAV
     assert NAV.count('? "page" : undefined}') == 2  # the place, and the tab in it
-    assert 'id === "todo" && waiting !== null && waiting > 0' in NAV  # never 0 before it is known
+    assert "id === REVIEW && waiting !== null && waiting > 0" in NAV  # never 0 before it is known
     assert '<span className="heard"> waiting</span>' in NAV
     for name in ("REVIEW", "TAUGHT", "MODEL", "LIMITS", "FILES"):
         assert f"open === {name} ?" in letter, name

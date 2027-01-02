@@ -16,10 +16,10 @@ export function useSaving(
   const save = (values: Record<string, string>) =>
     void act(async () => {
       const { proposal: id } = await post<{ proposal: string }>(`/api/forms/${form}`, { values });
-      // From here it waits in To do as well, if the page is closed now.
+      // From here it waits in Review as well, if the page is closed now.
       const { proposals } = await get<{ proposals: Proposal[] }>("/api/proposals");
       const proposal = proposals.find((one) => one.id === id);
-      if (!proposal) throw new Error("What it would save can’t be shown. Look for it in To do.");
+      if (!proposal) throw new Error("What it would save can’t be shown. Look for it in Review.");
       setAsked(proposal);
     });
   const decide = (action: "approve" | "reject") =>

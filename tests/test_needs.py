@@ -1,4 +1,4 @@
-"""One number, asked for once, in the places, on the first page and in To do."""
+"""One number, asked for once, in the places, on the first page and in Review."""
 
 from pathlib import Path
 
@@ -25,7 +25,7 @@ def test_what_is_not_known_is_no_number() -> None:
 
 def test_the_bar_shows_every_apps_own_number() -> None:
     bar = (WEB / "Apps.tsx").read_text()
-    assert "getQuietly(`/api/apps/${name}/needs`" in NEEDS  # the same one that its To do shows
+    assert "getQuietly(`/api/apps/${name}/needs`" in NEEDS  # the same one that its Review shows
     assert '(reply as Needs).count === null ? "lost" : (reply as Needs)' in NEEDS
     assert 'put(name, "lost")' in NEEDS  # a request that failed says nothing about what waits
     assert NEEDS.index('if (waits === "lost") {') < NEEDS.index("if (!count) return null;")

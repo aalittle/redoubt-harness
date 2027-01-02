@@ -14,7 +14,7 @@ export type Tally = {
   guess: number; // of those that need the person: with a guess by the model
   older: number; // with an earlier choice, in a group that has more than one
   none: number; // with nothing
-  later: number; // these wait too, but the pack says they don't need the person yet, as in To do
+  later: number; // these wait too, but the pack says they don't need the person yet, as in Review
   settled: number; // not open at all: a move, say, or filed already
 };
 
