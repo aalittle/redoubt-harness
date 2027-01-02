@@ -8,6 +8,8 @@ Edit `site/index.html`, and look at it with `python3 -m http.server --directory 
 
 Some numbers on the page are typed in: the decision records, the scores and the version. Check them when `docs/evals.md` or the version changes. Pictures show made-up records only. `hub-chat`, `hub-home` and `paint-answer` are pictures of the app. `hub-finance` is a design, and the page says so: replace it when that app can be used.
 
+Up to 900 px wide, the fort is at the top of the page and scrolls away with it. The script moves it to `#near`, where it stays beside the questions about its walls and shows only the label of the wall that stops something. `tests/browser/test_website_phone.py` checks that.
+
 ## The demo
 
 `demo/` on the website is Redoubt Home with a made-up house, and no server behind it ([ADR 0186](adr/0186-the-demo-is-the-apps-own-page.md)). It is made when the site is published, and isn't in the repository. To look at it, with Postgres running:
