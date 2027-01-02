@@ -15,6 +15,8 @@ from home_maintenance.deciding import (
     UNSET,
     WHO,
     DoneForm,
+    NewJobForm,
+    NewNoteForm,
     NewWorkForm,
     add_fields,
     span_label,
@@ -33,6 +35,7 @@ from home_maintenance.house import (
     day,
     id_of,
 )
+from home_maintenance.log import job_fields, note_fields
 from redoubt.app import Reading, ReadingField, ToolResult
 from redoubt.app.screens import (
     Adding,
@@ -167,7 +170,7 @@ def _headline(work: Sequence[Job | Repair]) -> str:
 
 def _under(work: Sequence[Job | Repair], today: date) -> str:
     if not work:
-        return "You can add a repair. Work that comes back shows 30 days before it is due."
+        return "You can add to it. Work that comes back shows 30 days before it is due."
     now = sum(one.priority == "now" for one in work)
     if now:
         many = "1 is" if now == 1 else f"{now} are"
@@ -229,7 +232,23 @@ def _to_do(work: Sequence[Job | Repair], house: House) -> Grid:
         removes=REMOVED,
         removes_label="Remove it",
         adding=Adding("Add a repair", NewWorkForm.name, add_fields(), "Add the repair", ""),
+        also=_also(house),
     )
+
+
+def _also(house: House) -> list[Adding]:
+    """Work that comes back, and a note. A note is no row: it stands with work about its thing."""
+    job = Adding("Add work that comes back", NewJobForm.name, job_fields(), "Add the work", "")
+    if not (items := house.items()):
+        return [job]
+    note = Adding(
+        "Add a note",
+        NewNoteForm.name,
+        note_fields(items, house.today),
+        "Add the note",
+        "It is for something you noticed. The agent reads it when it picks what to do first.",
+    )
+    return [job, note]
 
 
 def _with(options: Sequence[str], now: str) -> tuple[str, ...]:

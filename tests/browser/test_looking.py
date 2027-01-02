@@ -55,11 +55,11 @@ def test_asking_on_about_an_answer(planted: Redoubt, visit: Visit) -> None:
 def test_a_change_is_turned_down(both: Redoubt, visit: Visit) -> None:
     """Rejecting what waits stores nothing. Its steps can be read before that."""
     page = visit(both)
-    enter(page, "Home", "To do")
+    enter(page, "Home", "Review")
     press(page.get_by_role("button", name="I did this today").first)
     press(page.get_by_role("button", name=re.compile("^Show the steps: Work done")))
     expect(page.get_by_role("button", name=re.compile("^Change proposed"))).to_be_visible()
-    go(page, "To do")
+    go(page, "Review")
     press(page.get_by_role("button", name=re.compile("^Reject: Work done")))
     said(page, "Rejected. Nothing was changed.")
     expect(page.get_by_text("Nothing is waiting.")).to_be_visible()

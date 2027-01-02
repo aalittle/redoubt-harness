@@ -36,7 +36,7 @@ type Around = {
   owner: boolean;
   onReview: () => void;
   onSteps: (open: Target) => void;
-  asked: ReadonlySet<string>; // changes asked for here, that now wait in To do
+  asked: ReadonlySet<string>; // changes asked for here, that now wait in Review
   onLook: (pick: string) => Promise<void>;
   onGo: (to: Opens, question: string) => void; // to the screen that lists the same rows
 };

@@ -109,7 +109,7 @@ def test_a_page_has_one_main_button() -> None:
     apart = {
         # To save a change, or else Send.
         "Chat.tsx": "main={(over || alone !== undefined) && turn.change === waits}",
-        "Grids.tsx": "owner && first && !adding && (",  # the button that opens a form, or the form
+        "Grids.tsx": "adds.length > 0 && !now && (",  # the button that opens a form, or the form
         "Import.tsx": "if (question) {",  # which file it is, or a question about it
         "Inquiry.tsx": 'className={found ? undefined : "main"}',  # or the next question
         "Starting.tsx": "if (saved",  # what stands there once it is saved

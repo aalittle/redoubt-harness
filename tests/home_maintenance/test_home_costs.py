@@ -1,4 +1,4 @@
-"""The page of costs, and the late work in To do."""
+"""The page of costs, and the late work in Review."""
 
 import re
 from datetime import date
@@ -203,7 +203,7 @@ def test_to_do_asks_about_late_work_and_one_press_proposes_it(
 
 
 def test_a_press_the_next_morning_records_that_morning(home: Home, tmp_path: Any) -> None:
-    """To do can stay open overnight. The button says today, so it means the day of the press."""
+    """Review can stay open overnight. The button says today, so it means the day of the press."""
     home.load()
     now = [today()]
     web = World(
@@ -226,7 +226,7 @@ def test_to_do_lists_what_comes_up_and_does_not_count_it(web: World, owner: Brow
         "Smoke alarms: Test each alarm",
     ]
     assert coming["items"][0]["about"]["said"][1]["text"] == "November 17, 2026"
-    assert coming["items"][0]["opens"] == "add"
+    assert coming["items"][0]["opens"] == "work"
     assert "comes up" not in owner.http.get("/api/needs").text
 
 

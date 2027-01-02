@@ -1,4 +1,4 @@
-"""What To do asks, one group at a time. Runs the page's own code, web/src/asked.ts, as
+"""What Review asks, one group at a time. Runs the page's own code, web/src/asked.ts, as
 test_review_groups.py does for the groups."""
 
 import json

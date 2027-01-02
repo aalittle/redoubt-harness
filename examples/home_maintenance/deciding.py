@@ -6,6 +6,7 @@ one that takes it back. No model can use a form, so none sets a priority. See AD
 
 import re
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import replace
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any, Literal
@@ -28,6 +29,8 @@ from home_maintenance.log import (
     PLACES,
     PRIORITIES,
     REPAIR,
+    JobForm,
+    NoteForm,
     day_or_none,
     item_id,
     read_cost,
@@ -687,6 +690,32 @@ class NewWorkForm(_Unlisted):
         return Draft(REPAIR, payload, writes, undo=TAKEN_BACK, said=said, mendable=True)
 
 
+class NewJobForm(JobForm):
+    """Work that comes back, from the list itself. What a model drafts goes through `JobForm`, and
+    waits in Review."""
+
+    name = "work_list_add_job"
+
+    def draft(self, conn: Connection, values: Mapping[str, str]) -> Draft:
+        asked = super().draft(conn, values)
+        last = asked.payload["last_done"]
+        due = self._today()
+        if last is not None:
+            due = date.fromisoformat(last) + timedelta(days=asked.payload["every_days"])
+        when = "due now" if due <= self._today() else f"due on {day(due)}"
+        said = f"{asked.payload['item']}: {asked.payload['name']} is on the list. It is {when}."
+        return replace(asked, undo=TAKEN_BACK, said=said)
+
+
+class NewNoteForm(NoteForm):
+    """Something that a person noticed. It is in the log at once, and the agents read it."""
+
+    def draft(self, conn: Connection, values: Mapping[str, str]) -> Draft:
+        asked = super().draft(conn, values)
+        said = f"The note about {asked.payload['item']} is in the log."
+        return replace(asked, undo=TAKEN_BACK, said=said)
+
+
 class TakeBackForm(_Unlisted):
     name = TAKEN_BACK
 
@@ -717,5 +746,7 @@ def forms(today: Callable[[], date]) -> list[Form]:
         ReopenForm(today),
         RemoveForm(today),
         NewWorkForm(today),
+        NewJobForm(today),
+        NewNoteForm(today),
         TakeBackForm(today),
     ]

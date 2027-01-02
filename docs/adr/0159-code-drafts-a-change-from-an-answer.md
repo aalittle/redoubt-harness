@@ -14,7 +14,7 @@ Redoubt Home can say what regular work is missing from the list. "Have the chimn
 4. **Only work that repeats gets a draft.** The words have to say how often, and hold a word for work, such as "clean". "Pipes freeze every winter" has none. If the person asked what is missing, every point is work, so each gets a draft. With no interval in the words, the field is empty and has to be filled in.
 5. **The form says that it is a draft,** and what to check: how often, and what is at risk. Both are guesses. A gap that is read too long does harm, such as an alarm that nobody tests. So of "every 6 to 12 months" the shorter is taken. "Test it monthly and replace the batteries once a year" says two things, and a word such as "biannual" has two meanings: the field stays empty.
 6. **Typing "Add a yearly chimney check" under Ask opens the same form.** A rule reads it, so it works with no model. Without a word about how often, or for work, it is no such ask, and goes on as any other question. Neither is a question, a note, a repair or a sum.
-7. **A job can be added by hand too,** under Add to the log. The day it was last done can be left empty. The work is then due now.
+7. **A job can be added by hand too,** under Add to the log (in the Work list since [ADR 0187](0187-review-and-one-place-to-add.md)). The day it was last done can be left empty. The work is then due now.
 8. **Two entries of one kind in `Purpose` are one group on the page.** Home now has two changes that it can prepare, and a person doesn't need to know that two parts of the code do it.
 
 ## Rejected

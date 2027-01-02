@@ -5,7 +5,6 @@ from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
 
 import psycopg
 import pytest
@@ -21,9 +20,8 @@ from home_maintenance.reminders import KINDS, Remind
 from home_maintenance.score import KEY, PLANTED
 from home_world import TODAY, Home, today
 from pydantic import ValidationError
-from test_home_log import add, approve, rows
 from test_home_page import looked, looked_at, owner
-from web_world import Browser, World
+from web_world import World
 
 from redoubt.approvals import approve as approve_one
 from redoubt.approvals import list_pending
@@ -221,66 +219,3 @@ def test_the_repairs_are_a_list_that_a_rule_reads(
     reply = owner(house).post("/api/ask", {"question": asked}).json()
     assert [row[0] for row in reply["table"]["rows"]] == items
     assert {row[-1] for row in reply["table"]["rows"]} == {"open"}
-
-
-# --- what a person adds ---
-
-
-def test_a_repair_is_added_and_then_fixed(web: World, home: Home) -> None:
-    browser = owner(web)
-    values = {"item": "Porch", "name": "Loose  rail", "on": "", "estimate": ""}
-    assert add(browser, "repair", **values).status_code == 200
-    assert home.rows("repair") == []
-    card = approve(browser)
-    assert ["About", "Porch, new in the log"] in card
-    assert ["Noticed", "not known"] in card and ["Estimate", "not known"] in card
-    assert rows(browser, "house", "Repairs that are open") == {"Porch: Loose rail": "no estimate"}
-    headline = browser.http.get("/api/screens/house").json()["view"]["headline"]
-    assert headline == "3 jobs are late, and one repair is open"
-
-    done = {"repair": "Porch: Loose rail", "on": "today", "cost": "60"}
-    for _ in range(2):
-        assert add(browser, "repair_fixed", **done).status_code == 200
-    first, second = browser.http.get("/api/proposals").json()["proposals"]
-    ok = browser.post(f"/api/proposals/{first['id']}/approve")
-    assert ok.status_code == 200, ok.text
-    again = browser.post(f"/api/proposals/{second['id']}/approve")
-    assert again.status_code != 200 and "already" in again.text
-    assert rows(browser, "house", "Repairs that are open") == {}
-    assert add_up(home.look().house, "this year", "Porch").total == Decimal(60)
-
-
-def test_a_repair_goes_to_the_thing_that_is_there(web: World, home: Home) -> None:
-    browser, things = owner(web), len(home.rows("item"))
-    add(browser, "repair", item="furnace", name="Rust", on="Oct 5", estimate="$80")
-    approve(browser)
-    assert len(home.rows("item")) == things
-    [one] = home.look().house.open()
-    assert (one.item, one.noticed_on) == ("Furnace", date(2026, 10, 5))
-
-
-@pytest.mark.parametrize(
-    ("form", "values", "says"),
-    [
-        ("repair", {"item": "", "name": "Rust"}, "Say what it is about"),
-        ("repair", {"item": "Roof", "name": "x" * 81}, "Say what is wrong"),
-        ("repair", {"item": "Roof", "name": "x", "details": "x" * 501}, "500 letters"),
-        ("repair", {"item": "Roof", "name": "x", "on": "2026-11-03"}, "has not come yet"),
-        ("repair_fixed", {"repair": "Roof: gone"}, "Choose the repair"),
-    ],
-)
-def test_what_cannot_be_right_is_refused(
-    web: World, form: str, values: dict[str, Any], says: str
-) -> None:
-    refused = add(owner(web), form, **values)
-    assert 400 <= refused.status_code < 500 and says in refused.text
-
-
-def test_two_repairs_with_the_same_words_can_be_told_apart(home: Home, tmp_path: Path) -> None:
-    twice = DemoItem("Wall", "", [], repairs=[DemoRepair("Crack"), DemoRepair("Crack")])
-    home.load([twice])
-    web = World(home.settings, home.conn, tmp_path, lambda settings: build_pack(settings, today))
-    browser: Browser = owner(web)
-    add(browser, "repair_fixed", repair="Wall: Crack (number 2)", on="")
-    assert ["Fixed", "day not known"] in approve(browser)
-    assert [one.id for one in home.look().house.open()] == [1]

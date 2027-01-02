@@ -65,7 +65,7 @@ class Act:
     by: str  # the kind of proposal
     examples: Sequence[str]
     title: ClassVar[str] = "Have a change prepared"
-    rests_on: ClassVar[str] = "It waits in To do, and nothing is saved until you approve it."
+    rests_on: ClassVar[str] = "It waits in Review, and nothing is saved until you approve it."
     without: ClassVar[str] = ""
     terminal: ClassVar[bool] = False
 

@@ -70,7 +70,7 @@ class PackSurface:
     # A page of sentences that says what matters now. It opens the app, and `screens` come with it,
     # closed until the person opens one. See docs/adr/0048-a-page-of-sentences.md.
     letter: Screen | None = None
-    # What To do shows beside the queue: `Notices` to settle, and `Suggestions` that nobody has to.
+    # What Review shows beside the queue: `Notices` to settle, and `Suggestions` that nobody has to.
     to_do: Screen | None = None
     queue: ReviewQueue | None = None
     forms: Sequence[Form] = ()

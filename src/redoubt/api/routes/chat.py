@@ -303,7 +303,7 @@ def go_back_to(here: Here, body: OneChatBody, request: Request) -> dict[str, Any
 
 @routes.post("/api/chat/delete")
 def delete(here: Here, body: DeleteChatBody, request: Request) -> dict[str, Any]:
-    """The text is gone at once. What it saved stays, and what it proposed still waits in To do."""
+    """The text is gone at once. What it saved stays, and what it proposed still waits in Review."""
     with here.database() as conn:
         member = here.member_of(conn, request)
         _not_while_it_works(here, member.id)

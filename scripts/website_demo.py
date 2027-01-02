@@ -366,9 +366,7 @@ class Recorder:
     def pages(self, asks: Sequence[str]) -> Json:
         """Every page, the rows behind its figures, and each page that one of its buttons opens."""
         found: Json = {"/api/needs": self.redoubt.get("/api/needs")}
-        next_up = [
-            f"/api/screens/{screen}" for screen in ("house", "to_do", "work", "add", "costs")
-        ]
+        next_up = [f"/api/screens/{screen}" for screen in ("house", "to_do", "work", "costs")]
         with ThreadPoolExecutor(AT_ONCE) as pool:
             while new := [one for one in dict.fromkeys(next_up) if one not in found]:
                 next_up = []

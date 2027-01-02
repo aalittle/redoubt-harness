@@ -19,13 +19,14 @@ export type View = {
   parts: string[]; // when it is only part of a screen: words of a `pick`, between dots
   within: string | null; // the view whose tab it is under, if it has none of its own
 };
-/** Where a person can be. The five that are used most stand first, or along the bottom of a phone. */
+/** Where a person can be. The `five` stand first, or along the bottom of a phone. Review is there on a
+ * phone too, where its number can be seen, and above Ask on a wide screen. */
 export type Spot = { id: string; title: string; five: boolean; views: View[] };
 
 const view = (name: string | null, title: string, parts: string[] = [], within: string | null = null): View => ({ name, title, parts, within });
 
 /** Every place there is, in order, with what can be opened in each. A person who can only look has
- * nothing to do, and adds no file. */
+ * nothing to review, and adds no file. */
 export const spots = (pack: Pack, owner: boolean): Spot[] => {
   const tabs = (place: string) =>
     pack.tabs.filter((tab) => tab.place === place).map(({ screen, title, parts }) => view(screen, title, parts));
@@ -34,12 +35,12 @@ export const spots = (pack: Pack, owner: boolean): Spot[] => {
   const app = pack.no_app === null;
   return [
     spot("overview", "Overview", true, pack.letter ? [view(null, "Overview")] : []),
-    spot("todo", "To do", true, owner ? [view(REVIEW, "To do")] : []),
     spot("items", items[0]?.title ?? "", true, items),
     spot("back", "Look back", true, tabs("back")),
     spot("plan", "Plan", true, tabs("plan")),
     // A pack that names no places: each of its screens is one.
     ...(pack.tabs.length > 0 ? [] : pack.screens.map(({ name, title }) => spot(name, title, true, [view(name, title)]))),
+    spot(REVIEW, "Review", true, owner ? [view(REVIEW, "Review")] : []),
     spot("ask", "Ask", false, app ? [view(STEPS, "Ask")] : []),
     spot("files", pack.importer?.title ?? "", false, owner && pack.importer ? [view(FILES, pack.importer.title)] : []),
     spot("settings", "Settings", false, [
@@ -56,6 +57,10 @@ export const titleOf = (view: Pick<View, "title"> | null, app: string) => (view 
 
 /** Whether a tab with only part of a screen is the one for this `pick`. */
 export const within = (parts: string[], pick: string) => pick.split(".").some((word) => parts.includes(word));
+
+/** The places that the row along the bottom of a phone has no room for, beside Review. They are behind
+ * Menu there. Only an app that names no places can have so many. */
+export const without = (all: Spot[]): Spot[] => all.filter(({ id, five }) => five && id !== REVIEW).slice(4);
 
 /** The view to show for what the address says, which can be an old one or a wrong one, and the place
  * it is in. An address from someone who may do more still opens, and then it is in no place. */

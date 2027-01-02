@@ -105,7 +105,7 @@ export function Needed({ needs, onOpen, plain = false }: { needs: Waits; onOpen?
     return (
       <CantTell>
         <p>What needs you could not be counted, so there may be something.</p>
-        {onOpen && <Button onClick={onOpen}>Open To do</Button>}
+        {onOpen && <Button onClick={onOpen}>Open Review</Button>}
       </CantTell>
     );
   }
@@ -120,7 +120,7 @@ export function Needed({ needs, onOpen, plain = false }: { needs: Waits; onOpen?
       )}
       {onOpen && count > 0 && (
         <Button className="main" onClick={onOpen}>
-          Open To do
+          Open Review
         </Button>
       )}
     </section>

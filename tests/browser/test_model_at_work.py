@@ -39,7 +39,7 @@ def test_guesses_wait_for_an_answer(planted: Redoubt, model: Model, visit: Visit
     """The model guesses. Each guess is a question, and none is stored by itself."""
     filed = "select count(*) from pack_garden.harvest where crop_id is not null"
     page = visit(planted)
-    enter(page, "Allotment", "To do")
+    enter(page, "Allotment", "Review")
     with model.thinking():
         page.get_by_role("button", name="Look for suggestions").click()
         expect(page.get_by_role("progressbar", name="Read the notes")).to_be_visible()

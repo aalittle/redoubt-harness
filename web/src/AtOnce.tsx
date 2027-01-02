@@ -1,5 +1,5 @@
 // One way for every button that asks for a change and has nothing to fill in. What has a way back is
-// saved on the press, with Undo. The rest waits in To do. The pack says which is which.
+// saved on the press, with Undo. The rest waits in Review. The pack says which is which.
 
 import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import { post, type Asked, type Outcome } from "./api";
@@ -69,7 +69,7 @@ export function AtOnce({
     const { proposal, said, undo, mendable } = await send(form, values);
     if (!undo) {
       onAsked(pressed(form, values), proposal);
-      return "Nothing has changed yet. Approve it in To do.";
+      return "Nothing has changed yet. Approve it in Review.";
     }
     try {
       await approve(proposal);

@@ -38,7 +38,7 @@ def test_a_person_who_can_only_look_is_told_who_can_settle_it() -> None:
     needs = (WEB / "Needs.tsx").read_text().split("export function Theirs(")[1].split("\n}\n")[0]
     assert "can settle this." in needs and "<Button" not in needs
     page = (WEB / "app" / "page.tsx").read_text()
-    # The number at To do is for an owner. A viewer has no To do.
+    # The number at Review is for an owner. A viewer has no Review.
     assert 'const needs = member?.role === "owner" ? waits : null;' in page
     assert "<Theirs needs={theirs} who={settlers} />" in HOME
 

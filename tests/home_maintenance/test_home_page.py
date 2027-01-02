@@ -69,7 +69,7 @@ def test_with_no_model_the_page_answers_in_the_fixed_order_and_says_so(web: Worl
     assert found["headline"] == "Water heater: Check and flush the tank, first"
     assert not found["by_agent"] and "no model" in found["note"]
     assert not any(step["chosen"] for step in shown["steps"])
-    assert "waits in To do" in found["summary"]
+    assert "waits in Review" in found["summary"]
     (waits,) = browser.http.get("/api/proposals").json()["proposals"]
     assert ["Work", "Check and flush the tank"] in waits["summary"]
     assert browser.post(f"/api/proposals/{waits['id']}/approve").status_code == 200

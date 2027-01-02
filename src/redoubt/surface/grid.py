@@ -106,6 +106,9 @@ class Grid:
     removes: str = ""  # a press in an opened row that takes it out for good, and its words
     removes_label: str = ""
     adding: Adding | None = None
+    # What else is added from the same place, each with a button of its own. It may become no row,
+    # such as a note about something.
+    also: Sequence[Adding] = ()
     # What an opened row can offer. The form also gets `row`. It is saved on the press, with Undo.
     forms: Sequence[Adding] = ()
     together: Together | None = None  # a tick box on each row, to change several at once

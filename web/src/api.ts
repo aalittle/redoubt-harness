@@ -109,7 +109,7 @@ export type Pack = {
   tabs: { place: "items" | "back" | "plan"; screen: string; title: string; parts: string[] }[];
   /** The page of sentences, and which of the screens come with it. */
   letter: { name: string } | null;
-  to_do: string | null; // what To do shows beside the queue
+  to_do: string | null; // what Review shows beside the queue
   wording: Wording;
   /** What the columns of an answer are called, by their name in the query. */
   purpose: Purpose | null; // null: the app doesn't say
@@ -262,6 +262,7 @@ export type Grid = {
   removes: string;
   removes_label: string;
   adding: { label: string; form: string; fields: Field[]; does: string; note: string } | null;
+  also: NonNullable<Grid["adding"]>[]; // what else can be added, which can be no row
   forms: NonNullable<Grid["adding"]>[]; // what an opened row can offer
   together: { form: string; fields: Field[] } | null;
 };

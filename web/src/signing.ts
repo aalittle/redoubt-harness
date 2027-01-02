@@ -1,4 +1,4 @@
-// What one signature in To do holds: what was chosen before, and never a guess. No React here, so
+// What one signature in Review holds: what was chosen before, and never a guess. No React here, so
 // tests/test_signature_page.py can run it as it is.
 
 import type { Queue } from "./api";

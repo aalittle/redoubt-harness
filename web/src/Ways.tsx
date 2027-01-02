@@ -11,7 +11,7 @@ export function Ways({
   onReview,
 }: {
   ways: Way[];
-  asked: ReadonlySet<string>; // changes that now wait in To do
+  asked: ReadonlySet<string>; // changes that now wait in Review
   onReview: () => void;
 }) {
   const ask = useAsk();
@@ -26,7 +26,7 @@ export function Ways({
           const key = pressed(way.form, way.values);
           return asked.has(key) ? (
             <Button key={key} className="small" onClick={onReview}>
-              Waiting in To do
+              Waiting in Review
             </Button>
           ) : (
             <Button key={key} className="small" busy={busy} onClick={() => meant() && void act(() => ask(way.form, way.values))}>

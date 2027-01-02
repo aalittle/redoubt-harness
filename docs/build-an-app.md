@@ -254,7 +254,7 @@ from redoubt.app.screens import Adding
         loans = answer.table.rows
         title = "1 thing lent" if len(loans) == 1 else f"{len(loans)} things lent"
         rows = [Row(f"{thing}: {person}", Decimal(0), day or "") for thing, person, day in loans]
-        add = Adding("Lend something", "lend", FIELDS, "Lend it", "You approve it in To do.")
+        add = Adding("Lend something", "lend", FIELDS, "Lend it", "You approve it in Review.")
         return ScreenView(title, "", [Listing("Who has what", rows, "loans"), add])
 ```
 
@@ -279,7 +279,7 @@ Open the page again:
 uv run python scripts/sample_app.py --app ../loans web
 ```
 
-Lend the ladder to Ben. It isn't in the list yet: it waits in **To do** until you approve it there.
+Lend the ladder to Ben. It isn't in the list yet: it waits in **Review** until you approve it there.
 
 You can also decide in the terminal. This lists what waits, and `approve` with an id saves it:
 

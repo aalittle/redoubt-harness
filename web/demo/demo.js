@@ -31,7 +31,7 @@
   const now = () => new Date().toISOString();
 
   const STEP = 1100; // milliseconds for each thing the model did, so that it can be read
-  const NOT_HERE = "This isn’t in the demo, so nothing was changed. The demo saves what the chat and To do suggest.";
+  const NOT_HERE = "This isn’t in the demo, so nothing was changed. The demo saves what the chat and Review suggest.";
   const NO_ANSWER = "The demo has no answer to that. It has those to the questions that it offers.";
 
   // --- what a visitor did ---
@@ -189,7 +189,7 @@
         const late = one.form === form && same(one.values, body.values);
         const quick = one.at_once?.form === form && same(one.at_once.values, body.values);
         if (!late && !quick) continue;
-        if (is[name] !== "not asked") return refuse(is[name] === "saved" ? "This is done already." : "This waits in To do already.");
+        if (is[name] !== "not asked") return refuse(is[name] === "saved" ? "This is done already." : "This waits in Review already.");
         ask(name);
         return quick ? change(name).at_once.asked : change(name).asked;
       }

@@ -29,22 +29,22 @@ const small = (grid: Grid) => !grid.places && across(grid) <= FEW.columns;
 /** What is wrong, in words for a person. */
 const why = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-/** The grids of one screen, each a tab, and the way to add a row to the first. */
+/** The grids of one screen, each a tab, and the ways to add something, which the first has. */
 export function Grids({ grids, owner, onGo }: { grids: Grid[]; owner: boolean; onGo?: (to: Opens, question: string) => void }) {
   const [tab, setTab] = useState(0);
   const [offers, setOffers] = useState<Record<string, InRows>>({}); // by the grid's label
   const [lost, setLost] = useState<Note>(null); // a refusal that came when its rows were gone
-  const [adding, setAdding] = useState(false);
-  const known = useRef<Set<string> | null>(null); // the rows there were before one was added
+  const [adding, setAdding] = useState<string | null>(null); // the form that is open
+  const known = useRef<Known | null>(null);
   const opener = useRef<HTMLDivElement>(null);
-  const first = grids[0]?.adding;
+  const first = grids[0];
+  const adds = [...(first?.adding ? [first.adding] : []), ...(first?.also ?? [])];
+  const now = adds.find(({ form }) => form === adding);
   const grid = grids[tab] ?? grids[0];
   if (!grid) return null;
   const keep: Kept["setOffers"] = (to) => setOffers((now) => ({ ...now, [grid.label]: to(now[grid.label] ?? {}) }));
-  const close = () => {
-    setAdding(false);
-    window.setTimeout(() => opener.current?.querySelector("button")?.focus());
-  };
+  /** The keyboard goes back to the button of the form that was open. */
+  const back = (form: string) => window.setTimeout(() => opener.current?.querySelectorAll("button")[adds.findIndex((one) => one.form === form)]?.focus());
   return (
     <div className="grids">
       <div className="grid-top">
@@ -57,26 +57,35 @@ export function Grids({ grids, owner, onGo }: { grids: Grid[]; owner: boolean; o
             ))}
           </div>
         )}
-        {owner && first && !adding && (
-          <div ref={opener}>
-            <Button
-              className="main"
-              onClick={() => {
-                setTab(0);
-                setAdding(true);
-              }}
-            >
-              {first.label}
-            </Button>
+        {owner && adds.length > 0 && !now && (
+          <div ref={opener} className="row">
+            {adds.map(({ form, label }) => (
+              <Button
+                key={form}
+                className={form === first?.adding?.form ? "main" : undefined}
+                onClick={() => {
+                  setTab(0);
+                  setAdding(form);
+                }}
+              >
+                {label}
+              </Button>
+            ))}
           </div>
         )}
       </div>
-      {owner && first && adding && (
+      {owner && now && (
         <Adder
-          adding={first}
-          onClose={close}
-          onSend={(sent) => (known.current = sent ? new Set(grids[0]?.rows.map(({ id }) => id)) : null)}
-          onAdded={() => setAdding(false)}
+          adding={now}
+          onClose={() => {
+            setAdding(null);
+            back(now.form);
+          }}
+          onSend={(sent) => (known.current = sent ? { rows: new Set(first?.rows.map(({ id }) => id)), none: null } : null)}
+          onAdded={() => {
+            if (known.current) known.current.none = () => back(now.form);
+            setAdding(null);
+          }}
         />
       )}
       <Message note={lost} />
@@ -233,7 +242,10 @@ function useTyped() {
   return { of: (at: string) => all[at] ?? AS_IT_WAS, put, sent: sent.current };
 }
 
-function Rows({ grid, owner, known, kept, onGo }: { grid: Grid; owner: boolean; known: RefObject<Set<string> | null>; kept: Kept; onGo?: (to: Opens) => void }) {
+/** The rows there were before something was added, and what to do once it is saved if it is no row. */
+type Known = { rows: Set<string>; none: (() => void) | null };
+
+function Rows({ grid, owner, known, kept, onGo }: { grid: Grid; owner: boolean; known: RefObject<Known | null>; kept: Kept; onGo?: (to: Opens) => void }) {
   const { offers, setOffers, onLost } = kept;
   const { without, show, drop, send, save, inLine } = useSaving(grid.rows);
   const all = without();
@@ -262,11 +274,17 @@ function Rows({ grid, owner, known, kept, onGo }: { grid: Grid; owner: boolean; 
   }, [least]);
   useLayoutEffect(() => {
     if (known.current) {
-      const added = grid.rows.find(({ id }) => !known.current?.has(id));
-      if (!added) return;
+      const { rows, none } = known.current;
+      const added = grid.rows.find(({ id }) => !rows.has(id));
+      if (!added) {
+        if (none) known.current = null;
+        none?.();
+        return;
+      }
       known.current = null;
       setFind("");
       setKind("");
+      if (added.later) setLater(true); // or it would seem to be lost
       want.current = `${added.id} title`;
     }
   }, [grid.rows, known]);

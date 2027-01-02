@@ -152,7 +152,7 @@ export function Added({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load, changes, mended]);
-  // It stops after the round it is in when this is left. To do has a button to go on.
+  // It stops after the round it is in when this is left. Review has a button to go on.
   useEffect(() => {
     gone.current = false;
     return () => {
@@ -196,7 +196,7 @@ export function Added({
       {pack.queue && !lost && !queue && added.rows.length > 0 && <Loading what="Looking for what they match." />}
       {lost && (
         <CantTell>
-          <p>What they match could not be read. They are in all the same, and To do has what is open.</p>
+          <p>What they match could not be read. They are in all the same, and Review has what is open.</p>
         </CantTell>
       )}
       {found && choosing && !out.asked && (some || found.need > 0) && (

@@ -91,7 +91,7 @@ def test_every_place_opens_and_asks_nobody(demo: Page) -> None:
         main = app.get_by_role("main")
         expect(main.locator("[aria-busy=true], .loading")).to_have_count(0)
         expect(main.locator(".failed, .note.bad")).to_have_count(0)
-    assert menu.count() == 7
+    assert menu.count() == 6
     assert sent == []
 
 
@@ -141,7 +141,7 @@ def test_find_out_proposes_a_reminder(demo: Page) -> None:
     expect(
         app.get_by_role("main").get_by_text("It is saved only if you approve it.")
     ).to_be_visible()
-    go(app, "To do")
+    go(app, "Review")
     expect(app.get_by_role("heading", name="4 things need you.")).to_be_visible()
     press(demo, app, re.compile("^Reject"))
     expect(app.get_by_role("heading", name="3 things need you.")).to_be_visible()
@@ -149,7 +149,7 @@ def test_find_out_proposes_a_reminder(demo: Page) -> None:
 
 def test_late_work_is_done(demo: Page) -> None:
     app = app_of(demo)
-    go(app, "To do")
+    go(app, "Review")
     press(demo, app, "I did this today")
     expect(app.get_by_role("heading", name="4 things need you.")).to_be_visible()
     press(demo, app, re.compile("^Approve"))
@@ -190,7 +190,7 @@ def test_stop_stops_it(demo: Page) -> None:
     press(demo, app, "Stop")
     expect(app.get_by_text("You stopped it, so there is no answer.").first).to_be_visible()
     demo.wait_for_timeout(8000)  # longer than either would have taken
-    go(app, "To do")
+    go(app, "Review")
     expect(app.get_by_role("heading", name="3 things need you.")).to_be_visible()
 
 

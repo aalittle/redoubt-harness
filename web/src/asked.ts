@@ -1,4 +1,4 @@
-// The questions of To do: one group at a time, and what each asks. No React here, so
+// The questions of Review: one group at a time, and what each asks. No React here, so
 // tests/test_questions.py can run it as it is.
 
 import type { Queue, QueueItem } from "./api";

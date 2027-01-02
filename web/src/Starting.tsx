@@ -72,8 +72,8 @@ export function Starting({
         <p>
           You have {saved.count} to sort into. Nothing is sorted yet.{" "}
           {saved.guesses
-            ? `The guess for each ${thing} waits in To do for you to check.`
-            : "To do is where you sort them."}
+            ? `The guess for each ${thing} waits in Review for you to check.`
+            : "Review is where you sort them."}
         </p>
         <Button className="main" onClick={onDone}>
           Go to the overview

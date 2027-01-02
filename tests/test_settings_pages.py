@@ -24,7 +24,7 @@ def test_it_still_says_who_sees_a_note() -> None:
 def test_only_what_the_pack_names_adds_a_rule_and_only_for_an_owner() -> None:
     assert "owner ? pack.forms.filter((form) => pack.teaches.includes(form.name)" in TAUGHT
     assert 'block.type === "adding" ? (\n          owner && <Adding' in FIGURES
-    # What it adds is saved the one way that has an Undo, or waits in To do.
+    # What it adds is saved the one way that has an Undo, or waits in Review.
     assert "await ask(block.form, values, true)" in FIGURES
     assert "/api/forms/" not in TAUGHT
 
