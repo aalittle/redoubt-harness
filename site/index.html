@@ -242,7 +242,7 @@ const edge=(p,a)=>{let best=0;const dx=Math.cos(a),dy=Math.sin(a);for(let i=0;i<
 const size=()=>{const w=pin.clientWidth,h=pin.clientHeight;if(w!=vw||h!=vh){vw=w;vh=h;R3.setSize(w,h,false)}};
 const v=new V.Vector3(),put=(el,x,y,z)=>{v.set(x,y,z).project(cam);el.style.transform=`translate(${(v.x+1)/2*vw}px,${(1-v.y)/2*vh}px) translate(-50%,-50%)`};
 let seen=true;const frame=now=>{requestAnimationFrame(frame);const b=pin.getBoundingClientRect();if(b.bottom<0||b.top>innerHeight)return;size();const wide=innerWidth>900;
-let goal=wide?E(1-$('try').getBoundingClientRect().top/(innerHeight*.7)):pin.parentNode===$('near')?E(1.6-b.top/(innerHeight*.5)):0;cur=still?goal:mix(cur,goal,.14);const s=cur;
+let goal=wide?E(1-$('try').getBoundingClientRect().top/(innerHeight*.7)):pin.parentNode===$('near')?E(2.2-b.top/(innerHeight*.5)):0;cur=still?goal:mix(cur,goal,.14);const s=cur;
 const el=mix(.7,1.5,s),az=mix(.35,0,s)+(still?0:Math.sin(now/5200)*.05*(1-s)),D=wide?mix(28,29,s):mix(22,25,s)*(vw/vh<1?vh/vw*.95:1);cam.aspect=vw/vh;
 cam.position.set(Math.sin(az)*Math.cos(el)*D,Math.sin(el)*D,Math.cos(az)*Math.cos(el)*D);cam.lookAt(0,.2,0);
 wide?cam.setViewOffset(vw,vh,mix(-.215,-.2,s)*vw,mix(-.07,0,s)*vh,vw,vh):cam.clearViewOffset();cam.updateProjectionMatrix();

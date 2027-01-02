@@ -58,3 +58,14 @@ def test_the_fort_scrolls_away_and_comes_back_for_its_questions(phone: Page) -> 
 
     phone.evaluate("scrollTo(0, 0)")
     expect(fort).to_be_in_viewport()
+
+
+def test_the_wall_shows_its_label_as_soon_as_a_question_is_in_view(phone: Page) -> None:
+    phone.set_viewport_size({"width": 820, "height": 1180})  # a tablet, held upright
+    phone.evaluate("scrollBy(0, document.getElementById('near').getBoundingClientRect().top - 650)")
+    question = phone.get_by_role("button", name="The AI tries to delete your records")
+    expect(question).to_be_in_viewport(ratio=1)
+    question.tap()
+    label = phone.locator(".tag", has_text="Can only read")
+    expect(label).to_have_class("tag on")
+    expect(label).to_have_css("opacity", "1")
