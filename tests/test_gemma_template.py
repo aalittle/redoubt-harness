@@ -261,12 +261,22 @@ def test_names_that_gemma_is_not_shown_have_a_mark_at_any_depth() -> None:
         assert inner["type"] == "object" and inner["required"] == ["type_"]
         assert inner["properties"] == {"type_": text, "type__": text}
     again = given.messages[1]["tool_calls"][0]["function"]["arguments"]
-    assert list(again) == ["lines", "description_"] and list(again["lines"][0]) == [
-        "type_",
-        "type__",
-    ]
-    written = f"{{lines:[{{type_:{Q}a{Q},type__:null}}],description_:{Q}b{Q}}}"
-    assert parsed(f"<|tool_call>call:t{written}<tool_call|>") == [("t", past)]
+    assert again == f"description_:{Q}b{Q},lines:[{{type_:{Q}a{Q},type__:null}}]"
+    assert parsed(f"<|tool_call>call:t{{{again}}}<tool_call|>") == [("t", past)]
+
+
+def test_a_past_call_is_given_as_plain_data_in_the_form_that_gemma_writes() -> None:
+    """transformers 5.25 puts the name of its type in place of anything that is not plain data."""
+    arguments = {"b": [1, 2.5, True, None], "B": {"y": None, "x": "é\n"}, "a": "", "c": {}}
+    asked = ToolCall(id="1", function=FunctionCall(name="t", arguments=json.dumps(arguments)))
+    result = ToolMessage(tool_call_id="1", content=[DocumentContent(document=Document(data={}))])
+    given = gemma_input(
+        [UserMessage(content="q"), AssistantMessage(tool_calls=[asked]), result], [TOOL]
+    )
+    written = given.messages[1]["tool_calls"][0]["function"]["arguments"]
+    assert written == f"a:{Q}{Q},b:[1,2.5,true,null],B:{{x:{Q}é\n{Q},y:null}},c:{{}}"
+    for part in (given.messages, given.tools):
+        assert json.loads(json.dumps(part)) == part
 
 
 @pytest.mark.parametrize(
