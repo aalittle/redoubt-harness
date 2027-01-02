@@ -113,20 +113,24 @@ def _really(value: Any) -> Any:
     return named
 
 
-class _Null:
-    """The template would write None, and Gemma is to write null."""
+def _written(value: Any) -> str:
+    """A value in a past call, as Gemma would have written it.
 
-    def __str__(self) -> str:
-        return "null"
-
-
-def _written(value: Any) -> Any:
-    """An argument of a past call, as Gemma would have written it."""
+    Gemma's template can do this too, but the one that comes with the model writes None for null.
+    """
+    if isinstance(value, str):
+        return QUOTE + value + QUOTE
     if isinstance(value, dict):
-        return {_shown(k): _written(v) for k, v in cast(dict[str, Any], value).items()}
+        return "{" + _fields(cast(dict[str, Any], value)) + "}"
     if isinstance(value, list):
-        return [_written(inner) for inner in cast(list[Any], value)]
-    return _Null() if value is None else value
+        return "[" + ",".join(_written(inner) for inner in cast(list[Any], value)) + "]"
+    return json.dumps(value)  # a number, true, false or null
+
+
+def _fields(arguments: dict[str, Any]) -> str:
+    """Arguments in the order that the template would put them: by name, and A next to a."""
+    shown = sorted(((_shown(k), v) for k, v in arguments.items()), key=lambda one: one[0].lower())
+    return ",".join(f"{name}:{_written(value)}" for name, value in shown)
 
 
 def _message(message: Message) -> dict[str, Any]:
@@ -152,8 +156,9 @@ def _message(message: Message) -> dict[str, Any]:
     return {"role": "assistant", "content": "".join(part.text for part in message.content)}
 
 
-def _arguments(call: ToolCall) -> dict[str, Any]:
-    return _written(arguments_of(call))
+def _arguments(call: ToolCall) -> str:
+    """As text, which the template puts between the brackets of the call as it is."""
+    return _fields(arguments_of(call))
 
 
 def parse_gemma_output(raw: str, call_id_prefix: str) -> AssistantMessage:

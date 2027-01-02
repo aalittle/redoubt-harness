@@ -22,7 +22,7 @@ Claude wrote most of this code, so the scan was for a view that isn't Claude's. 
 
 ### Real
 
-- **transformers 5.22.1, CVE-2026-145808 (GHSA-p9cj-vqc4-6qf6).** The problem is in `transformers serve`, which Redoubt never starts. [Issue 85](https://github.com/aalittle/redoubt-harness/issues/85) tracks it, and the weekly check of packages passes over it until then. The fix is version 5.25.0.
+- **transformers 5.22.1, CVE-2026-145808 (GHSA-p9cj-vqc4-6qf6).** The problem is in `transformers serve`, which Redoubt never starts. Fixed since: Redoubt uses version 5.25.0 ([issue 85](https://github.com/aalittle/redoubt-harness/issues/85)), and the weekly check of packages no longer passes over it.
 
 ### Accurate, and accepted or minor
 

@@ -29,10 +29,8 @@ jobs:
         with:
           version: "0.12.3"   # `uv audit` is experimental, so look at this job when raising it
       # Reads the lock file, so it also covers what is installed only on a Mac, such as MLX.
-      # One is passed over: a problem in `transformers serve`, which Redoubt never starts. The version
-      # that fixes it changes what Gemma is shown, so the update is work of its own (#85).
       - name: Python packages
-        run: uv audit --locked --preview-features audit-command --ignore GHSA-p9cj-vqc4-6qf6
+        run: uv audit --locked --preview-features audit-command
       - name: the page's packages
         if: ${{ !cancelled() }}
         run: npm audit --package-lock-only
